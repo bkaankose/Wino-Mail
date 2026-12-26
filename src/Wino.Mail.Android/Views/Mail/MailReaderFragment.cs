@@ -657,7 +657,7 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         if (_saveAll is not null) _saveAll.Visibility = attachments.Length < 2 ? ViewStates.Gone : ViewStates.Visible;
     }
 
-    /// <summary>An attachment tile (AttachmentTiles): a tap opens the file, a long press offers Open and Save.</summary>
+    /// <summary>An attachment tile (AttachmentTiles): a tap opens the file, a long press offers Open, Copy and Save.</summary>
     private View CreateTile(Context context, ViewGroup parent, MailAttachmentViewModel attachment)
     {
         var tile = AttachmentTiles.Create(context, parent, attachment, open: () => Observe(ViewModel?.OpenAttachmentCommand.ExecuteAsync(attachment)));
@@ -665,11 +665,16 @@ public sealed partial class MailReaderFragment : WinoFragment<MailRenderingPageV
         {
             var popup = new PopupMenu(context, tile);
             popup.Menu.Add(0, 0, 0, Translator.Buttons_Open);
-            popup.Menu.Add(0, 1, 1, Translator.Buttons_Save);
+            popup.Menu.Add(0, 1, 1, Translator.Buttons_Copy);
+            popup.Menu.Add(0, 2, 2, Translator.Buttons_Save);
             popup.MenuItemClick += (_, args) =>
             {
-                if (args.Item?.ItemId == 0) Observe(ViewModel?.OpenAttachmentCommand.ExecuteAsync(attachment));
-                else Observe(ViewModel?.SaveAttachmentCommand.ExecuteAsync(attachment));
+                switch (args.Item?.ItemId)
+                {
+                    case 0: Observe(ViewModel?.OpenAttachmentCommand.ExecuteAsync(attachment)); break;
+                    case 1: Observe(ViewModel?.CopyAttachmentCommand.ExecuteAsync(attachment)); break;
+                    case 2: Observe(ViewModel?.SaveAttachmentCommand.ExecuteAsync(attachment)); break;
+                }
             };
             popup.Show();
         };

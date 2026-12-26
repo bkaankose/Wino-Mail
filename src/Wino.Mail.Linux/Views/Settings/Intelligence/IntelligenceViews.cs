@@ -20,25 +20,6 @@ internal static class IntelligenceViews
         return label;
     }
 
-    /// <summary>A rounded status pill (Active, Limit reached, New); the tone is a libadwaita colour class.</summary>
-    public static Gtk.Widget Pill(string text, string tone)
-    {
-        var label = Gtk.Label.New(text);
-        label.AddCssClass("caption");
-        label.AddCssClass(tone);
-        label.SetMarginStart(10);
-        label.SetMarginEnd(10);
-        label.SetMarginTop(2);
-        label.SetMarginBottom(2);
-        var frame = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
-        frame.AddCssClass("card");
-        frame.AddCssClass("wino-intelligence-pill");
-        frame.Append(label);
-        frame.SetValign(Gtk.Align.Center);
-        WinoA11y.Label(frame, text);
-        return frame;
-    }
-
     /// <summary>The brand glyph on a subtle 44 px tile (macOS status and hero tiles).</summary>
     public static Gtk.Widget BrandTile(int size = 44, int glyph = 22)
     {
@@ -54,17 +35,6 @@ internal static class IntelligenceViews
         icon.SetValign(Gtk.Align.Center);
         tile.Append(icon);
         return tile;
-    }
-
-    /// <summary>A locked feature on the offer page: an insensitive row with a lock glyph.</summary>
-    public static Adw.ActionRow LockedRow(string title, string description, WinoIconGlyph icon)
-    {
-        var row = WinoSettingsRows.Action(title, description, icon);
-        var lockGlyph = WinoIcons.Label(WinoIconGlyph.LockClosed, 14);
-        lockGlyph.AddCssClass("dim-label");
-        WinoSettingsRows.Suffix(row, lockGlyph);
-        row.SetSensitive(false);
-        return row;
     }
 
     /// <summary>A flat accent link button (Windows HyperlinkButton).</summary>

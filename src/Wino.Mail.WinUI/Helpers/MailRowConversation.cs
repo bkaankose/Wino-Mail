@@ -6,8 +6,8 @@ using WinRT;
 namespace Wino.Mail.WinUI.Helpers;
 
 /// <summary>
-/// Carries what only a conversation child row shows (the folder of a mail from another folder, the date of a
-/// mail from an earlier day) into the shared row body. The head and the first child share one mail item, so
+/// Carries what depends on the row and not on its mail (the folder of a conversation child from another folder,
+/// the date of a row whose group header does not name its day) into the shared row body. The head and the first child share one mail item, so
 /// these cannot live on the item: the row template sets them on the body presenter, as <see cref="MailRowSender"/> does.
 /// </summary>
 public static class MailRowConversation

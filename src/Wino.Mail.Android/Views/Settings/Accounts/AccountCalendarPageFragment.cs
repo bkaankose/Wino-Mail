@@ -14,11 +14,14 @@ namespace Wino.Mail.Android.Views.Settings.Accounts;
 
 /// <summary>
 /// The Calendar app of an account (iOS AccountCalendarPageViewController, Windows AccountCalendarSettingsPage): the
-/// primary calendar, then one row per calendar that opens that calendar's own page.
+/// primary calendar, one row per calendar that opens that calendar's own page, Add additional calendar, and a
+/// destructive row per added calendar that removes it (the Windows Remove calendar card of its expander).
 /// </summary>
 public sealed class AccountCalendarPageFragment : AccountAppPageFragment<AccountCalendarSettingsPageViewModel>
 {
     private WinoSettingsGroup? _calendars;
+    private WinoSettingsGroup? _added;
+    private const string ReloadStateKey = "account-calendar-built";
     private BindingScope? _calendarScope;
 
     protected override void BuildAppSettings()
@@ -30,11 +33,28 @@ public sealed class AccountCalendarPageFragment : AccountAppPageFragment<Account
             Bind.PopUp<AccountCalendarSettingsPageViewModel, AccountCalendar>(vm, s => s.AccountCalendars.ToList(), calendar => calendar.Name,
                 nameof(vm.SelectedPrimaryCalendar), s => s.SelectedPrimaryCalendar, (s, v) => s.SelectedPrimaryCalendar = v,
                 itemsCollection: vm.AccountCalendars));
-        AddGroup(null, primary);
+        Bind.Visible(AddGroup(null, primary), vm, nameof(vm.HasPrimaryChoice), s => s.HasPrimaryChoice);
 
         _calendars = Group(Translator.Mobile_CalendarPrefs_Calendars);
         Add(_calendars);
+
+        var add = CommandCard(Translator.AdditionalCalendars_Title, null, WinoIconGlyph.Add, vm.AddCalendarCommand);
+        AddGroup(null, add).Footer = Translator.AdditionalCalendars_Description;
+
+        _added = Group(Translator.AdditionalCalendars_RemoveTitle);
+        _added.Footer = Translator.AdditionalCalendars_RemoveDescription;
+        Add(_added);
         Bind.Collection(vm.CalendarItems, RebuildCalendars);
+
+        // The entry outlives its view: a view built again after Add additional calendar shows the calendars added there.
+        if (Entry is { } entry && !entry.State.TryAdd(ReloadStateKey, true))
+            ReloadAfterReturn(vm, entry.Parameter);
+    }
+
+    private async void ReloadAfterReturn(AccountCalendarSettingsPageViewModel vm, object? parameter)
+    {
+        try { await vm.InitializeAsync(Wino.Core.Domain.Models.Navigation.NavigationMode.Back, parameter); }
+        catch (Exception exception) { ReportError(exception); }
     }
 
     private void RebuildCalendars()
@@ -49,11 +69,22 @@ public sealed class AccountCalendarPageFragment : AccountAppPageFragment<Account
         {
             var card = NavigationCard(item.Name, null, WinoIconGlyph.Calendar, () => Navigate(WinoPage.CalendarAccountSettingsPage, item.Calendar));
             card.LeadingView = Dot(item.BackgroundColorHex);
-            rows.Bind(item, nameof(item.IsSynchronizationEnabled), s => s.IsSynchronizationEnabled,
-                on => card.Description = on ? Translator.Mobile_AccountCalendar_Syncing : Translator.Android_Settings_Off);
+            if (!item.IsAdded)
+                rows.Bind(item, nameof(item.IsSynchronizationEnabled), s => s.IsSynchronizationEnabled,
+                    on => card.Description = on ? Translator.Mobile_AccountCalendar_Syncing : Translator.Android_Settings_Off);
             _calendars.Add(card);
         }
         _calendars.Visibility = _calendars.RowCount == 0 ? ViewStates.Gone : ViewStates.Visible;
+
+        if (_added is null) return;
+        _added.Clear();
+        foreach (var item in VM.CalendarItems.Where(item => item.IsAdded).ToList())
+        {
+            var remove = ActionCard(item.Name, VM.RemoveCalendarCommand, () => item, destructive: true);
+            remove.ContentDescription = $"{Translator.AdditionalCalendars_RemoveTitle}, {item.Name}";
+            _added.Add(remove);
+        }
+        _added.Visibility = _added.RowCount == 0 ? ViewStates.Gone : ViewStates.Visible;
     }
 
     private View Dot(string? hex)

@@ -6,6 +6,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Common;
 using Wino.Core.Domain.Models.Connectivity;
@@ -47,6 +48,8 @@ internal sealed class HostDialogService(HostInteractionLog log, HostDialogAnswer
     public Task<string> PickWindowsFolderAsync() => DismissAsync(nameof(PickWindowsFolderAsync), null, string.Empty);
 
     public Task<byte[]> PickWindowsFileContentAsync(params object[] typeFilters) => DismissAsync(nameof(PickWindowsFileContentAsync), null, Array.Empty<byte>());
+
+    public Task<bool?> ShowAccessibilityModeOfferAsync() => DismissAsync<bool?>(nameof(ShowAccessibilityModeOfferAsync), null, false);
 
     public Task<bool> ShowConfirmationDialogAsync(string question, string title, string confirmationButtonTitle)
         => DismissAsync(nameof(ShowConfirmationDialogAsync), $"{title}: {question}", false);
@@ -124,6 +127,9 @@ internal sealed class HostDialogService(HostInteractionLog log, HostDialogAnswer
     public Task<List<MailClientImportCandidate>?> ShowMailClientImportDialogAsync()
         => DismissAsync<List<MailClientImportCandidate>?>(nameof(ShowMailClientImportDialogAsync), null, null);
 
+    public Task<MailFileImportRequest?> ShowMailFileImportDialogAsync(string filePath)
+        => DismissAsync<MailFileImportRequest?>(nameof(ShowMailFileImportDialogAsync), filePath, null);
+
     public Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService)
         => DismissAsync<IMailItemFolder?>(nameof(PickFolderAsync), reason.ToString(), null);
 
@@ -159,8 +165,8 @@ internal sealed class HostDialogService(HostInteractionLog log, HostDialogAnswer
     public Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request)
         => DismissAsync<string?>(nameof(ShowWinoAccountSyncSecretDialogAsync), null, null);
 
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-        => DismissAsync<UnlimitedAccountsPurchaseChannel?>(nameof(ShowUnlimitedAccountsPurchaseChannelDialogAsync), null, null);
+    public Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
+        => DismissAsync<WinoPurchaseChoice?>(nameof(ShowPurchaseWindowAsync), null, null);
 
     public Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)
         => DismissAsync(nameof(ShowOpenLinkConfirmationAsync), cleanedUri.ToString(), false);

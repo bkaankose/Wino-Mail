@@ -54,6 +54,9 @@ public sealed class LocalCalendarOperationHandler
         await _calendarService.SaveRemindersAsync(item.Id, reminders).ConfigureAwait(false);
         await SaveAttachmentsAsync(request.ComposeResult, item.Id).ConfigureAwait(false);
         await PersistIcsAsync(item, attendees).ConfigureAwait(false);
+
+        if (item.AssignedCalendar?.IsAdded == true)
+            await new AddedCalendarSeries(_calendarService).UpdateOccurrencesAsync(existing, item).ConfigureAwait(false);
     }
 
     public async Task UpdateCalendarEventAsync(UpdateCalendarEventRequest request)
@@ -63,6 +66,9 @@ public sealed class LocalCalendarOperationHandler
         item.AssignedCalendar ??= await _calendarService.GetAccountCalendarAsync(item.CalendarId).ConfigureAwait(false);
 
         var attendees = request.Attendees ?? await _calendarService.GetAttendeesAsync(item.Id).ConfigureAwait(false);
+        var previous = item.AssignedCalendar?.IsAdded == true
+            ? await _calendarService.GetCalendarItemAsync(item.Id).ConfigureAwait(false)
+            : null;
 
         await _calendarService.UpdateCalendarItemAsync(item, attendees).ConfigureAwait(false);
 
@@ -70,6 +76,9 @@ public sealed class LocalCalendarOperationHandler
             await _calendarService.SaveRemindersAsync(item.Id, request.Reminders).ConfigureAwait(false);
 
         await PersistIcsAsync(item, attendees).ConfigureAwait(false);
+
+        if (previous != null)
+            await new AddedCalendarSeries(_calendarService).UpdateOccurrencesAsync(previous, item).ConfigureAwait(false);
     }
 
     public async Task DeleteCalendarEventAsync(DeleteCalendarEventRequest request)

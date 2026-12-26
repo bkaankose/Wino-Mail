@@ -144,7 +144,7 @@ public sealed class AppModeReadinessService : IAppModeReadinessService
                 foreach (var account in enabledAccounts)
                 {
                     var calendars = await _calendarService.GetAccountCalendarsAsync(account.Id).ConfigureAwait(false);
-                    if (calendars?.Count > 0)
+                    if (calendars?.Any(calendar => !calendar.IsAdded) == true)
                         result.Add(account.Id);
                 }
                 break;

@@ -43,20 +43,40 @@ internal static unsafe partial class Canberra
     public static int Started { get; private set; }
 
     /// <summary>Starts playing the theme event; returns at once. False when the library or the sound server refused it.</summary>
-    public static bool TryPlay(string eventId, string description)
+    public static bool TryPlay(string eventId, string description) => Play("event.id", eventId, description) != 0;
+
+    /// <summary>
+    /// Starts playing a sound file; returns at once. Zero when it was refused: libcanberra decodes Ogg Vorbis and 8- or
+    /// 16-bit PCM WAV only.
+    /// </summary>
+    public static uint TryPlayFile(string path, string description) => Play("media.filename", path, description);
+
+    public static void Cancel(uint id)
     {
-        if (IsUnavailable) return false;
+        lock (Gate)
+        {
+            if (_context != 0 && id != 0) ca_context_cancel(_context, id);
+        }
+    }
+
+    private static uint Play(string source, string value, string description)
+    {
+        if (IsUnavailable) return 0;
         lock (Gate)
         {
             try
             {
-                if (_context == 0 && !Open()) return false;
+                if (_context == 0 && !Open()) return 0;
                 var properties = nint.Zero;
                 var result = ca_proplist_create(out properties);
-                if (result != Success) return Fail(result, "proplist");
+                if (result != Success)
+                {
+                    Fail(result, "proplist");
+                    return 0;
+                }
                 try
                 {
-                    ca_proplist_sets(properties, "event.id", eventId);
+                    ca_proplist_sets(properties, source, value);
                     ca_proplist_sets(properties, "event.description", description);
                     ca_proplist_sets(properties, "media.role", "event");
                     ca_proplist_sets(properties, "canberra.cache-control", "volatile");
@@ -66,16 +86,20 @@ internal static unsafe partial class Canberra
                 {
                     ca_proplist_destroy(properties);
                 }
-                if (result != Success) return Fail(result, eventId);
+                if (result != Success)
+                {
+                    Fail(result, value);
+                    return 0;
+                }
                 Started++;
-                return true;
+                return _nextId;
             }
             catch (Exception exception) when (exception is DllNotFoundException or EntryPointNotFoundException)
             {
                 _unavailable = true;
                 LastError = exception.Message;
                 Serilog.Log.Warning("Notification sounds are off: libcanberra is not available ({Error}).", exception.Message);
-                return false;
+                return 0;
             }
         }
     }
@@ -148,6 +172,9 @@ internal static unsafe partial class Canberra
 
     [LibraryImport(Library)]
     private static partial int ca_context_play_full(nint context, uint id, nint properties, delegate* unmanaged[Cdecl]<nint, uint, int, nint, void> finished, nint userData);
+
+    [LibraryImport(Library)]
+    private static partial int ca_context_cancel(nint context, uint id);
 
     [LibraryImport(Library)]
     private static partial int ca_proplist_create(out nint properties);

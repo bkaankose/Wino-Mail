@@ -7,7 +7,7 @@ using Wino.Core.Domain.Enums;
 namespace Wino.Core.Domain.Interfaces;
 
 /// <summary>
-/// Whether the local AI features can run: the platform supports them, the runtime started, the AI Features switch is
+/// Whether the local AI features can run: the platform supports them, the runtime is not known to fail, the AI Features switch is
 /// on and the user is entitled. A feature that is not available returns empty results and shows nothing.
 /// </summary>
 public interface ILocalAiAvailability
@@ -23,8 +23,8 @@ public interface ILocalAiAvailability
     ValueTask<LocalAiState> GetStateAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Like <see cref="GetStateAsync"/>, but starts the native runtime first when the platform supports it and it was not
-    /// started yet, so an unsupported or failed runtime shows. Only Settings calls it; features start the runtime on use.
+    /// Like <see cref="GetStateAsync"/>, but first checks whether the device can run the native runtime, so an unsupported
+    /// one shows. Nothing is loaded: only Settings calls it, and the first feature that runs a model loads the runtime.
     /// </summary>
     ValueTask<LocalAiState> ProbeAsync(CancellationToken cancellationToken = default);
 

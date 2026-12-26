@@ -164,6 +164,8 @@ internal static partial class EasDataMapper
             copy.FromAddress = sender?.Address ?? from.Value;
             copy.FromName = string.IsNullOrWhiteSpace(sender?.Name) ? copy.FromAddress : sender.Name;
         }
+        if (data.Element(Email + "To") is XElement to && InternetAddressList.TryParse(to.Value, out var toList))
+            copy.ToDisplay = MailRecipientDisplay.Format(toList.Mailboxes.Select(recipient => (recipient.Name, recipient.Address)));
         if (Date(Value(data, Email, "DateReceived")) is { } received)
             copy.CreationDate = received;
         if (data.Element(Email + "Read") != null)

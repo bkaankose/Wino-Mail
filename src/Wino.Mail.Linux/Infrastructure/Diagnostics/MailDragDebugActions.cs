@@ -15,7 +15,9 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// resolves the token and moves); <c>['drop-text', row, text, path]</c> drops a foreign string;
 /// <c>['highlight', row|'off']</c>; <c>['banner', n|'off']</c>; <c>['dim', 'on'|'off']</c>;
 /// <c>['card', count, caption, 'true'|'false']</c> shows the drag card in a window titled <c>Wino drag card</c>;
-/// <c>['autoscroll', 'up'|'down'|'off', path]</c>; <c>['state', path]</c>. Results go to the path.
+/// <c>['autoscroll', 'up'|'down'|'off', path]</c>; <c>['state', path]</c>;
+/// <c>['folder-validate', dragged row, target row, path]</c> and <c>['folder-drop', dragged row, target row, path]</c>
+/// do the same for a dragged folder row. Results go to the path.
 /// </summary>
 internal static class MailDragDebugActions
 {
@@ -65,6 +67,21 @@ internal static class MailDragDebugActions
                 var taken = sidebar.DebugDrop(item, text);
                 MailDragPayload.End();
                 Write(arguments, command == "drop" ? 2 : 3, string.Create(CultureInfo.InvariantCulture, $"taken={taken} dragged={dragged}"));
+                break;
+            }
+            case "folder-validate":
+            case "folder-drop":
+            {
+                if (SidebarDebugActions.Resolve(sidebar, Argument(arguments, 1)) is not IBaseFolderMenuItem dragged)
+                    throw new ArgumentException("The dragged row is not a folder.");
+                var target = SidebarDebugActions.Resolve(sidebar, Argument(arguments, 2));
+                var canDrag = sidebar.MailShellClient?.CanDragFolder(dragged) == true;
+                var token = FolderDragPayload.Begin(dragged);
+                var verdict = sidebar.DebugValidateDrop(target);
+                var taken = command == "folder-drop" && canDrag && sidebar.DebugDrop(target, token);
+                FolderDragPayload.End();
+                Write(arguments, 3, string.Create(CultureInfo.InvariantCulture,
+                    $"canDrag={canDrag} action={(verdict.Action == default ? "None" : verdict.Action.ToString())} caption='{verdict.Caption}' refused={verdict.Refused} taken={taken} sources={sidebar.FolderDragSourceCount}"));
                 break;
             }
             case "highlight":

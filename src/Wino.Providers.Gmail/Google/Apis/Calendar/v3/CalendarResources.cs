@@ -33,6 +33,35 @@ public sealed class CalendarListResource
     }
 }
 
+public sealed class FreeBusyResource
+{
+    private const string BaseUri = "https://www.googleapis.com/calendar/v3/freeBusy";
+    private readonly HttpClient _httpClient;
+    private readonly object _service;
+
+    internal FreeBusyResource(HttpClient httpClient, object service)
+    {
+        _httpClient = httpClient;
+        _service = service;
+    }
+
+    public QueryRequest Query(FreeBusyRequest body) => new(_httpClient, _service, body);
+
+    public sealed class QueryRequest : GoogleApiRequest<FreeBusyResponse>
+    {
+        internal QueryRequest(HttpClient httpClient, object service, FreeBusyRequest body)
+            : base(
+                httpClient,
+                service,
+                HttpMethod.Post,
+                () => BaseUri,
+                GoogleApiJsonContext.Default.FreeBusyResponse,
+                () => GoogleJsonContent.Create(body, GoogleApiJsonContext.Default.FreeBusyRequest))
+        {
+        }
+    }
+}
+
 public sealed class EventsResource
 {
     private const string BaseUri = "https://www.googleapis.com/calendar/v3/calendars";

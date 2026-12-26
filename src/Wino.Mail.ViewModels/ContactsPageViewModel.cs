@@ -21,10 +21,12 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Synchronization;
 using Wino.Core.Requests;
 using Wino.Core.Requests.Contact;
+using Wino.Mail.ViewModels.Activation;
 using Wino.Mail.ViewModels.Data;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Messaging.UI;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Common.Data;
 using Wino.Mail.ViewModels.Shell.Contracts;
 using Wino.Services.Interfaces;
@@ -72,6 +74,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     private readonly IPreferencesService _preferencesService;
     private readonly IMailCategoryService _mailCategoryService;
     private readonly CategoryEditor _categoryEditor;
+    private readonly IContactVCardExporter _vCardExporter;
+    private readonly IClipboardService _clipboardService;
+    private readonly IApplicationShellHost _shellHost;
     private readonly SemaphoreSlim _loadSemaphore = new(1, 1);
     private readonly ContactFilterGroup _primaryFilterGroup;
     private readonly ContactFilterGroup _accountFilterGroup;
@@ -158,6 +163,8 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     /// <summary>The lists of every account. "Add to list" narrows them to the contact's address book.</summary>
     public ObservableCollection<ContactList> ContactLists { get; } = [];
 
+    private readonly AccessibilityAnnouncements _accessibilityAnnouncements;
+
     public ContactsPageViewModel(IMessenger messenger, IContactService contactService, IAccountService accountService,
         AccountGroupExpansionStore accountGroupExpansion,
         ISynchronizationManager synchronizationManager, IWinoRequestDelegator requestDelegator,
@@ -170,8 +177,16 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         IMailCategoryService mailCategoryService = null,
         IAppLockService appLockService = null,
         IMailProviderRegistry providers = null,
-        IFolderService folderService = null) : base(messenger)
+        IFolderService folderService = null,
+        AccessibilityAnnouncements accessibilityAnnouncements = null,
+        IContactVCardExporter vCardExporter = null,
+        IClipboardService clipboardService = null,
+        IApplicationShellHost shellHost = null) : base(messenger)
     {
+        _vCardExporter = vCardExporter;
+        _clipboardService = clipboardService;
+        _shellHost = shellHost;
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,
             appModeReadinessService,
@@ -1308,6 +1323,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
             var deletedIds = requests.Select(request => request.Contact.Id).ToHashSet();
             await ExecuteUIThread(() => RemoveContacts(deletedIds));
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceContactDeleted);
         }
         catch (Exception ex)
         {

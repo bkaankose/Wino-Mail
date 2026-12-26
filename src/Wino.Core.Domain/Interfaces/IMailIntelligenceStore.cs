@@ -107,5 +107,8 @@ public interface IMailIntelligenceStore : IInitializeAsync
 
     // Lifecycle.
     Task DeleteAccountAsync(Guid localAccountId, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes what Wino Intelligence made for the account; on-device AI results stay.</summary>
+    Task DeleteServerResultsAsync(Guid localAccountId, CancellationToken cancellationToken = default);
     Task DeleteDatabaseAsync(CancellationToken cancellationToken = default);
 }

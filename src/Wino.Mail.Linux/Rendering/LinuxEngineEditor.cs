@@ -33,6 +33,7 @@ internal sealed partial class LinuxEngineEditor : IAsyncDisposable
 {
     private readonly EngineMailView _view;
     private readonly IDispatcher _dispatcher;
+    private readonly EditorSourcePane _source;
     private readonly List<IDisposable> _subscriptions = [];
     private IExternalLauncher? _launcher;
     private bool _disposed;
@@ -48,6 +49,7 @@ internal sealed partial class LinuxEngineEditor : IAsyncDisposable
         WinoA11y.Label(_view.FocusWidget, accessibleLabel);
 
         Engine = new EngineMailEditorSession(_view, dispatcher, engineHost, dialogService);
+        _source = new EditorSourcePane(_view.Widget, Engine);
         Engine.LinkOpenRequested += Engine_LinkOpenRequested;
         Engine.ContentChanged += Engine_ContentChanged;
         Engine.StateChanged += Engine_StateChanged;
@@ -69,7 +71,7 @@ internal sealed partial class LinuxEngineEditor : IAsyncDisposable
     public EngineMailView View => _view;
 
     /// <summary>The root to put in a container.</summary>
-    public Gtk.Widget Widget => _view.Widget;
+    public Gtk.Widget Widget => _source.Root;
 
     /// <summary>The focusable drawing surface: focus checks, key controllers and menus anchor here.</summary>
     public Gtk.Widget FocusWidget => _view.FocusWidget;
@@ -187,6 +189,9 @@ internal sealed partial class LinuxEngineEditor : IAsyncDisposable
     /// <summary>Types <paramref name="text"/> at the caret through the input method's commit path.</summary>
     internal bool DebugType(string text) => !_disposed && _view.Controller.InsertText(text);
 
+    /// <summary>Backspace or Delete at the caret or on the selection, as the key runs it.</summary>
+    internal bool DebugDelete(bool forward) => !_disposed && _view.Execute(forward ? EditCommandKind.DeleteForward : EditCommandKind.DeleteBackward);
+
     internal void DebugSelectAll()
     {
         if (!_disposed) _view.SelectAll();
@@ -263,6 +268,7 @@ internal sealed partial class LinuxEngineEditor : IAsyncDisposable
         {
             await _dispatcher.ExecuteOnUIThread(() =>
             {
+                _source.Dispose();
                 CloseContextMenu();
                 foreach (var subscription in _subscriptions) subscription.Dispose();
                 _subscriptions.Clear();

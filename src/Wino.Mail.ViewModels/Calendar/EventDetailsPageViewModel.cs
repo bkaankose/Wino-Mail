@@ -132,8 +132,11 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
 
     public bool IsCalendarReadOnly => CalendarCapabilities.IsReadOnly || CurrentEvent?.AssignedCalendar?.IsReadOnly == true;
 
-    /// <summary>Accept, Tentative and Decline are offered; a read-only calendar refuses them.</summary>
-    public bool CanRespondToInvitation => CurrentEvent != null && !IsCalendarReadOnly;
+    /// <summary>
+    /// Accept, Tentative and Decline are offered; a read-only calendar refuses them, and a calendar added from a file or
+    /// the holiday list has nobody to send a response to.
+    /// </summary>
+    public bool CanRespondToInvitation => CurrentEvent != null && !IsCalendarReadOnly && CurrentEvent.AssignedCalendar?.IsAdded != true;
 
     public bool SendsInvitations => CalendarCapabilities.SendsInvitations;
 
@@ -160,7 +163,7 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
             return;
         }
 
-        CalendarCapabilities = CalendarCapabilityPresenter.GetFallback(value.AssignedCalendar?.MailAccount, null);
+        CalendarCapabilities = CalendarCapabilityPresenter.GetFallback(value.AssignedCalendar?.MailAccount, value.AssignedCalendar is { IsAdded: true } added ? added : null);
         CapabilityLoadTask = _calendarCapabilityService == null
             ? Task.CompletedTask
             : LoadCapabilitiesAsync(calendarId, requestVersion);
@@ -192,6 +195,9 @@ public partial class EventDetailsPageViewModel : CalendarBaseViewModel,
 
     private void NotifyCapabilityPropertiesChanged()
     {
+        if (!CanRespondToInvitation)
+            IsRsvpPanelVisible = false;
+
         OnPropertyChanged(nameof(IsCalendarReadOnly));
         OnPropertyChanged(nameof(CanEditEvent));
         OnPropertyChanged(nameof(CanEditEventSeries));

@@ -18,6 +18,26 @@ public sealed partial class MailRenderingPageViewController
 {
     private void RegisterReaderDebugCommands()
     {
+        UIKitDebugBridge.Register("intel-header", _ => IntelligenceDebugAsync(() => Task.CompletedTask));
+        UIKitDebugBridge.Register("intel-card", args => IntelligenceDebugAsync(() =>
+        {
+            _demoCard = args.Length == 0 || args[0] == "off" ? null : args[0];
+            ViewModel.SetIntelligenceVisible(_intelligence is { } presenter && IsIntelligenceShown(presenter));
+            ViewModel.IsLeadBesideSummary = _intelligence is { } shown && IsIntelligenceShown(shown) && BriefingText(shown).Length > 0;
+            SyncIntelligenceCard();
+            return Task.Delay(600);
+        }));
+        UIKitDebugBridge.Register("intel-expand", _ => IntelligenceDebugAsync(() =>
+        {
+            _intelligenceCard?.ToggleExpanded();
+            return Task.CompletedTask;
+        }));
+        UIKitDebugBridge.Register("intel-translate", args => IntelligenceDebugAsync(() =>
+        {
+            if (_intelligence is not { IsTranslateAvailable: true } presenter) return Task.CompletedTask;
+            if (args.Length > 0) presenter.SelectedTargetLanguage = args[0];
+            return presenter.ShowSelectedTranslationAsync();
+        }));
         UIKitDebugBridge.Register("readerbar", _ => ReaderDebugAsync(() =>
             _commandBar.Dump() + $" | primary=[{string.Join(", ", _primaryCommands.Select(static command => command is null ? "|" : $"{command.Operation}{(command.IsEnabled ? string.Empty : "(off)")}"))}]" +
             $" overflow={_overflow.Length} menu={ViewModel.MenuItems.Count} showsBar={_showsCommandBar}"));
@@ -122,6 +142,23 @@ public sealed partial class MailRenderingPageViewController
     {
         var result = string.Empty;
         await Dispatcher.ExecuteOnUIThread(() => result = read());
+        return result;
+    }
+
+    /// <summary>Runs <paramref name="action"/> on the UI thread, waits for it, and reports the card state (bridge <c>intel-*</c>).</summary>
+    private async Task<string> IntelligenceDebugAsync(Func<Task> action)
+    {
+        if (_intelligenceDisposed || _intelligence is null) return "no reader";
+        Task work = Task.CompletedTask;
+        await Dispatcher.ExecuteOnUIThread(() => work = action());
+        await work;
+        var result = string.Empty;
+        await Dispatcher.ExecuteOnUIThread(() =>
+        {
+            result = _intelligence is not { } presenter
+                ? "no reader"
+                : $"visible={presenter.IsVisible} demo={_demoCard ?? "off"} key={presenter.ContentKey} suggestions={ViewModel.Suggestions.Count} | {_intelligenceCard?.Dump()}";
+        });
         return result;
     }
 }

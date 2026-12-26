@@ -37,7 +37,9 @@
                                         x:Name="RootGrid"
                                         Grid.ColumnSpan="2"
                                         Background="{ThemeResource ListViewItemBackground}"
-                                        CornerRadius="{ThemeResource ControlCornerRadius}" />
+                                        BorderBrush="{ThemeResource WinoMailItemContainerBorderBrush}"
+                                        BorderThickness="{ThemeResource WinoMailItemContainerBorderThickness}"
+                                        CornerRadius="{ThemeResource WinoMailItemContainerCornerRadius}" />
                                     <Border
                                         x:Name="SelectionIndicator"
                                         Width="4"
@@ -134,10 +136,12 @@
                                 RightItemsMode="Execute">
                                 <Grid
                                     x:Name="RootGrid"
-                                    Margin="0,2"
+                                    Margin="{ThemeResource WinoMailItemContainerMargin}"
                                     Padding="-2,0,0,0"
                                     Background="{ThemeResource ListViewItemBackground}"
-                                    CornerRadius="{ThemeResource ControlCornerRadius}">
+                                    BorderBrush="{ThemeResource WinoMailItemContainerBorderBrush}"
+                                    BorderThickness="{ThemeResource WinoMailItemContainerBorderThickness}"
+                                    CornerRadius="{ThemeResource WinoMailItemContainerCornerRadius}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="8" />
                                         <ColumnDefinition Width="*" />
@@ -237,7 +241,9 @@
                                     x:Name="RootGrid"
                                     Grid.ColumnSpan="2"
                                     Background="{ThemeResource ListViewItemBackground}"
-                                    CornerRadius="{ThemeResource ControlCornerRadius}" />
+                                    BorderBrush="{ThemeResource WinoMailItemContainerBorderBrush}"
+                                    BorderThickness="{ThemeResource WinoMailItemContainerBorderThickness}"
+                                    CornerRadius="{ThemeResource WinoMailItemContainerCornerRadius}" />
                                 <Border
                                     x:Name="SelectionIndicator"
                                     Width="4"
@@ -323,10 +329,12 @@
                         <ControlTemplate TargetType="mailControls:WinoMailListViewItem">
                             <Grid
                                 x:Name="RootGrid"
-                                Margin="0,2"
+                                Margin="{ThemeResource WinoMailItemContainerMargin}"
                                 Padding="-2,0,0,0"
                                 Background="{ThemeResource ListViewItemBackground}"
-                                CornerRadius="{ThemeResource ControlCornerRadius}">
+                                BorderBrush="{ThemeResource WinoMailItemContainerBorderBrush}"
+                                BorderThickness="{ThemeResource WinoMailItemContainerBorderThickness}"
+                                CornerRadius="{ThemeResource WinoMailItemContainerCornerRadius}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="8" />
                                     <ColumnDefinition Width="*" />

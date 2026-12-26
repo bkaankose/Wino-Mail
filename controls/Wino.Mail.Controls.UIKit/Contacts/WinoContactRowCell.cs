@@ -70,7 +70,11 @@ public sealed class WinoContactRowCell : UITableViewCell
 #if DEBUG
         Wino.Presentation.UIKit.WinoLiveObjects.Track(this);
 #endif
-        SelectionStyle = UITableViewCellSelectionStyle.None;
+        // The table fills the selection circle of an editing table only when the selection style is not None; the row
+        // draws its own selection, so the system backgrounds stay clear.
+        SelectionStyle = UITableViewCellSelectionStyle.Default;
+        SelectedBackgroundView = new UIView { BackgroundColor = UIColor.Clear };
+        MultipleSelectionBackgroundView = new UIView { BackgroundColor = UIColor.Clear };
         BackgroundColor = UIColor.Clear;
         WinoLayout.Fill(_fill, ContentView);
         WinoLayout.Priorities(_name, UILayoutConstraintAxis.Horizontal, 1, 250);

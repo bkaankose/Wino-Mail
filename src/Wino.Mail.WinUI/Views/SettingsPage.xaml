@@ -50,7 +50,7 @@
                                             Margin="0,0,8,0"
                                             FontWeight="{x:Bind winuiHelpers:XamlHelpers.GetFontWeightBySyncState(IsActive), Mode=OneWay}"
                                             Style="{StaticResource TitleTextBlockStyle}"
-                                            Text="{x:Bind Title}" />
+                                            Text="{x:Bind Title, Mode=OneWay}" />
                                     </DataTemplate>
                                 </winuiControls:BreadcrumbBarItem.ContentTemplate>
                             </winuiControls:BreadcrumbBarItem>

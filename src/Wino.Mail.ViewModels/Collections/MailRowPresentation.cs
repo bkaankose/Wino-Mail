@@ -52,7 +52,7 @@ public static class MailRowPresentation
 
     public static WinoMailRowDensity Density(MailListDisplayMode mode) => mode switch
     {
-        MailListDisplayMode.Compact => WinoMailRowDensity.Compact,
+        MailListDisplayMode.Compact or MailListDisplayMode.SingleLine => WinoMailRowDensity.Compact,
         MailListDisplayMode.Spacious => WinoMailRowDensity.Spacious,
         _ => WinoMailRowDensity.Medium
     };
@@ -133,7 +133,9 @@ public static class MailRowPresentation
         int threadCount = row.IsThreadHead ? row.LeafItems.Count : 0;
 
         var party = row.IsThreadHead ? DisplayParty(leaves) ?? item : item;
-        var sender = string.IsNullOrWhiteSpace(party.FromName) ? party.FromAddress ?? string.Empty : party.FromName;
+        var sender = party.ShowsRecipients
+            ? party.ListPartyName
+            : string.IsNullOrWhiteSpace(party.FromName) ? party.FromAddress ?? string.Empty : party.FromName;
         var accessibleSubject = string.IsNullOrWhiteSpace(item.Subject) ? Translator.MailItemNoSubject : item.Subject;
         var accessibleDate = FormatAccessibleDate(item.CreationDate);
 
@@ -155,9 +157,9 @@ public static class MailRowPresentation
 
         return new MailRowContent(
             Kind(row.Kind),
-            party.IsDraft && string.IsNullOrWhiteSpace(party.FromName) ? Translator.Draft : sender,
+            party.IsDraft && !party.ShowsRecipients && string.IsNullOrWhiteSpace(party.FromName) ? Translator.Draft : sender,
             party.FromAddress ?? string.Empty,
-            SenderAddressSuffix(party.FromName, party.FromAddress, alwaysShowSenderAddress),
+            party.ShowsRecipients ? string.Empty : SenderAddressSuffix(party.FromName, party.FromAddress, alwaysShowSenderAddress),
             SubjectForListing(item.Subject),
             item.PreviewText ?? string.Empty,
             FormatListDate(item.CreationDate, timeFormat),
@@ -257,38 +259,27 @@ public static class MailRowPresentation
     }
 
     /// <summary>
-    /// The date a conversation child row shows under date group headers, or empty to keep the row's time.
-    /// The thread's group header stands for the day of its newest mail, so a child from an earlier day shows
-    /// its list date (<see cref="FormatListDate"/>) before the time. Without group headers every row shows
-    /// its list date already.
+    /// The date a row shows in place of its time, or empty to keep the time. A row under a header that names
+    /// its day (<see cref="MailListRow.IsDayInGroupHeader"/>) needs only the time. Every other row (search
+    /// results, "Pinned", "Last week", a letter) shows its list date (<see cref="FormatListDate"/>).
+    /// A thread's header stands for the day of its newest mail, so under a day header a conversation child
+    /// from an earlier day shows its list date before the time.
     /// </summary>
-    public static string ConversationChildDateText(
-        MailListRow row,
-        bool groupHeadersEnabled,
-        TimeFormatPreference timeFormat = TimeFormatPreference.UseLanguageCulture,
-        DateTime? today = null)
-    {
-        ArgumentNullException.ThrowIfNull(row);
-        return ConversationChildDateText(row.Kind, row.Thread, row.SourceItem, groupHeadersEnabled, timeFormat, today);
-    }
-
-    public static string ConversationChildDateText(
+    public static string RowDateText(
         MailListRowKind kind,
         MailListThread? thread,
         IMailListSourceItem? sourceItem,
-        bool groupHeadersEnabled,
+        bool isDayInGroupHeader,
         TimeFormatPreference timeFormat = TimeFormatPreference.UseLanguageCulture,
         DateTime? today = null)
     {
-        if (!groupHeadersEnabled ||
-            kind != MailListRowKind.ThreadChild ||
-            thread is not { Count: > 0 } ||
-            sourceItem is not MailItemViewModel item ||
-            item.IsDraft ||
-            item.CreationDate == default)
+        if (sourceItem is not MailItemViewModel item || item.IsDraft || item.CreationDate == default)
         {
             return string.Empty;
         }
+
+        if (!isDayInGroupHeader) return FormatListDate(item.CreationDate, timeFormat, today);
+        if (kind != MailListRowKind.ThreadChild || thread is not { Count: > 0 }) return string.Empty;
 
         var headerDay = thread.Items.Max(static leaf => leaf.DateSortKey).LocalDateTime.Date;
         if (item.DateSortKey.LocalDateTime.Date == headerDay) return string.Empty;

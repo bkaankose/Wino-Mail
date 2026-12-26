@@ -210,6 +210,7 @@ IAuthenticator authenticator,
         _taskService = taskService;
         _localTaskSynchronizer = new LocalTaskSynchronizer(taskService);
         _outlookTasksClient = new OutlookTasksClient(_graphClient.RequestAdapter);
+        _accountKindProvider = authenticator as IMicrosoftAccountKindProvider;
         _substrateTokenProvider = authenticator as ISubstrateTaskTokenProvider;
         _mailImportTokenProvider = authenticator as IMailImportTokenProvider;
         _outlookSubstrateTasksClient = new OutlookSubstrateTasksClient(
@@ -4103,6 +4104,17 @@ IAuthenticator authenticator,
         return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
     }
 
+    public override List<IRequestBundle<RequestInformation>> MoveFolder(MoveFolderRequest request)
+    {
+        var requestBody = new Microsoft.Graph.Me.MailFolders.Item.Move.MovePostRequestBody
+        {
+            DestinationId = request.NewParentFolder?.RemoteFolderId ?? "msgfolderroot"
+        };
+
+        var networkCall = InMailbox(_graphClient.Me.MailFolders[request.Folder.RemoteFolderId].Move.ToPostRequestInformation(requestBody), MailboxOf(request.Folder));
+        return [new HttpRequestBundle<RequestInformation>(networkCall, request)];
+    }
+
     public override List<IRequestBundle<RequestInformation>> CreateRootFolder(CreateRootFolderRequest request)
     {
         var requestBody = new MailFolder
@@ -4766,7 +4778,8 @@ IAuthenticator authenticator,
     internal static bool HasOnlineSearchText(RemoteMailSearchCriteria criteria)
         => !string.IsNullOrWhiteSpace(criteria.Query) ||
            !string.IsNullOrWhiteSpace(criteria.Sender) ||
-           !string.IsNullOrWhiteSpace(criteria.Subject);
+           !string.IsNullOrWhiteSpace(criteria.Subject) ||
+           !string.IsNullOrWhiteSpace(criteria.AttachmentFileName);
 
     /// <summary>
     /// Builds the KQL for $search. Read state and flags are not searchable $search properties, so
@@ -4782,6 +4795,7 @@ IAuthenticator authenticator,
         if (criteria.ReceivedAfterUtc is { } after) terms.Add($"received>={after.UtcDateTime.Date.AddDays(-1):yyyy-MM-dd}");
         if (criteria.ReceivedBeforeUtc is { } before) terms.Add($"received<{before.UtcDateTime.Date.AddDays(2):yyyy-MM-dd}");
         if (criteria.HasAttachments) terms.Add("hasAttachments:true");
+        if (!string.IsNullOrWhiteSpace(criteria.AttachmentFileName)) terms.Add($"attachment:{ToKqlValue(criteria.AttachmentFileName)}");
         return string.Join(' ', terms);
     }
 
@@ -4971,6 +4985,18 @@ IAuthenticator authenticator,
                 if (fullEvent == null)
                     continue;
 
+                bool isSharedWithMe = false;
+                if (fullEvent.ResponseStatus?.Response == ResponseType.None)
+                {
+                    var remoteCalendar = await _graphClient.Me.Calendars[calendar.RemoteCalendarId]
+                        .GetAsync(requestConfiguration =>
+                        {
+                            requestConfiguration.QueryParameters.Select = ["isSharedWithMe"];
+                        }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    isSharedWithMe = remoteCalendar?.IsSharedWithMe == true;
+                }
+
+                NormalizeSharedCalendarResponse(fullEvent, isSharedWithMe);
                 await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account).ConfigureAwait(false);
 
                 var localCalendarItem = await _outlookChangeProcessor.GetCalendarItemAsync(calendar.Id, fullEvent.Id).ConfigureAwait(false);
@@ -5013,7 +5039,7 @@ IAuthenticator authenticator,
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        await SynchronizeCalendarsAsync(cancellationToken).ConfigureAwait(false);
+        var remoteCalendars = await SynchronizeCalendarsAsync(cancellationToken).ConfigureAwait(false);
 
         if (options?.Type == CalendarSynchronizationType.CalendarMetadata)
             return CalendarSynchronizationResult.Empty;
@@ -5035,6 +5061,7 @@ IAuthenticator authenticator,
         for (int i = 0; i < totalCalendars; i++)
         {
             var calendar = localCalendars[i];
+            bool isSharedWithMe = remoteCalendars.FirstOrDefault(remote => remote.Id == calendar.RemoteCalendarId)?.IsSharedWithMe == true;
 
             try
             {
@@ -5127,6 +5154,7 @@ IAuthenticator authenticator,
                                 // Expand attachments but only get metadata, not the full content
                                 requestConfiguration.QueryParameters.Expand = new[] { "attachments($select=id,name,contentType,size,isInline)" };
                             }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        NormalizeSharedCalendarResponse(fullEvent, isSharedWithMe);
                         await _outlookChangeProcessor.ManageCalendarEventAsync(fullEvent, calendar, Account).ConfigureAwait(false);
                     }
                     catch (OperationCanceledException)
@@ -5215,13 +5243,20 @@ IAuthenticator authenticator,
         return CalendarSynchronizationResult.Empty;
     }
 
-    private async Task SynchronizeCalendarsAsync(CancellationToken cancellationToken = default)
+    private static void NormalizeSharedCalendarResponse(Event calendarEvent, bool isSharedWithMe)
+    {
+        // A shared calendar's "none" response is not an invitation for the current user.
+        if (isSharedWithMe && calendarEvent.ResponseStatus?.Response == ResponseType.None)
+            calendarEvent.ResponseStatus.Response = ResponseType.Accepted;
+    }
+
+    private async Task<IList<Calendar>> SynchronizeCalendarsAsync(CancellationToken cancellationToken = default)
     {
         // Invitation mail can discover calendars concurrently with normal calendar sync.
         await _calendarMetadataSynchronizationSemaphore.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            await SynchronizeCalendarMetadataInternalAsync(cancellationToken).ConfigureAwait(false);
+            return await SynchronizeCalendarMetadataInternalAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -5229,7 +5264,7 @@ IAuthenticator authenticator,
         }
     }
 
-    private async Task SynchronizeCalendarMetadataInternalAsync(CancellationToken cancellationToken)
+    private async Task<IList<Calendar>> SynchronizeCalendarMetadataInternalAsync(CancellationToken cancellationToken)
     {
         var calendars = await _graphClient.Me.Calendars.GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var remotePrimaryCalendarId = await GetPrimaryCalendarIdAsync(calendars.Value, cancellationToken).ConfigureAwait(false);
@@ -5317,6 +5352,8 @@ IAuthenticator authenticator,
             // TODO: Notify calendar updates.
             // Messenger.Send(new AccountFolderConfigurationUpdated(Account.Id));
         }
+
+        return calendars.Value;
     }
 
     private bool ShouldUpdateCalendar(Calendar calendar, AccountCalendar accountCalendar, string remotePrimaryCalendarId, string remoteBackgroundColor)

@@ -20,7 +20,7 @@ namespace Wino.Mail.Android.Views.Mail;
 
 /// <summary>
 /// Search (canvas board Search; Windows MailListPage search, the iOS search controller): typing in the docked search bar
-/// (<see cref="Shell.DockedSearchBar"/>) searches; the chip row under it holds the On device / Online scope, filter chips for attachments, unread and flagged mail, From and Subject chips
+/// (<see cref="Shell.DockedSearchBar"/>) searches; the chip row under it holds the On device / Online scope, filter chips for attachments, unread and flagged mail, From, Subject and File name chips
 /// that turn the typed text into a sender or subject filter, and the folder scope. Results replace the folder's rows in
 /// the same list; the header shows the result status and Try online search appears under local results. Searches run
 /// through the shared <see cref="MailListPageViewModel.SearchAsync"/>, as on the Mac.
@@ -144,11 +144,13 @@ public sealed partial class MailListFragment
             Toggle(context, Translator.SearchBar_Unread, filters.ReadStatus == MailReadStatusFilter.Unread,
                 on => filters with { ReadStatus = on ? MailReadStatusFilter.Unread : MailReadStatusFilter.All });
             Toggle(context, Translator.SearchBar_Flagged, filters.IsFlagged, on => filters with { IsFlagged = on });
-            // From and Subject turn the typed text into a sender or subject filter (the iOS suggestions).
+            // From, Subject and File name turn the typed text into a filter (the iOS suggestions).
             Toggle(context, string.IsNullOrEmpty(filters.Sender) ? Translator.SearchBar_From : $"{Translator.SearchBar_From}: {filters.Sender}",
                 !string.IsNullOrEmpty(filters.Sender), on => filters with { Sender = on ? TakeSearchText() ?? string.Empty : string.Empty });
             Toggle(context, string.IsNullOrEmpty(filters.Subject) ? Translator.SearchBar_Subject : $"{Translator.SearchBar_Subject}: {filters.Subject}",
                 !string.IsNullOrEmpty(filters.Subject), on => filters with { Subject = on ? TakeSearchText() ?? string.Empty : string.Empty });
+            Toggle(context, string.IsNullOrEmpty(filters.FileName) ? Translator.SearchBar_FileName : $"{Translator.SearchBar_FileName}: {filters.FileName}",
+                !string.IsNullOrEmpty(filters.FileName), on => filters with { FileName = on ? TakeSearchText() ?? string.Empty : string.Empty });
         }
         finally { _applyingSearchChips = false; }
     }

@@ -194,7 +194,8 @@ public sealed class MessageListPageViewController(MessageListPageViewModel viewM
         if (item is null) return;
         var model = MailRowMapper.Map(MailListRow.Single(item), ViewModel.PreferencesService, showAccountColor: false);
         _previewRow.Apply(model);
-        if (_previewHeight is { } height) height.Constant = (nfloat)WinoMailRowModel.HeightFor(model.Density, model.Tiles, 0);
+        if (_previewHeight is { } height)
+            height.Constant = (nfloat)(model.IsSingleLine ? WinoMailRowModel.SingleLineHeight : WinoMailRowModel.HeightFor(model.Density, model.Tiles, 0));
     }
 
     protected override Task InitializeAsync(NavigationMode mode, object? parameter)

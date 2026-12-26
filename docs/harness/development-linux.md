@@ -19,6 +19,7 @@ The port's status, the skipped features, the open handoffs to shared code and it
 - Fonts: a CJK font (`fonts-noto-cjk`) for Chinese, Japanese and Korean text. The Liberation fonts (`fonts-liberation`, `liberation-fonts`, `ttf-liberation`) stand in for Arial, Times New Roman and Courier New, which many messages name; without them fontconfig picks another family and the layout differs. The Wino icon fonts ship next to the executable.
 - Pictures: gdk-pixbuf decodes them. JPEG, PNG, GIF, BMP, TIFF and ICO always work; WebP needs `webp-pixbuf-loader` (Ubuntu and Arch; Fedora has no package for it). Animated WebP shows its first frame.
 - A Secret Service with an unlocked default collection (GNOME Keyring in a normal GNOME login). The app stores its protection key there and does not start without it.
+- For Read aloud (optional): `speech-dispatcher` with a synthesizer such as espeak-ng. The app talks to its socket and starts it when needed; without the program on `PATH` the "Read aloud" entry does not appear.
 - For spell checking in the composer (optional): Enchant 2 and a dictionary for each language to check. The renderer loads `libenchant-2.so.2` by name; without it the composer has no spell checking, and a language without a dictionary is silently not checked.
   - Ubuntu: `sudo apt install libenchant-2-2 hunspell-en-us` (or `aspell-en`; other languages: `hunspell-de-de` and so on)
   - Fedora: `sudo dnf install enchant2 hunspell-en-US`
@@ -44,7 +45,7 @@ The projects are plain `net11.0`, so the shared Release gate applies to them unc
 | `controls/Wino.Mail.Controls.Linux` | GTK controls, the twin of `Wino.Mail.Controls.AppKit` |
 | `src/Wino.Mail.Rendering` | The native renderer glue every head shares; the Linux adapters are in `src/Wino.Mail.Linux/Rendering` |
 
-The renderer itself comes from the `Wino.Tuval.Linux` package (the Pango, Cairo, gdk-pixbuf and Enchant backend `Wino.Tuval.Platform.Linux` and the GTK 4 view `Wino.Tuval.Gtk`) at `WinoRendererVersion` in `Directory.Packages.props`, through [build/Wino.Tuval.Linux.props](../../build/Wino.Tuval.Linux.props). To build against a renderer checkout instead, set `WINO_RENDERER_ROOT` (or pass `-p:WinoRendererRoot=<path>`) to the Wino-Tuval folder.
+The renderer itself comes from the `Wino.Tuval.Linux` package (the Pango, Cairo, gdk-pixbuf and Enchant backend `Wino.Tuval.Platform.Linux` and the GTK 4 view `Wino.Tuval.Gtk`) at `WinoTuvalLinuxVersion` in `Directory.Packages.props`, through [build/Wino.Tuval.Linux.props](../../build/Wino.Tuval.Linux.props). To build against a renderer checkout instead, set `WINO_RENDERER_ROOT` (or pass `-p:WinoRendererRoot=<path>`) to the Wino-Tuval folder.
 
 ## Build and run
 
@@ -101,7 +102,7 @@ The lab rules are in the [root guidance](../../AGENTS.md); the manifest `~/.wino
 | Calendar, Contacts, To Do | `debug-calendar`, `debug-contacts`, `debug-todo` (each takes verbs such as `details-*`, `compose-*`, `search-*`) |
 | Dialogs and pickers | `debug-dialog`, `debug-account-dialog`, `debug-category-dialog`, `debug-cert-dialog`, `debug-picker-*`, `debug-reminder-editor` |
 | Sign-in | `debug-signin-*`, `debug-outlook-*`, `debug-gmail-*`, `debug-embedded-signin` |
-| Platform | `debug-applock`, `debug-notify`, `debug-shortcut` (keys and panes, below) |
+| Platform | `debug-applock`, `debug-notify`, `debug-shortcut` (keys and panes, below), `debug-a11y` (the accessibility options, the screen reader detector, an announcement, the one-time offer) |
 | Desktop profile | `debug-desktop-style`, `debug-omarchy-source`, `debug-desktop-report` |
 | Wino Assistant | `debug-mic` (devices, level, capture to WAV, portal state, bind), `debug-voice-demo <state>` (the bubble with sample content in its own window), `debug-voice` (the running assistant, below) |
 | Leaks and performance | `debug-live-objects` (live views and cells per type), `debug-perf-apply`, `debug-perf-scroll`, `debug-perf-folder-switch` |

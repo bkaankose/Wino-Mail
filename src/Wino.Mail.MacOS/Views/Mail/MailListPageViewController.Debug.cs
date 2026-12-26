@@ -46,6 +46,8 @@ public sealed partial class MailListPageViewController
             if (_released) return Task.FromResult("released");
             if (args.Length > 0 && args[0] == "close") CloseSearchFilters();
             else if (_filterPopover?.IsShown != true) ShowSearchFilters(_filterButton);
+            // "mail-searchfilters file TEXT" types TEXT into the File name field, as typing does.
+            if (args.Length > 1 && args[0] == "file") _filterPopover?.DebugTypeFileName(string.Join(' ', args[1..]));
             return Task.FromResult(_filterPopover?.Dump() ?? "closed");
         });
         MacDebugBridge.Register("mail-multiselect-pane", _ => Task.FromResult(_released ? "released" : _multiSelectionView.Dump()));

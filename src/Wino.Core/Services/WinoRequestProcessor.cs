@@ -375,6 +375,18 @@ public class WinoRequestProcessor : IWinoRequestProcessor
                 }
 
                 break;
+            case FolderOperation.Move:
+                var accountFolders = await _folderService.GetFoldersAsync(folder.MailAccountId).ConfigureAwait(false);
+                var newParentFolder = request.NewParentFolder;
+
+                if (newParentFolder == null
+                    ? FolderMoveRules.CanMoveToTopLevel(folder, accountFolders)
+                    : FolderMoveRules.CanMoveInto(folder, newParentFolder, accountFolders))
+                {
+                    change = new MoveFolderRequest(folder, newParentFolder);
+                }
+
+                break;
         }
 
         return change;

@@ -16,6 +16,6 @@ public sealed partial class WinoIntelligenceHeaderAutomationPeer(WinoIntelligenc
     protected override string GetNameCore()
     {
         var name = AutomationProperties.GetName(owner);
-        return string.IsNullOrWhiteSpace(name) ? owner.HeaderTitle : name;
+        return string.IsNullOrWhiteSpace(name) ? owner.AccessibleTitle : name;
     }
 }

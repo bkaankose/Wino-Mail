@@ -8,4 +8,8 @@ public enum WinoModeSwitcherPresentation
 
     /// <summary>A flat, content-sized group of fixed-width items, for toolbars and title bars.</summary>
     Inline,
+
+    /// <summary>Items share the available width like <see cref="Card"/>, but without the floating card: no margin,
+    /// corners or shadow, only a thin line on top (flat layout).</summary>
+    Flush,
 }

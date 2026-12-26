@@ -1,0 +1,24 @@
+{
+  "version": "2.2.20",
+  "isStarred": false,
+  "features": [
+    {
+      "image": "command-palette.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Command palette",
+      "description": "Get anywhere in Wino from the keyboard. Press Ctrl+Shift+O (Cmd+Shift+O on the Mac) and type a few letters to jump to a folder, a settings page or a quick action, and pin the ones you use most. Change the shortcut in Settings > General > Command palette."
+    },
+    {
+      "image": "search-inside-every-message.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Search inside every message",
+      "description": "Find mail by what it says, not only by its subject. Wino downloads your mail in the background and searches its full text and attachment names. Narrow it down with from:, to:, has:attachment or filename:."
+    },
+    {
+      "image": "drag-recipients-between-fields.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Drag recipients between To, Cc and Bcc",
+      "description": "Changed your mind about who goes in Cc? Drag a recipient to another field to move it, or hold Ctrl (Option on the Mac) to copy it. Drop it inside the same field to change the order."
+    }
+  ]
+}

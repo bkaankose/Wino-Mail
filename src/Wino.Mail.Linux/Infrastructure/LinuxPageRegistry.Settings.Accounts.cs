@@ -14,6 +14,7 @@ internal sealed partial class LinuxPageRegistry
         Register<AccountHubPage>(WinoPage.AccountDetailsPage, LinuxPageHost.Settings);
         Register<AccountMailSettingsPage>(WinoPage.AccountMailSettingsPage, LinuxPageHost.Settings);
         Register<AccountCalendarSettingsPage>(WinoPage.AccountCalendarSettingsPage, LinuxPageHost.Settings);
+        Register<AddCalendarPage>(WinoPage.AddCalendarPage, LinuxPageHost.Settings);
         Register<AccountPeopleSettingsPage>(WinoPage.AccountPeopleSettingsPage, LinuxPageHost.Settings);
         Register<AccountToDoSettingsPage>(WinoPage.AccountToDoSettingsPage, LinuxPageHost.Settings);
         Register<AccountSignInPage>(WinoPage.AccountSignInPage, LinuxPageHost.Settings);

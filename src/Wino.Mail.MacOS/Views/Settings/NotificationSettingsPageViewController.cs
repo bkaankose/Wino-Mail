@@ -108,7 +108,9 @@ public sealed class NotificationSettingsPageViewController(NotificationSettingsP
             Card(Translator.NotificationSettings_Mail_SecondAction_Title, Translator.NotificationSettings_Mail_SecondAction_Description, WinoIconGlyph.None,
                 OptionPopUp(vm, s => s.MailActionOptions, nameof(vm.SelectedSecondAction), s => s.SelectedSecondAction, (s, v) => s.SelectedSecondAction = v)),
             Card(Translator.NotificationSound_Title, Translator.NotificationSound_Description, WinoIconGlyph.None,
-                TypeSoundPicker(NotificationSoundKind.Mail)));
+                TypeSoundPicker(NotificationSoundKind.Mail)),
+            NavigationCard(Translator.NotificationSettings_Mail_Custom_Title, Translator.NotificationSettings_Mail_Custom_Description, WinoIconGlyph.None,
+                vm.OpenCustomNotificationSounds));
         Bind.Bind(vm, nameof(vm.MailSummary), s => s.MailSummary, text => mail.HeaderCard.Description = text);
 
         // Calendar.

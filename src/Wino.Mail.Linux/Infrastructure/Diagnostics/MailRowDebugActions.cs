@@ -14,9 +14,9 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 
 /// <summary>
 /// Debug actions of the mail row: <c>debug-mailrow-pref</c> <c>as</c> <c>[name, value]</c> sets a real preference
-/// (<c>density</c> compact|medium|spacious, <c>preview</c> on|off, <c>pictures</c> on|off, <c>nickname</c>
+/// (<c>density</c> singleline|compact|medium|spacious, <c>preview</c> on|off, <c>pictures</c> on|off, <c>nickname</c>
 /// none|left|right); <c>debug-mailrow-gallery</c> <c>s</c> (report path, optionally <c>#Density</c> to scroll to the end of that group, where the tile rows are) opens the <c>Mail row gallery</c> window with
-/// every row state in the three densities and writes the mean <c>Apply</c> time.
+/// every row state in Single Line Mode and the three densities and writes the mean <c>Apply</c> time.
 /// </summary>
 internal static class MailRowDebugActions
 {
@@ -39,6 +39,7 @@ internal static class MailRowDebugActions
                 case "density":
                     preferences.MailItemDisplayMode = value switch
                     {
+                        "singleline" => MailListDisplayMode.SingleLine,
                         "compact" => MailListDisplayMode.Compact,
                         "medium" => MailListDisplayMode.Medium,
                         "spacious" => MailListDisplayMode.Spacious,
@@ -170,17 +171,19 @@ internal static class MailRowDebugActions
         content.SetMarginTop(12);
         content.SetMarginBottom(12);
         foreach (var (density, mode) in (ValueTuple<WinoMailRowDensity, MailListDisplayMode>[])[
+                     (WinoMailRowDensity.Compact, MailListDisplayMode.SingleLine),
                      (WinoMailRowDensity.Compact, MailListDisplayMode.Compact),
                      (WinoMailRowDensity.Medium, MailListDisplayMode.Medium),
                      (WinoMailRowDensity.Spacious, MailListDisplayMode.Spacious)])
         {
-            var header = new WinoMailGroupHeader { Title = density.ToString() };
+            var header = new WinoMailGroupHeader { Title = mode.ToString() };
             content.Append(header.Root);
             var list = Gtk.ListBox.New();
             list.AddCssClass(WinoCssClass.MailList);
             WinoStyle.SetDensity(list, mode);
             list.SetSelectionMode(Gtk.SelectionMode.Single);
             var models = Models(density);
+            if (mode == MailListDisplayMode.SingleLine) models = [.. models.Select(static model => model with { SingleLine = true })];
             for (var index = 0; index < models.Length; index++)
             {
                 var row = new WinoMailRow();

@@ -166,7 +166,7 @@ public sealed partial class AppDelegate
 
     private static bool HasVisibleTitledWindow()
     {
-        foreach (var window in NSApplication.SharedApplication.DangerousWindows)
+        foreach (var window in AppWindows.All())
         {
             // A minimized window counts: it lives in the Dock, which must not go away under it.
             if ((window.IsVisible || window.IsMiniaturized) && window.StyleMask.HasFlag(NSWindowStyle.Titled) && window.SheetParent is null) return true;
@@ -178,7 +178,11 @@ public sealed partial class AppDelegate
     internal void ShowMainWindow()
     {
         _backgroundPending = false;
+        // Accessibility mode, "Start in the main list": the window comes back from the background; a Dock restore of a
+        // minimized window is followed by the shell itself.
+        var wasHidden = _window is { IsVisible: false, IsMiniaturized: false };
         AppKitNavigationService.BringToFront(_window);
+        if (wasHidden) Shell()?.FocusMainListAfterRestore();
     }
 
     /// <summary>A login launch decides here, once the preferences are readable, whether to stay hidden.</summary>

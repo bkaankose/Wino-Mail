@@ -750,6 +750,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     UniqueId = uniqueId, FileId = mail.FileId, Id = mail.Id, FolderId = mail.FolderId,
                     MessageId = mail.MessageId, Subject = mail.Subject, PreviewText = mail.PreviewText,
                     FromAddress = mail.FromAddress, FromName = mail.FromName, HasAttachments = mail.HasAttachments,
+                    ToDisplay = MailRecipientDisplay.Format(CurrentMimeMessage.To.Mailboxes.Select(recipient => (recipient.Name, recipient.Address))) ?? string.Empty,
                     Importance = mail.Importance, IsDraft = true
                 };
                 using var stream = new MemoryStream();
@@ -1130,6 +1131,13 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                 string.Equals(a.AliasAddress?.Trim(), draftAddress, StringComparison.OrdinalIgnoreCase));
         }
 
+        // A draft sent from a typed address keeps it instead of falling back to the primary alias.
+        if (selectedAlias == null && IsValidFromAddress(CurrentMailDraftItem.FromAddress))
+        {
+            selectedAlias = CreateTypedFromAlias(composingAccount.Id, CurrentMailDraftItem.FromAddress.Trim());
+            aliases = [.. aliases, selectedAlias];
+        }
+
         // The fallback is taken from this same list rather than re-read from the service, so the
         // selection is always one of the objects the picker is bound to.
         selectedAlias ??= aliases.Find(a => a.IsPrimary) ?? aliases[0];
@@ -1436,6 +1444,39 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         return RecipientSuggestion.ForTypedAddress(address, knownContact);
     }
 
+    /// <summary>
+    /// The recipients for the valid entries of a typed or pasted list, in order, without addresses already in
+    /// <paramref name="existing"/> or repeated in the list. Contacts are looked up off the UI thread, so a pasted
+    /// column of hundreds of addresses does not stall the composer.
+    /// </summary>
+    public async Task<List<AccountContact>> ResolveTypedRecipientsAsync(IEnumerable<RecipientEntry> entries, IEnumerable<AccountContact> existing)
+    {
+        var present = new HashSet<string>(
+            existing.Select(item => item.Address?.Trim()).Where(address => !string.IsNullOrEmpty(address)),
+            StringComparer.OrdinalIgnoreCase);
+        var valid = entries.Where(entry => entry.IsValid && present.Add(entry.Address.Trim())).ToList();
+        var accountId = ComposingAccount?.Id;
+
+        return await Task.Run(async () =>
+        {
+            var recipients = new List<AccountContact>(valid.Count);
+            foreach (var entry in valid)
+            {
+                var address = entry.Address.Trim();
+                var knownContact = await ContactService.GetContactByAddressAsync(accountId, address).ConfigureAwait(false);
+                var recipient = RecipientSuggestion.ForTypedAddress(address, knownContact);
+
+                // A pasted "Name <address>" keeps its name when the address is not a known contact.
+                if (knownContact is null && entry.Name is not null)
+                    recipient.Name = entry.Name;
+
+                recipients.Add(recipient);
+            }
+
+            return recipients;
+        }).ConfigureAwait(false);
+    }
+
     public static bool ContainsAddress(IEnumerable<AccountContact> collection, string address, AccountContact except = null)
         => collection?.Any(item => !ReferenceEquals(item, except) &&
                                    string.Equals(item.Address?.Trim(), address?.Trim(), StringComparison.OrdinalIgnoreCase)) == true;
@@ -1472,9 +1513,64 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         _dialogService.InfoBarMessage(Translator.Info_ContactExistsTitle, Translator.Info_ContactExistsMessage, InfoBarMessageType.Warning);
     }
 
+    /// <summary>
+    /// Sends from a typed address. It is not stored as an alias. Returns false when the text is not an
+    /// address, so the view can show the current selection again.
+    /// </summary>
+    public bool TrySelectFromAddress(string text)
+    {
+        if (ComposingAccount == null || AvailableAliases == null || string.IsNullOrWhiteSpace(text))
+            return false;
+
+        var address = text.Trim();
+        if (!IsValidFromAddress(address))
+        {
+            NotifyInvalidEmail(address);
+            return false;
+        }
+
+        var alias = AvailableAliases.Find(a => string.Equals(a.AliasAddress?.Trim(), address, StringComparison.OrdinalIgnoreCase));
+        if (alias == null)
+        {
+            alias = CreateTypedFromAlias(ComposingAccount.Id, address);
+            AvailableAliases = [.. AvailableAliases, alias];
+        }
+
+        SelectedAlias = alias;
+        return true;
+    }
+
+    public async Task PromptFromAddressAsync()
+    {
+        if (ComposingAccount == null) return;
+
+        var text = await _dialogService.ShowTextInputDialogAsync(
+            string.Empty,
+            Translator.Composer_FromOtherAddressTitle,
+            Translator.Composer_FromOtherAddressDescription,
+            Translator.Buttons_OK);
+
+        TrySelectFromAddress(text);
+    }
+
+    private static bool IsValidFromAddress(string address)
+        => !string.IsNullOrWhiteSpace(address)
+           && MailboxAddress.TryParse(address.Trim(), out var mailbox)
+           && string.IsNullOrEmpty(mailbox.Name)
+           && !string.IsNullOrEmpty(mailbox.LocalPart)
+           && mailbox.Domain?.Contains('.') == true;
+
+    private static MailAccountAlias CreateTypedFromAlias(Guid accountId, string address)
+        => new() { Id = Guid.NewGuid(), AccountId = accountId, AliasAddress = address };
+
     public void NotifyInvalidEmail(string address)
     {
         _dialogService.InfoBarMessage(Translator.Info_InvalidAddressTitle, string.Format(Translator.Info_InvalidAddressMessage, address), InfoBarMessageType.Warning);
+    }
+
+    public void NotifyInvalidPastedEmails(int count)
+    {
+        _dialogService.InfoBarMessage(Translator.Info_InvalidAddressTitle, string.Format(Translator.Info_InvalidPastedAddressesMessage, count), InfoBarMessageType.Warning);
     }
 
     protected override async void OnMailUpdated(MailCopy updatedMail, EntityUpdateSource source, MailCopyChangeFlags changedProperties)
@@ -1523,6 +1619,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         ApplyScheduledSend(value == null ? null : _scheduledSendService?.Find(value.UniqueId));
         ResetFollowUpForDraft(value?.UniqueId);
         ResetSuggestionsForDraft(value?.UniqueId);
+        ResetPlaceholders();
 
         // A rewrite belongs to the draft it was made from.
         RewriteSession.Reset();

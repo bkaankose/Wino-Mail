@@ -20,26 +20,34 @@
                 AutomationProperties.Name="{x:Bind Address}"
                 Command="{x:Bind OpenCommand}"
                 CommandParameter="{x:Bind}"
-                Description="{x:Bind SmartLabelsDescription, Mode=OneWay}"
+                Description="{x:Bind SetupStatusText, Mode=OneWay}"
                 Header="{x:Bind Address}"
-                IsClickEnabled="{x:Bind CanManage}">
+                IsClickEnabled="{x:Bind CanOpenDetails, Mode=OneWay}">
                 <controls:SettingsCard.Resources>
                     <x:Double x:Key="SettingsCardHeaderIconMaxSize">28</x:Double>
                 </controls:SettingsCard.Resources>
                 <controls:SettingsCard.HeaderIcon>
                     <accountIcon:WinoAccountIcon Account="{x:Bind winuiHelpers:XamlHelpers.GetAccountIconInfo(Account, ProviderType, SpecialProvider)}" IconSize="28" />
                 </controls:SettingsCard.HeaderIcon>
-                <ToggleSwitch
-                    MinWidth="0"
-                    AutomationProperties.AutomationId="{x:Bind ToggleAutomationId}"
-                    AutomationProperties.Name="{x:Bind domain:Translator.WinoIntelligence_MailClassification_ToggleName, Mode=OneTime}"
-                    IsEnabled="{x:Bind CanChangeEnabled, Mode=OneWay}"
-                    IsOn="{x:Bind IsEnabled, Mode=OneWay}"
-                    OffContent=""
-                    OnContent=""
-                    Tag="{x:Bind}"
-                    Toggled="IndexingToggle_Toggled"
-                    ToolTipService.ToolTip="{x:Bind ToggleUnavailableTooltip}" />
+                <Grid>
+                    <Button
+                        AutomationProperties.AutomationId="{x:Bind SetupAutomationId}"
+                        AutomationProperties.Name="{x:Bind SetupButtonName}"
+                        Command="{x:Bind SetupCommand}"
+                        CommandParameter="{x:Bind}"
+                        Content="{x:Bind domain:Translator.IntelligenceSetup_SetupButton, Mode=OneTime}"
+                        IsEnabled="{x:Bind CanSetUp, Mode=OneWay}"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{x:Bind IsSetupButtonVisible, Mode=OneWay}" />
+                    <Button
+                        AutomationProperties.AutomationId="{x:Bind DisconnectAutomationId}"
+                        AutomationProperties.Name="{x:Bind DisconnectButtonName}"
+                        Command="{x:Bind DisconnectCommand}"
+                        CommandParameter="{x:Bind}"
+                        Content="{x:Bind domain:Translator.IntelligenceSetup_DisconnectButton, Mode=OneTime}"
+                        IsEnabled="{x:Bind CanDisconnect, Mode=OneWay}"
+                        Visibility="{x:Bind IsSetUp, Mode=OneWay}" />
+                </Grid>
             </controls:SettingsCard>
         </DataTemplate>
     </Page.Resources>

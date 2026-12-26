@@ -10,7 +10,7 @@ namespace Wino.Mail.Linux.Views.Calendar;
 /// Debug verbs of the event composer in the cover: <c>compose-new [title]</c>, <c>compose-edit n</c>,
 /// <c>compose-set title|location|allday|start|end|showas|reminder|private|online|tz|calendar value</c> (sets the control),
 /// <c>compose-repeat preset i|interval n|frequency i|weekday i|end yyyy-MM-dd|none</c>, <c>compose-invite type text|commit|choose i</c>, <c>compose-attendee optional|remove i</c>,
-/// <c>compose-notes text</c>, <c>compose-attach path</c>, <c>compose-state</c>, <c>compose-save</c>, <c>compose-discard</c>.
+/// <c>compose-scheduling [toggle|click fraction|left|right]</c>, <c>compose-notes text</c>, <c>compose-attach path</c>, <c>compose-state</c>, <c>compose-save</c>, <c>compose-discard</c>.
 /// Underscores in a value stand for spaces.
 /// </summary>
 internal sealed partial class CalendarPageView
@@ -90,6 +90,14 @@ internal sealed partial class CalendarPageView
             view.DebugAttendee(args[0], index);
             await CalendarPerfProbe.DelayAsync(300);
             return view.DescribeAttendees();
+        }));
+        Bindings.Own(CalendarDebugActions.AddVerb("compose-scheduling", async args =>
+        {
+            if (_cover is not CalendarEventComposeView view) return "no composer";
+            if (args.Length > 0 && args[0] == "toggle") view.ViewModel.Scheduling.ToggleCommand.Execute(null);
+            else if (args.Length > 0) view.DebugTimeline(args[0], args.Length > 1 && double.TryParse(args[1], CultureInfo.InvariantCulture, out var position) ? position : 0);
+            await CalendarPerfProbe.DelayAsync(600);
+            return view.DescribeScheduling();
         }));
         Bindings.Own(CalendarDebugActions.AddVerb("compose-notes", async args =>
         {

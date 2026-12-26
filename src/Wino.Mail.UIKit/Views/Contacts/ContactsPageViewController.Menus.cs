@@ -18,7 +18,7 @@ public abstract partial class ContactsPageViewController
 
     private UISwipeActionsConfiguration? SwipeActions(NSIndexPath indexPath, bool leading)
     {
-        if (ContactAt(indexPath) is not { } contact) return null;
+        if (_table.Editing || ContactAt(indexPath) is not { } contact) return null;
         UIContextualAction[] actions;
         if (leading)
         {
@@ -62,6 +62,7 @@ public abstract partial class ContactsPageViewController
         {
             ModeBarItems.Action(Translator.ContactAction_SendMail, WinoIconGlyph.Mail, () => ViewModel.ComposeToContacts(targets), targets.Any(item => item.CanSendMail))
         };
+        primary.Add(VCardMenu(targets));
         if (targets.Count == 1)
             primary.Add(ModeBarItems.Action(Translator.ContactAction_Edit, WinoIconGlyph.Edit, () => ViewModel.EditContactCommand.Execute(contact), contact.CanEdit));
         var anyNotFavorite = targets.Any(item => !item.IsFavorite);
@@ -78,6 +79,8 @@ public abstract partial class ContactsPageViewController
             () => Observe(ViewModel.DeleteContactsAsync(targets)), targets.Any(item => item.CanDelete), destructive: true);
 
         var sections = new List<UIMenuElement> { ModeBarItems.Inline(primary.ToArray()) };
+        if (SupportsSelection && !_table.Editing)
+            sections.Add(ModeBarItems.Inline(ModeBarItems.Action(Translator.Buttons_Multiselect, WinoIconGlyph.CheckmarkCircle, () => SetSelecting(true, contact))));
         if (organize.Count > 0) sections.Add(ModeBarItems.Inline(organize.ToArray()));
         sections.Add(ModeBarItems.Inline(destructive));
         return UIMenu.Create(string.Empty, null, UIMenuIdentifier.None, 0, sections.ToArray());

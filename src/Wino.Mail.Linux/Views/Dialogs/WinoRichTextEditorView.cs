@@ -2,6 +2,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Wino.Mail.Linux.Rendering;
 using Wino.Mail.Linux.Views.Mail.Compose;
 using Wino.Presentation.Linux;
@@ -95,6 +96,7 @@ internal sealed class WinoRichTextEditorView : IAsyncDisposable
 
     public Gtk.Widget Root => _root;
     public Gtk.Widget EditorView => _editor.FocusWidget;
+    public IComposeTemplateEditor TemplateEditor => _editor.Engine;
 
     /// <summary>True once <see cref="LoadAsync"/> rendered the initial HTML.</summary>
     public bool IsReady { get; private set; }

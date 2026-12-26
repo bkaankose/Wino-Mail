@@ -31,6 +31,7 @@ public sealed class WinoCalendarMonthGridView : View
     private IReadOnlySet<DateOnly> _highlighted = new HashSet<DateOnly>();
     private Func<DateOnly, IReadOnlyList<Color>>? _dots;
     private Func<DateOnly, int>? _counts;
+    private Func<DateOnly, bool>? _hasEvents;
     private bool _isCompact;
     private System.Globalization.CultureInfo _culture = System.Globalization.CultureInfo.CurrentCulture;
 
@@ -95,7 +96,14 @@ public sealed class WinoCalendarMonthGridView : View
         set { _counts = value; Invalidate(); }
     }
 
-    /// <summary>The tablet pane's smaller cells without dots.</summary>
+    /// <summary>Whether a day has events; in the compact grid such a day gets one small dot under its number.</summary>
+    public Func<DateOnly, bool>? HasEventsProvider
+    {
+        get => _hasEvents;
+        set { _hasEvents = value; Invalidate(); }
+    }
+
+    /// <summary>The tablet pane's and the picker's smaller cells, with an event dot (<see cref="HasEventsProvider"/>) instead of colour dots.</summary>
     public bool IsCompact
     {
         get => _isCompact;
@@ -191,7 +199,16 @@ public sealed class WinoCalendarMonthGridView : View
             _textPaint.Color = today ? WinoColors.OnAccent(context) : inMonth ? WinoColors.PrimaryText(context) : WinoColors.TertiaryText(context);
             DrawCentered(canvas, date.Day.ToString(_culture), centerX, centerY);
 
-            if (_isCompact) continue;
+            if (_isCompact)
+            {
+                if (_hasEvents?.Invoke(date) == true)
+                {
+                    _fillPaint.Color = today ? WinoColors.OnAccent(context) : inMonth ? secondary : WinoColors.TertiaryText(context);
+                    canvas.DrawCircle(centerX, centerY + WinoTokens.PxF(context, Resource.Dimension.wino_calendar_pane_event_dot_offset),
+                        WinoTokens.PxF(context, Resource.Dimension.wino_calendar_pane_event_dot) / 2, _fillPaint);
+                }
+                continue;
+            }
             if (_counts is not null)
             {
                 DrawCount(canvas, context, _counts(date), centerX, centerY + radius);

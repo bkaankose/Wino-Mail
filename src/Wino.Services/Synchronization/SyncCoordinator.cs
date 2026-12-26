@@ -164,6 +164,8 @@ public sealed class SyncCoordinator : ISyncCoordinator,
     public TimeSpan CalendarSyncInterval
         => TimeSpan.FromMinutes(Math.Max(1, HasIntervals ? _preferences.CalendarSyncIntervalMinutes : Constants.DefaultCalendarSyncIntervalMinutes));
 
+    public TimeSpan HolidayCalendarRefreshInterval { get; } = TimeSpan.FromDays(1);
+
     public TimeSpan QuotaWindow => _quota.QuotaWindow;
 
     public bool IsQuotaBound(MailAccount account, WinoApplicationMode mode) => _quota.IsQuotaBound(account, mode);
@@ -183,10 +185,10 @@ public sealed class SyncCoordinator : ISyncCoordinator,
 
         // Upgraded installs keep the timer until the user chooses; fresh installs and mobile start on the relay.
         // Decided here, before any synchronizer or loop reads the preference. A failure must never fail startup:
-        // the preference then stays as it is and the shell's own introduction check retries the decision.
+        // the preference then stays as it is and the next launch retries the decision.
         if (_introduction is not null)
         {
-            try { await _introduction.IsIntroductionPendingAsync(cancellationToken).ConfigureAwait(false); }
+            try { await _introduction.EnsureSyncMethodDecidedAsync(cancellationToken).ConfigureAwait(false); }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception ex) { _logger.Warning(ex, "The sync method decision failed; keeping the stored preference."); }
         }

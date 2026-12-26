@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
@@ -15,8 +16,6 @@ namespace Wino.Mail.ViewModels;
 /// </summary>
 public partial class ComposePageViewModel
 {
-    private static readonly char[] DroppedTextSeparators = [';', ',', '\n', '\r'];
-
     public ObservableCollection<AccountContact> GetRecipients(ComposerRecipientField field) => field switch
     {
         ComposerRecipientField.Cc => CCItems,
@@ -99,9 +98,9 @@ public partial class ComposePageViewModel
     }
 
     /// <summary>
-    /// Adds the addresses in text dropped from outside the composer ("address", "Name &lt;address&gt;", separated by
-    /// semicolons, commas or lines) to <paramref name="target"/> before <paramref name="targetIndex"/>. Addresses the
-    /// field already has are skipped. Returns how many were added.
+    /// Adds the addresses in text dropped from outside the composer ("address", "Name &lt;address&gt;", or a list as
+    /// <see cref="ComposeRecipientRules.ParseList"/> reads it) to <paramref name="target"/> before
+    /// <paramref name="targetIndex"/>. Addresses the field already has are skipped. Returns how many were added.
     /// </summary>
     public async Task<int> DropRecipientTextAsync(string? text, ComposerRecipientField target, int targetIndex)
     {
@@ -109,26 +108,11 @@ public partial class ComposePageViewModel
             return 0;
 
         var collection = GetRecipients(target);
-        var parsed = new List<(string Address, string? Name)>();
-        foreach (var part in text.Split(DroppedTextSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            var candidate = part.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ? part[7..] : part;
-            if (ComposeRecipientRules.TryParseTyped(candidate, out var address, out var name)
-                && !parsed.Exists(item => string.Equals(item.Address, address, StringComparison.OrdinalIgnoreCase)))
-                parsed.Add((address, name));
-        }
+        var entries = ComposeRecipientRules.ParseList(text);
+        if (!entries.Exists(entry => entry.IsValid))
+            return 0;
 
-        var resolved = new List<AccountContact>();
-        foreach (var (address, name) in parsed)
-        {
-            if (await GetAddressInformationAsync(address, collection).ConfigureAwait(false) is not { } recipient)
-                continue;
-
-            if (name != null && recipient is not RecipientSuggestion)
-                recipient.Name = name;
-
-            resolved.Add(recipient);
-        }
+        var resolved = await ResolveTypedRecipientsAsync(entries, collection.ToList()).ConfigureAwait(false);
 
         var added = 0;
         await ExecuteUIThread(() =>

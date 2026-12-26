@@ -34,10 +34,6 @@ public static class ServicesContainerSetup
         services.AddSingleton<IUIMessageSender, MessengerUIMessageSender>();
         services.AddSingleton<ITranslationService, TranslationService>();
         services.AddSingleton<IMailContentProjector, MailContentProjector>();
-        services.AddSingleton<IDatabaseSchemaService, DatabaseSchemaService>();
-        services.AddSingleton<IMigrationClock, SystemMigrationClock>();
-        services.AddSingleton<IAuthenticationTokenMigrationService, AuthenticationTokenMigrationService>();
-        services.AddSingleton<IMigrationCoordinator, DatabaseMigrationCoordinator>();
         services.AddSingleton<IDatabaseService, DatabaseService>();
         services.AddSingleton<IMainDatabaseMailReader, MainDatabaseMailReader>();
 
@@ -116,6 +112,10 @@ public static class ServicesContainerSetup
         services.AddSingleton<IKnownImapProviderCatalogLoader, KnownImapProviderCatalogLoader>();
         services.AddSingleton<IKnownImapProviderCatalog, EmbeddedKnownImapProviderCatalog>();
         services.AddTransient<ISpecialImapProviderConfigResolver, SpecialImapProviderConfigResolver>();
+        services.AddSingleton<Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior>();
+        // Hosts without Accessibility mode keep these; Windows registers its own.
+        services.TryAddSingleton<IScreenReaderDetector, Platform.NoScreenReaderSupport>();
+        services.TryAddSingleton<IScreenReaderAnnouncer, Platform.NoScreenReaderSupport>();
         services.AddSingleton<IKeyboardShortcutService, KeyboardShortcutService>();
         services.AddSingleton<ICommandPaletteUsageService, CommandPaletteUsageService>();
         services.AddSingleton<IWinoAccountSessionService, WinoAccountSessionService>();
@@ -134,6 +134,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<ISemanticIndexJobRegistry, SemanticIndexJobRegistry>();
         services.AddSingleton<IIntelligenceMessageContextResolver, IntelligenceMessageContextResolver>();
         services.AddSingleton<IMailIntelligenceCoordinator, MailIntelligenceCoordinator>();
+        services.AddSingleton<IIntelligenceSetupService, IntelligenceSetupService>();
         services.AddSingleton<MailIntelligenceEnvelopeBuilder>();
         services.AddSingleton<IWinoIntelligenceCoordinator, WinoIntelligenceCoordinator>();
         services.AddSingleton<IIntelligenceCoverageHandoff, IntelligenceCoverageHandoff>();
@@ -144,12 +145,18 @@ public static class ServicesContainerSetup
         services.AddSingleton<IIntelligenceResultKeyStore, IntelligenceResultKeyStore>();
         services.AddSingleton<IntelligenceResultKeyLifecycle>();
         services.AddSingleton<IntelligenceTransportKeyProvider>();
+        services.AddSingleton<Briefing.MailFlowClient>();
+        services.AddSingleton<Briefing.BriefingOpenItemsService>();
+        services.AddSingleton<IBriefingOpenItemsService>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
+        services.AddSingleton<IMailFlowProcessor>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
+        services.AddSingleton<IStartupInitializer>(provider => provider.GetRequiredService<Briefing.BriefingOpenItemsService>());
         services.AddSingleton<ILocalIntelligenceService, LocalIntelligenceService>();
         services.AddSingleton<IContentEnvelopeEncryptor>(_ =>
             new PemContentEnvelopeEncryptor(EmbeddedIntelligencePublicKeyProvider.Load()));
         services.AddSingleton<ISyncSnapshotKeyService, SyncSnapshotKeyService>();
         services.AddTransient<IWinoAccountDataSyncService, WinoAccountDataSyncService>();
         services.AddSingleton<IPictureStorageService, PictureStorageService>();
+        services.AddSingleton<ICustomNotificationSoundService, CustomNotificationSoundService>();
         services.AddSingleton<IThumbnailService, ThumbnailService>();
         services.AddSingleton<IBrandIndicatorService, BrandIndicators.BrandIndicatorService>();
         services.AddSingleton<AccountProfilePictureMaintenance>();
@@ -165,6 +172,7 @@ public static class ServicesContainerSetup
                 provider.GetRequiredService<ISecretProtector>())));
         services.AddTransient<IDavOAuthAuthenticationProvider, DavOAuthAuthenticationProvider>();
         services.AddSingleton<IVCardCodec, VCardCodec>();
+        services.AddTransient<IContactVCardExporter, ContactVCardExporter>();
         services.AddTransient<ICardDavSynchronizationStore, CardDavSynchronizationStore>();
         services.AddTransient<ICardDavClient, CardDavClient>();
         services.AddTransient<ICalDavClient>(provider => new CalDavClient(
@@ -178,7 +186,6 @@ public static class ServicesContainerSetup
             provider.GetRequiredService<IConfigurationService>(),
             provider.GetRequiredService<IAccountService>(),
             provider.GetRequiredService<IPlatformCapabilities>(),
-            () => provider.GetRequiredService<IPushRelayRegistrationService>(),
             () => provider.GetRequiredService<IAppPolicyAcceptanceSyncService>()));
         services.AddSingleton<IAppPolicyAcceptanceSyncService>(provider => new PushRelay.AppPolicyAcceptanceSyncService(
             provider.GetRequiredService<IConfigurationService>(),

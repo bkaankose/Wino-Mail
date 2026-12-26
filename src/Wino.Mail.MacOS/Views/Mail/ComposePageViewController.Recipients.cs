@@ -42,7 +42,7 @@ public sealed partial class ComposePageViewController
 
     private NSTokenField TokenField(string label)
     {
-        var field = new NSTokenField
+        var field = new RecipientTokenField
         {
             Bordered = false,
             DrawsBackground = false,
@@ -63,7 +63,7 @@ public sealed partial class ComposePageViewController
 
     private void ObserveRecipients(ObservableCollection<AccountContact> collection, NSTokenField field)
     {
-        NotifyCollectionChangedEventHandler handler = (_, _) => _ = Dispatcher.ExecuteOnUIThread(() => { if (!_syncingRecipients) WriteTokens(field, collection); });
+        NotifyCollectionChangedEventHandler handler = (_, _) => _ = Dispatcher.ExecuteOnUIThread(() => { if (!_syncingRecipients && !_batchingRecipientFields.Contains(field)) WriteTokens(field, collection); });
         collection.CollectionChanged += handler;
         Bindings.Own(new ActionDisposable(() => collection.CollectionChanged -= handler));
         WriteTokens(field, collection);
@@ -79,6 +79,7 @@ public sealed partial class ComposePageViewController
             addresses.Add(new NSString(contact.Address));
         }
         field.ObjectValue = NSArray.FromNSObjects(addresses.ToArray());
+        field.InvalidateIntrinsicContentSize();
     }
 
     private static IReadOnlyList<string> ReadTokens(NSTokenField field)
@@ -96,12 +97,30 @@ public sealed partial class ComposePageViewController
     private static string[] ReadTokens(NSTokenField field, bool includeTyped)
     {
         var tokens = ReadTokens(field).ToList();
-        if (!includeTyped && field.CurrentEditor is NSTextView editor && TypedText(editor).Query is { Length: > 0 } typed)
+        if (!includeTyped && field.CurrentEditor is NSTextView editor)
         {
-            var index = tokens.FindLastIndex(token => string.Equals(token, typed, StringComparison.Ordinal));
-            if (index >= 0) tokens.RemoveAt(index);
+            foreach (var typed in UntokenizedParts(editor))
+            {
+                var index = tokens.FindLastIndex(token => string.Equals(token, typed, StringComparison.Ordinal));
+                if (index >= 0) tokens.RemoveAt(index);
+            }
         }
         return tokens.ToArray();
+    }
+
+    /// <summary>
+    /// The text around the caret that is not a token yet, split where the field splits it. Usually one part; the
+    /// entries a pasted list left in the field to fix can be several.
+    /// </summary>
+    private static string[] UntokenizedParts(NSTextView editor)
+    {
+        var text = editor.Value ?? string.Empty;
+        var caret = (int)Math.Min((long)editor.SelectedRange.Location, text.Length);
+        var start = caret;
+        while (start > 0 && text[start - 1] != TokenAttachment) start--;
+        var end = caret;
+        while (end < text.Length && text[end] != TokenAttachment) end++;
+        return text[start..end].Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 
     /// <param name="includeTyped">
@@ -260,6 +279,7 @@ public sealed partial class ComposePageViewController
     /// <summary>Typed text changed: suggest after 120 ms (at least two characters), never while an input method composes.</summary>
     private void RecipientTextChanged(NSTokenField field)
     {
+        field.InvalidateIntrinsicContentSize();
         if (_committingSuggestion || Bindings.IsDisposed) return;
         if (field.CurrentEditor is not NSTextView editor || HasMarkedText(editor))
         {
@@ -492,7 +512,7 @@ public sealed partial class ComposePageViewController
 
         public override NSArray ShouldAddObjects(NSTokenField tokenField, NSArray tokens, nuint index)
         {
-            if (owner.TakeRecipientDrop(tokenField, tokens, index)) return new NSArray();
+            if (owner.TakeRecipientPaste(tokenField) || owner.TakeRecipientDrop(tokenField, tokens, index)) return new NSArray();
             owner.ScheduleRecipientSync(tokenField);
             return tokens;
         }

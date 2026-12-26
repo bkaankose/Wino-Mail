@@ -28,10 +28,14 @@ namespace Wino.Mail.Controls.MailListView;
 /// </summary>
 [TemplatePart(Name = HoverActionsHostPartName, Type = typeof(FrameworkElement))]
 [TemplatePart(Name = HoverActionsPresenterPartName, Type = typeof(FrameworkElement))]
+[TemplatePart(Name = SelectionIndicatorPartName, Type = typeof(FrameworkElement))]
 public sealed partial class WinoMailListViewItem : ListViewItem
 {
     private const string HoverActionsHostPartName = "HoverActionsHost";
     private const string HoverActionsPresenterPartName = "HoverActionsPresenter";
+    private const string SelectionIndicatorPartName = "SelectionIndicator";
+    private const double SelectionIndicatorInset = 16;
+    private const double SelectionIndicatorMinLength = 16;
 
     private const float SlideDistance = 24f;
     private const float PopupStartScale = 0.85f;
@@ -41,8 +45,11 @@ public sealed partial class WinoMailListViewItem : ListViewItem
     private static readonly UISettings SharedUISettings = new();
 
     private FrameworkElement? _hoverActionsHost;
+    private FrameworkElement? _hoverActionsHostParent;
     private FrameworkElement? _hoverActionsPresenter;
     private Visual? _hoverActionsVisual;
+    private FrameworkElement? _selectionIndicator;
+    private FrameworkElement? _selectionIndicatorHost;
     private long _hoverActionsGeneration;
     private bool _isPointerOver;
     private bool _isContextMenuOpen;
@@ -178,6 +185,7 @@ public sealed partial class WinoMailListViewItem : ListViewItem
         DetachHoverActionParts();
 
         _hoverActionsHost = GetTemplateChild(HoverActionsHostPartName) as FrameworkElement;
+        _hoverActionsHostParent = _hoverActionsHost?.Parent as FrameworkElement;
 
         // Templates that do not carry a dedicated presenter animate the host itself.
         _hoverActionsPresenter = GetTemplateChild(HoverActionsPresenterPartName) as FrameworkElement
@@ -192,6 +200,39 @@ public sealed partial class WinoMailListViewItem : ListViewItem
         }
 
         ResetHoverActions();
+
+        if (_selectionIndicatorHost is not null)
+        {
+            _selectionIndicatorHost.SizeChanged -= OnSelectionIndicatorHostSizeChanged;
+        }
+
+        _selectionIndicator = GetTemplateChild(SelectionIndicatorPartName) as FrameworkElement;
+        _selectionIndicatorHost = _selectionIndicator?.Parent as FrameworkElement;
+
+        if (_selectionIndicatorHost is not null)
+        {
+            _selectionIndicatorHost.SizeChanged += OnSelectionIndicatorHostSizeChanged;
+        }
+    }
+
+    /// <summary>
+    /// The indicator keeps its fixed inset on rows of two lines or more. Single-line rows are too short for that inset,
+    /// which would leave no indicator at all, so there it shrinks to keep a minimum length centred in the row.
+    /// </summary>
+    private void OnSelectionIndicatorHostSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_selectionIndicator is null) return;
+
+        var height = e.NewSize.Height;
+        var inset = height >= SelectionIndicatorMinLength + 2 * SelectionIndicatorInset
+            ? SelectionIndicatorInset
+            : Math.Max(0, (height - SelectionIndicatorMinLength) / 2);
+
+        var margin = _selectionIndicator.Margin;
+        if (margin.Top != inset || margin.Bottom != inset)
+        {
+            _selectionIndicator.Margin = new Thickness(margin.Left, inset, margin.Right, inset);
+        }
     }
 
     protected override void OnPointerEntered(PointerRoutedEventArgs e)
@@ -292,6 +333,7 @@ public sealed partial class WinoMailListViewItem : ListViewItem
         }
 
         _hoverActionsHost = null;
+        _hoverActionsHostParent = null;
         _hoverActionsPresenter = null;
         _hoverActionsVisual = null;
     }
@@ -366,6 +408,18 @@ public sealed partial class WinoMailListViewItem : ListViewItem
 
         if (shouldShow)
         {
+            // The actions overlay the row. Capped at the row's height they can never make a short (single-line) row
+            // grow while the pointer is over it, which would also replay the entrance animation at the new size.
+            var rowHeight = _hoverActionsHostParent?.ActualHeight ?? 0;
+            if (rowHeight > 0)
+            {
+                _hoverActionsHost.MaxHeight = rowHeight;
+            }
+            else
+            {
+                _hoverActionsHost.ClearValue(MaxHeightProperty);
+            }
+
             _hoverActionsHost.Visibility = Visibility.Visible;
         }
 

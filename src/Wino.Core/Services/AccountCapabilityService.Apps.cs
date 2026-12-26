@@ -272,7 +272,7 @@ public sealed partial class AccountCapabilityService
                     break;
                 case WinoApplicationMode.Calendar:
                     await _synchronizationManager.CancelSynchronizationsAsync(account.Id).ConfigureAwait(false);
-                    await _calendarService.DeleteAccountCalendarDataAsync(account.Id).ConfigureAwait(false);
+                    await _calendarService.DeleteAccountCalendarDataAsync(account.Id, keepAddedCalendars: previousMode != AccountCapabilityMode.Off).ConfigureAwait(false);
 
                     if (previousMode == AccountCapabilityMode.Local)
                         await _accountService.EnsureDefaultLocalCalendarAsync(account.Id).ConfigureAwait(false);
@@ -325,9 +325,10 @@ public sealed partial class AccountCapabilityService
                     break;
                 case WinoApplicationMode.Calendar:
                     // Calendars carry no source of their own, so a server's first synchronization replaces the ones on
-                    // this device and leaving a server starts over with one empty calendar.
+                    // this device and leaving a server starts over with one empty calendar. Calendars the user added by
+                    // hand belong to no source and stay until the app is turned off.
                     if (to == AccountCapabilityMode.Off || isLeavingServer)
-                        await _calendarService.DeleteAccountCalendarDataAsync(account.Id).ConfigureAwait(false);
+                        await _calendarService.DeleteAccountCalendarDataAsync(account.Id, keepAddedCalendars: to != AccountCapabilityMode.Off).ConfigureAwait(false);
 
                     if (to == AccountCapabilityMode.Local)
                         await _accountService.EnsureDefaultLocalCalendarAsync(account.Id).ConfigureAwait(false);

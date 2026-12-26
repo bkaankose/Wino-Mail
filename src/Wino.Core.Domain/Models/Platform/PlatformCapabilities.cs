@@ -40,4 +40,8 @@ public sealed record PlatformCapabilities(
     bool VirtualFolderBlockSeparatorItem = false,
     bool LocalSearch = false,
     bool LocalAi = false,
-    bool CommandPalette = false) : IPlatformCapabilities;
+    bool CommandPalette = false,
+    bool SingleLineMailList = false,
+    bool AccessibilityMode = false,
+    bool IntelligenceAccountSetup = false,
+    bool LocalAiMailInsights = false) : IPlatformCapabilities;

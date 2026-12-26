@@ -3,6 +3,7 @@ using Android.Views;
 using Android.Views.Accessibility;
 using Android.Widget;
 using Google.Android.Material.Button;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Android.Settings;
 using Wino.Presentation.Android;
@@ -139,17 +140,22 @@ internal sealed class WinoAccountBenefitDetailPanel : LinearLayout
 
     public MaterialButton CallToAction { get; }
 
-    public void Show(WinoAccountBenefitItemViewModel? benefit)
+    /// <summary>
+    /// Where the app sells nothing, a call to action that signs in says Sign In instead of offering the product, and the
+    /// line about another store is left out.
+    /// </summary>
+    public void Show(WinoAccountBenefitItemViewModel? benefit, bool sellsAddOns, System.Windows.Input.ICommand signIn)
     {
         if (Context is not { } context) return;
         _title.Text = benefit?.Title ?? string.Empty;
         _lede.Text = benefit?.Lede ?? string.Empty;
-        CallToAction.Text = benefit?.CtaText ?? string.Empty;
+        CallToAction.Text = !sellsAddOns && ReferenceEquals(benefit?.CtaCommand, signIn) ? Translator.Buttons_SignIn : benefit?.CtaText ?? string.Empty;
         CallToAction.Visibility = benefit is null ? ViewStates.Gone : ViewStates.Visible;
         _illustration.Kind = benefit?.Type;
         _points.RemoveAllViews();
         foreach (var point in benefit?.Points ?? [])
         {
+            if (!sellsAddOns && point == Translator.WinoAccount_Management_Benefit_Unlimited_Point5) continue;
             var check = new WinoIconView(context) { Icon = WinoIconGlyph.Checkmark, GlyphSize = WinoTokens.Dp(context, Resource.Dimension.wino_glyph_s) };
             check.SetTextColor(WinoColors.Accent(context));
             var label = IntelligenceViews.Label(context, point, WinoTextStyle.BodySecondary);

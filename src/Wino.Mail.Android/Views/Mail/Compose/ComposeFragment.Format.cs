@@ -50,10 +50,13 @@ public sealed partial class ComposeFragment
         Divider(bar, context);
         Button(bar, context, WinoIconGlyph.Link, Translator.Composer_InsertLink, ShowLinkDialog);
         Button(bar, context, WinoIconGlyph.ImageAdd, Translator.Composer_InsertPictureDescription, () => Run(EditorCommand.InsertImage()));
+        Toggle(bar, context, WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter(), s => s.IsFormatPainterArmed);
         Button(bar, context, WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, () => Run(EditorCommand.ClearFormatting()));
         Divider(bar, context);
         Button(bar, context, WinoIconGlyph.ArrowUndo, Translator.MacOSMenu_Undo, () => Run(EditorCommand.Undo()));
         Button(bar, context, WinoIconGlyph.ArrowRedo, Translator.MacOSMenu_Redo, () => Run(EditorCommand.Redo()));
+        Divider(bar, context);
+        Toggle(bar, context, WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource(), s => s.IsSourceVisible);
         if (_editor?.CurrentState is { } state) UpdateFormatState(state);
     }
 

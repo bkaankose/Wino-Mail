@@ -70,6 +70,7 @@ public sealed partial class ToDoPage : ToDoPageAbstract, ITitleBarSearchHost
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        AttachAccessibility();
         ViewModel.TaskComposerFocusRequested -= ViewModel_TaskComposerFocusRequested;
         ViewModel.TaskComposerFocusRequested += ViewModel_TaskComposerFocusRequested;
         ViewModel.TaskSelectionRestored -= ViewModel_TaskSelectionRestored;
@@ -170,6 +171,7 @@ public sealed partial class ToDoPage : ToDoPageAbstract, ITitleBarSearchHost
     /// </summary>
     private void DetachFromViewModel()
     {
+        DetachAccessibility();
         ViewModel.TaskComposerFocusRequested -= ViewModel_TaskComposerFocusRequested;
         ViewModel.TaskSelectionRestored -= ViewModel_TaskSelectionRestored;
         _searchCancellationTokenSource?.Cancel();
@@ -605,13 +607,10 @@ public sealed partial class ToDoPage : ToDoPageAbstract, ITitleBarSearchHost
     private void ComposerTextBox_GotFocus(object sender, RoutedEventArgs e)
     {
         ViewModel.IsComposerExpanded = true;
-        ViewModel.QuickAddPills.InputFocused();
     }
 
     private void ComposerTextBox_LostFocus(object sender, RoutedEventArgs e)
     {
-        ViewModel.QuickAddPills.InputLostFocus();
-
         // Keep the tools open while a preset is being picked; only collapse an empty composer.
         if (string.IsNullOrWhiteSpace(ViewModel.ComposerText))
             ViewModel.IsComposerExpanded = false;

@@ -81,10 +81,8 @@ public static class AndroidPlatformRegistration
         services.AddPortablePlatformServices(new ApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             ApplicationDisplayName = "Wino Mail",
-            AllowLegacyDataMigration = false,
         }, bootstrap.SecureItems, bootstrap.Protector, CreateMetadata(context, bootstrap.ApplicationIdentity));
 
         // Shared services with the same list and lifetimes as the Mac and iOS registrations.
@@ -104,6 +102,7 @@ public static class AndroidPlatformRegistration
         services.AddSingleton<IExternalLauncher>(provider => new AndroidExternalLauncher(
             context, paths, provider.GetRequiredService<IDispatcher>(), currentActivity));
         services.AddSingleton<IClipboardService, AndroidClipboardService>();
+        services.AddSingleton<IReadAloudService>(new AndroidReadAloudService(context));
         services.AddSingleton<IReaderRuntimeService, AndroidReaderRuntimeService>();
         services.AddSingleton<IShortcutPlatformService, AndroidShortcutPlatformService>();
         services.AddSingleton<IUserPresenceStateProvider, AndroidUserPresenceStateProvider>();
@@ -160,7 +159,9 @@ public static class AndroidPlatformRegistration
             // The Snooze until, Remind me if no reply and Block sender dialogs exist (AndroidDialogService.Triage).
             MailTriage: true, MailFollowUp: true, SharedMailboxSettings: true,
             // Settings › Mail › Virtual folders, the editor and the icon and colors dialog (AndroidDialogService.Forms).
-            VirtualFolders: true));
+            VirtualFolders: true,
+            // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
+            IntelligenceAccountSetup: true));
         return services;
     }
 

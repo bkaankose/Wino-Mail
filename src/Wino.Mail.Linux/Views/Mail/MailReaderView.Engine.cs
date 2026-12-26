@@ -108,6 +108,7 @@ internal sealed partial class MailReaderView : IMailMessageReader
         _presentation.Method = viewModel.ReaderDarkModeMethod == MailDarkModeMethod.Inverted ? DarkModeMethod.Inverted : DarkModeMethod.Adaptive;
         _presentation.IsHighContrast = SystemSettings.IsHighContrast;
         _presentation.SetTypography(viewModel.PreferencesService.ReaderFont, viewModel.PreferencesService.ReaderFontSize);
+        _presentation.TextScale = LinuxEngineSystemSettings.TextScale;
         _presentation.ApplyTo(_mailView);
     }
 
@@ -143,6 +144,9 @@ internal sealed partial class MailReaderView : IMailMessageReader
         }
         return model;
     }
+
+    string IMailMessageReader.GetCurrentMessageText()
+        => _reader is { } reader && !IsReleased ? reader.GetCurrentMessageText() : string.Empty;
 
     Task IMailMessageReader.ClearAsync()
     {

@@ -10,6 +10,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.Controls.Core;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 
@@ -470,6 +471,17 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
         set => SetProperty(MailCopy.FromAddress, value, MailCopy, (u, n) => u.FromAddress = n);
     }
 
+    public string ToDisplay => MailCopy.ToDisplay;
+
+    /// <summary>Sent and draft rows name the recipients once they are known; every other row names the sender.</summary>
+    public bool ShowsRecipients => !string.IsNullOrWhiteSpace(MailCopy.ToDisplay) && MailRecipientDisplay.ShowsRecipients(MailCopy);
+
+    /// <summary>The name a list row shows: the recipients ("Anna, Ben") for sent and draft mail, the sender otherwise.</summary>
+    public string ListPartyName => ShowsRecipients ? MailCopy.ToDisplay : FromName;
+
+    /// <summary>The address beside <see cref="ListPartyName"/>; none when the row names its recipients.</summary>
+    public string ListPartyAddress => ShowsRecipients ? string.Empty : FromAddress;
+
     /// <summary>The attachment index wins over the server's flag once the message was parsed.</summary>
     public bool HasAttachments
     {
@@ -491,6 +503,19 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
 
         MailCopy.IndexedAttachmentCount = count;
         OnPropertyChanged(nameof(HasAttachments));
+    }
+
+    /// <summary>The reader parsed this message's MIME, which already stored its To line; the open row shows it now.</summary>
+    public void ApplyToDisplay(string toDisplay)
+    {
+        if (string.IsNullOrWhiteSpace(toDisplay) || MailCopy.ToDisplay == toDisplay)
+            return;
+
+        MailCopy.ToDisplay = toDisplay;
+        OnPropertyChanged(nameof(ToDisplay));
+        OnPropertyChanged(nameof(ShowsRecipients));
+        OnPropertyChanged(nameof(ListPartyName));
+        OnPropertyChanged(nameof(ListPartyAddress));
     }
 
     public bool IsCalendarEvent => MailCopy.ItemType == MailItemType.CalendarInvitation;
@@ -581,6 +606,7 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
             nameof(IsFlagged) => MailCopyChangeFlags.IsFlagged,
             nameof(IsPinned) => MailCopyChangeFlags.IsPinned,
             nameof(FromName) or nameof(SortingName) => MailCopyChangeFlags.FromName,
+            nameof(ToDisplay) or nameof(ShowsRecipients) or nameof(ListPartyName) or nameof(ListPartyAddress) => MailCopyChangeFlags.ToDisplay,
             nameof(IsFocused) => MailCopyChangeFlags.IsFocused,
             nameof(IsRead) => MailCopyChangeFlags.IsRead,
             nameof(IsDraft) => MailCopyChangeFlags.IsDraft,
@@ -646,6 +672,10 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
             changedFlags |= SetIfChanged(MailCopy.PreviewText, source.PreviewText, value => MailCopy.PreviewText = value, MailCopyChangeFlags.PreviewText);
             changedFlags |= SetIfChanged(MailCopy.FromName, source.FromName, value => MailCopy.FromName = value, MailCopyChangeFlags.FromName);
             changedFlags |= SetIfChanged(MailCopy.FromAddress, source.FromAddress, value => MailCopy.FromAddress = value, MailCopyChangeFlags.FromAddress);
+
+            // A copy that was not filled yet carries no To line; keep the one already known.
+            if (source.ToDisplay != null)
+                changedFlags |= SetIfChanged(MailCopy.ToDisplay, source.ToDisplay, value => MailCopy.ToDisplay = value, MailCopyChangeFlags.ToDisplay);
             changedFlags |= SetIfChanged(MailCopy.HasAttachments, source.HasAttachments, value => MailCopy.HasAttachments = value, MailCopyChangeFlags.HasAttachments);
 
             // A copy that was not hydrated carries no index result; keep the one already known.
@@ -777,6 +807,14 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
             Queue(nameof(FromName));
             Queue(nameof(SortingName));
             Queue(nameof(NameSortKey));
+        }
+
+        if ((changedFlags & (MailCopyChangeFlags.ToDisplay | MailCopyChangeFlags.FromName | MailCopyChangeFlags.FromAddress | MailCopyChangeFlags.AssignedFolder)) != 0)
+        {
+            Queue(nameof(ToDisplay));
+            Queue(nameof(ShowsRecipients));
+            Queue(nameof(ListPartyName));
+            Queue(nameof(ListPartyAddress));
         }
 
         if ((changedFlags & MailCopyChangeFlags.IsFocused) != 0)

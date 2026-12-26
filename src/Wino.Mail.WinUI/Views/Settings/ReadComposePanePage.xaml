@@ -423,6 +423,10 @@
                             AutomationProperties.AutomationId="RenderingDraftCheckSizeCheckBox"
                             Content="{x:Bind domain:Translator.SettingsRendering_DraftCheckSize, Mode=OneTime}"
                             IsChecked="{x:Bind ViewModel.PreferencesService.IsDraftMessageSizeCheckEnabled, Mode=TwoWay}" />
+                        <CheckBox
+                            AutomationProperties.AutomationId="RenderingDraftCheckReplyAllCheckBox"
+                            Content="{x:Bind domain:Translator.SettingsRendering_DraftCheckReplyAll, Mode=OneTime}"
+                            IsChecked="{x:Bind ViewModel.PreferencesService.IsDraftReplyAllCheckEnabled, Mode=TwoWay}" />
                     </StackPanel>
                 </controls:SettingsCard>
             </controls:SettingsExpander.Items>

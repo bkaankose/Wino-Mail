@@ -176,7 +176,8 @@ public abstract partial class ContactsPageViewController
         try
         {
             _table.ReloadData();
-            SelectRow(ViewModel.SelectedContact, scroll: false);
+            if (_table.Editing) RestoreEditingSelection();
+            else SelectRow(ViewModel.SelectedContact, scroll: false);
         }
         finally { _restoringSelection = false; }
         UpdateEmptyState();
@@ -235,7 +236,13 @@ public abstract partial class ContactsPageViewController
 
     private void RowTapped(NSIndexPath indexPath)
     {
-        if (_restoringSelection || ContactAt(indexPath) is not { } contact) return;
+        if (_restoringSelection) return;
+        if (_table.Editing)
+        {
+            SyncSelectionFromTable();
+            return;
+        }
+        if (ContactAt(indexPath) is not { } contact) return;
         ViewModel.SelectedContacts.Clear();
         ViewModel.SelectedContacts.Add(contact);
         ViewModel.SelectedContact = contact;
@@ -355,6 +362,11 @@ public abstract partial class ContactsPageViewController
         }
 
         public override void RowSelected(UITableView tableView, NSIndexPath indexPath) => owner.RowTapped(indexPath);
+
+        public override void RowDeselected(UITableView tableView, NSIndexPath indexPath)
+        {
+            if (tableView.Editing && !owner._restoringSelection) owner.SyncSelectionFromTable();
+        }
 
         public override UISwipeActionsConfiguration? GetLeadingSwipeActionsConfiguration(UITableView tableView, NSIndexPath indexPath)
             => owner.SwipeActions(indexPath, leading: true);

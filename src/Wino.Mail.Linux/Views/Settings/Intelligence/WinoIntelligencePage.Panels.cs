@@ -1,22 +1,21 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Ai;
-using Wino.Mail.Controls.Linux.Intelligence;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.Controls.Linux.Settings;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Common.Data;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings.Intelligence;
 
-/// <summary>The offer panel (no access) and the subscribed panel (access) of the Wino Intelligence page.</summary>
+/// <summary>The offer panel (not subscribed) and the subscribed panel of the Wino Intelligence page.</summary>
 internal sealed partial class WinoIntelligencePage
 {
-    private readonly List<Gtk.Widget> _perkRows = [];
-    private readonly List<Gtk.Widget> _usageRows = [];
-    private Adw.ExpanderRow? _included;
-    private Adw.ExpanderRow? _status;
+    private readonly List<Gtk.Widget> _includedRows = [];
+    private WinoSettingsGroup? _included;
     private Adw.ExpanderRow? _languages;
-    private Gtk.Widget? _usageUnavailable;
+    private Gtk.LevelBar? _allowanceBar;
     private Gtk.Switch? _consent;
     private bool _applyingConsent;
 
@@ -24,82 +23,65 @@ internal sealed partial class WinoIntelligencePage
 
     private IEnumerable<WinoSettingsGroup> OfferGroups()
     {
-        var hero = Page.AddGroup();
-        hero.HidesWhenEmpty = false;
-        hero.Root.Add(Hero());
-        yield return hero;
+        var header = Page.AddGroup();
+        header.Add(WinoSettingsRows.Custom(OfferHeader(), Translator.WinoIntelligence_SettingsTitle));
+        yield return header;
 
-        var included = Page.AddGroup();
-        var vm = ViewModel;
-        _included = WinoSettingsRows.Expander(Translator.WinoIntelligence_Included_Title, Translator.WinoIntelligence_Included_Description,
-            WinoIconGlyph.WinoIntelligence, expanded: true);
-        included.Add(_included);
-        Settings.Collection(vm.OfferPerks, RebuildPerks);
+        var included = _included = Page.AddGroup(Translator.WinoIntelligence_Included_Header);
+        Settings.Collection(ViewModel.IncludedFeatures, RebuildIncluded);
         yield return included;
-
-        yield return Page.AddGroup(Translator.WinoIntelligence_Locked_Caption, null,
-            IntelligenceViews.LockedRow(Translator.WinoIntelligence_MailClassification_Title, Translator.WinoIntelligence_MailClassification_Description, WinoIconGlyph.Mail),
-            IntelligenceViews.LockedRow(Translator.WinoIntelligence_Languages_Title, Translator.WinoIntelligence_Languages_Description, WinoIconGlyph.Translate));
     }
 
-    /// <summary>Illustration, headline and the one primary action: Get Wino Intelligence signed out, Subscribe signed in.</summary>
-    private Gtk.Widget Hero()
+    /// <summary>Title, "One monthly allowance for all features below" and the one primary action: Subscribe signed in, Get Wino Intelligence signed out.</summary>
+    private Gtk.Widget OfferHeader()
     {
         var vm = ViewModel;
-        var art = new WinoIntelligencePromotionIllustration(96);
-        Settings.Own(art);
-        var text = Gtk.Box.New(Gtk.Orientation.Vertical, 4);
-        text.SetHexpand(true);
-        text.SetValign(Gtk.Align.Center);
-        text.Append(IntelligenceViews.Text(Translator.WinoIntelligence_Hero_Title, "title-3"));
-        text.Append(IntelligenceViews.Text(Translator.WinoIntelligence_Hero_Description, "dim-label"));
-
-        var signedOut = ButtonRow();
-        signedOut.SetMarginTop(12);
-        signedOut.Append(WinoA11y.Rename(Settings.Button(Translator.WinoIntelligence_GetButton, vm.GetWinoIntelligenceCommand, suggested: true), Translator.WinoIntelligence_GetButton));
-        signedOut.Append(WinoA11y.Rename(Settings.Button(Translator.Buttons_CreateAccount, vm.RegisterCommand), Translator.Buttons_CreateAccount));
-        Settings.Visible(signedOut, vm, nameof(vm.IsSignedIn), static s => s.IsSignedOut);
-        text.Append(signedOut);
-
-        var signedIn = ButtonRow();
-        signedIn.SetMarginTop(12);
         var subscribe = Settings.Button(vm.HeroSubscribeButtonText, vm.PurchaseAddOnCommand, () => vm.AiPackAddOn, suggested: true);
         Settings.Bind(vm, nameof(vm.HeroSubscribeButtonText), static s => s.HeroSubscribeButtonText, title =>
         {
             subscribe.SetLabel(title ?? string.Empty);
             WinoA11y.Rename(subscribe, title ?? string.Empty);
         });
-        signedIn.Append(subscribe);
-        var learnMore = IntelligenceViews.Link(Translator.Buttons_LearnMore);
-        Settings.Own(GtkSignals.OnClicked(learnMore, () => Observe(_launcher.LaunchUriAsync(new Uri(IntelligenceViews.LearnMoreUrl)))));
-        signedIn.Append(learnMore);
-        Settings.Visible(signedIn, vm, nameof(vm.IsSignedIn), static s => s.IsSignedIn);
-        text.Append(signedIn);
+        Settings.Visible(subscribe, vm, nameof(vm.IsSignedIn), static s => s.IsSignedIn);
 
-        var addOn = vm.AiPackAddOn;
+        var content = Gtk.Box.New(Gtk.Orientation.Vertical, 12);
+        content.Append(HeaderTop(IntelligenceViews.Text(Translator.WinoIntelligence_Offer_Description, "dim-label"), subscribe));
+
+        var signedOut = ButtonRow();
+        signedOut.Append(WinoA11y.Rename(Settings.Button(Translator.WinoIntelligence_GetButton, vm.GetWinoIntelligenceCommand, suggested: true), Translator.WinoIntelligence_GetButton));
+        signedOut.Append(WinoA11y.Rename(Settings.Button(Translator.Buttons_CreateAccount, vm.RegisterCommand), Translator.Buttons_CreateAccount));
+        Settings.Visible(signedOut, vm, nameof(vm.IsSignedIn), static s => s.IsSignedOut);
+        content.Append(signedOut);
+
         var error = IntelligenceViews.Text(null, "caption", "error");
-        Settings.Bind(addOn, nameof(WinoAddOnItemViewModel.ErrorText), static a => a.ShowErrorState ? a.ErrorText : null, message =>
+        Settings.Bind(vm.AiPackAddOn, nameof(WinoAddOnItemViewModel.ErrorText), static a => a.ShowErrorState ? a.ErrorText : null, message =>
         {
             error.SetText(message ?? string.Empty);
             error.SetVisible(!string.IsNullOrWhiteSpace(message));
         });
-        text.Append(error);
-        var terms = IntelligenceViews.Text(null, "caption", "dim-label");
-        terms.SetMarginTop(8);
-        Settings.Bind(vm, nameof(vm.IntelligenceHeroTermsText), static s => s.IntelligenceHeroTermsText, value => terms.SetText(value ?? string.Empty));
-        text.Append(terms);
+        content.Append(error);
 
-        var row = Gtk.Box.New(Gtk.Orientation.Horizontal, 20);
-        row.AddCssClass("card");
-        art.Root.SetMarginStart(20);
-        art.Root.SetMarginTop(20);
-        art.Root.SetMarginBottom(20);
-        text.SetMarginTop(20);
-        text.SetMarginBottom(20);
-        text.SetMarginEnd(20);
-        row.Append(art.Root);
-        row.Append(text);
-        return row;
+        var terms = IntelligenceViews.Text(null, "caption", "dim-label");
+        Settings.Bind(vm, nameof(vm.IntelligenceHeroTermsText), static s => s.IntelligenceHeroTermsText, value =>
+        {
+            terms.SetText(value ?? string.Empty);
+            terms.SetVisible(!string.IsNullOrWhiteSpace(value));
+        });
+        content.Append(terms);
+
+        var links = ButtonRow();
+        var seeItInAction = IntelligenceViews.Link(Translator.WinoIntelligence_SeeItInAction);
+        var seeCommand = vm.SeeAssistantInActionCommand;
+        Settings.Own(GtkSignals.OnClicked(seeItInAction, () =>
+        {
+            if (seeCommand.CanExecute(null)) seeCommand.Execute(null);
+        }));
+        links.Append(seeItInAction);
+        var learnMore = IntelligenceViews.Link(Translator.Buttons_LearnMore);
+        Settings.Own(GtkSignals.OnClicked(learnMore, () => Observe(_launcher.LaunchUriAsync(new Uri(IntelligenceViews.LearnMoreUrl)))));
+        links.Append(learnMore);
+        content.Append(links);
+        return content;
     }
 
     // Wraps the buttons under each other in a narrow Settings window instead of widening the card past it.
@@ -111,24 +93,17 @@ internal sealed partial class WinoIntelligencePage
         return row;
     }
 
-    private void RebuildPerks()
+    /// <summary>The features one allowance covers, as plain rows: nothing opens before the subscription.</summary>
+    private void RebuildIncluded()
     {
-        if (_included is not { } expander) return;
-        foreach (var row in _perkRows) expander.Remove(row);
-        _perkRows.Clear();
-        foreach (var perk in ViewModel.OfferPerks.ToList())
+        if (_included is not { } group) return;
+        foreach (var row in _includedRows) group.Remove(row);
+        _includedRows.Clear();
+        foreach (var perk in ViewModel.IncludedFeatures.ToList())
         {
             var row = WinoSettingsRows.Action(perk.Title, perk.Description, perk.Icon);
-            if (!string.IsNullOrWhiteSpace(perk.TrailingText))
-            {
-                var trailing = IntelligenceViews.Text(perk.TrailingText, "caption", "dim-label");
-                trailing.SetXalign(1);
-                trailing.SetWrapMode(Pango.WrapMode.Word);
-                trailing.SetMaxWidthChars(14);
-                WinoSettingsRows.Suffix(row, trailing);
-            }
-            expander.AddRow(row);
-            _perkRows.Add(row);
+            group.Add(row);
+            _includedRows.Add(row);
         }
     }
 
@@ -139,91 +114,159 @@ internal sealed partial class WinoIntelligencePage
     private IEnumerable<WinoSettingsGroup> SubscribedGroups()
     {
         var vm = ViewModel;
-        var main = Page.AddGroup();
-        main.Add(StatusExpander());
+        var header = Page.AddGroup();
+        header.Add(WinoSettingsRows.Custom(SubscriptionHeader(), Translator.WinoIntelligence_SettingsTitle));
+        yield return header;
+
+        var features = Page.AddGroup(Translator.WinoIntelligence_Features_Header);
         var assistant = Settings.Command(Translator.WinoIntelligence_Voice_Title, vm.AssistantHomeDescription, WinoIconGlyph.Microphone, vm.OpenVoiceControlCommand);
         Settings.Subtitle(assistant, vm, nameof(vm.AssistantHomeDescription), static s => s.AssistantHomeDescription);
-        main.Add(Settings.Visible(assistant, vm, nameof(vm.HasIntelligenceAccess), static s => s.ShowVoiceCommandsCard));
-        main.Add(Settings.Command(Translator.WinoIntelligence_MailClassification_Title, Translator.WinoIntelligence_MailClassification_HomeDescription,
+        features.Add(Settings.Visible(assistant, vm, nameof(vm.HasIntelligenceAccess), static s => s.ShowVoiceCommandsCard));
+        features.Add(Settings.Command(Translator.WinoIntelligence_Feature_Labels_Title, Translator.WinoIntelligence_Feature_Labels_Description,
             WinoIconGlyph.Tag, vm.OpenMailClassificationCommand));
-        main.Add(LanguagesExpander());
-        yield return main;
+        features.Add(LanguagesExpander());
+        yield return features;
 
         yield return Page.AddGroup(Translator.WinoIntelligence_Privacy_Header, null, ProviderAccessRow());
     }
 
-    /// <summary>The status strip: brand tile, title, renewal line and an Active or Limit reached pill; inside, the plan and the usage.</summary>
-    private Adw.ExpanderRow StatusExpander()
+    /// <summary>
+    /// One card: the subscription line with Manage subscription and Refresh, then the monthly allowance ("38% used", one bar,
+    /// "Resets on …"). Without allowance data from the server only the subscription line shows.
+    /// </summary>
+    private Gtk.Widget SubscriptionHeader()
     {
         var vm = ViewModel;
-        var expander = _status = WinoSettingsRows.Expander(Translator.WinoIntelligence_SettingsTitle);
-        expander.AddPrefix(IntelligenceViews.BrandTile(40, 20));
-        Settings.Subtitle(expander, vm, nameof(vm.SubscriptionRenewalLine), static s => s.SubscriptionRenewalLine);
-        var active = Settings.Visible(IntelligenceViews.Pill(Translator.WinoAccount_Management_ActiveShort, "success"), vm, nameof(vm.IsLimitReached), static s => s.IsWithinLimits);
-        var limit = Settings.Visible(IntelligenceViews.Pill(Translator.WinoIntelligence_Status_LimitReached, "error"), vm, nameof(vm.IsLimitReached), static s => s.IsLimitReached);
-        WinoSettingsRows.Suffix(expander, active);
-        WinoSettingsRows.Suffix(expander, limit);
-
-        var exhausted = WinoSettingsRows.Action(string.Empty);
-        WinoSettingsRows.SetGlyph(exhausted, WinoIconGlyph.Warning);
-        exhausted.AddCssClass("warning");
-        Bind.BindAny(static s => s.HasExhaustedBuckets ? s.ExhaustedBucketsText : null, text =>
+        var subtitle = IntelligenceViews.Text(null, "dim-label");
+        Settings.Bind(vm, nameof(vm.SubscriptionRenewalLine), static s => s.SubscriptionRenewalLine, value =>
         {
-            exhausted.SetTitle(text ?? string.Empty);
-            exhausted.SetVisible(!string.IsNullOrWhiteSpace(text));
+            subtitle.SetText(value ?? string.Empty);
+            subtitle.SetVisible(!string.IsNullOrWhiteSpace(value));
         });
-        expander.AddRow(exhausted);
 
-        var plan = WinoSettingsRows.Action(Translator.WinoAccount_Management_SubscriptionLabel, null, WinoIconGlyph.Payment);
-        Settings.Subtitle(plan, vm, nameof(vm.AiPackRenewalOrCancellationText), static s => s.AiPackRenewalOrCancellationText);
+        var actions = Gtk.Box.New(Gtk.Orientation.Horizontal, 8);
         var manage = WinoA11y.Rename(Settings.Button(Translator.WinoIntelligence_ManageSubscription, vm.ManageSubscriptionCommand), Translator.WinoIntelligence_ManageSubscription);
-        manage.SetValign(Gtk.Align.Center);
         Settings.Visible(manage, vm, nameof(vm.CanManageSubscription), static s => s.CanManageSubscription);
-        var refresh = WinoA11y.Rename(Settings.Button(Translator.Buttons_Refresh, vm.RefreshPurchasesCommand), Translator.Buttons_Refresh);
-        refresh.SetValign(Gtk.Align.Center);
-        WinoSettingsRows.Suffix(plan, manage);
-        WinoSettingsRows.Suffix(plan, refresh);
-        expander.AddRow(plan);
+        actions.Append(manage);
+        var refresh = Settings.Button(Translator.Buttons_Refresh, vm.RefreshPurchasesCommand);
+        refresh.SetChild(WinoIcons.Label(WinoIconGlyph.Sync, 16));
+        refresh.AddCssClass("flat");
+        WinoA11y.LabelWithTooltip(refresh, Translator.Buttons_Refresh);
+        actions.Append(refresh);
 
-        var unavailable = WinoSettingsRows.Action(Translator.WinoAccount_Management_IntelligenceUsageUnavailable);
-        _usageUnavailable = Settings.Visible(unavailable, vm, nameof(vm.IsIntelligenceUsageAvailable), static s => !s.IsIntelligenceUsageAvailable);
-        expander.AddRow(unavailable);
-        Settings.Collection(vm.IntelligenceUsageItems, RebuildUsage);
-        return expander;
+        var content = Gtk.Box.New(Gtk.Orientation.Vertical, 16);
+        content.Append(HeaderTop(subtitle, actions));
+        content.Append(Allowance());
+        return content;
     }
 
-    private void RebuildUsage()
+    private Gtk.Widget Allowance()
     {
-        if (_status is not { } expander) return;
-        foreach (var row in _usageRows) expander.Remove(row);
-        _usageRows.Clear();
-        if (_usageUnavailable is not null) expander.Remove(_usageUnavailable);
-        foreach (var item in ViewModel.IntelligenceUsageItems.ToList())
+        var vm = ViewModel;
+        var title = Translator.WinoIntelligence_Allowance_Title;
+        var line = Gtk.Box.New(Gtk.Orientation.Horizontal, 12);
+        var name = IntelligenceViews.Text(title);
+        name.SetHexpand(true);
+        var used = Gtk.Label.New(string.Empty);
+        used.AddCssClass("dim-label");
+        used.SetXalign(1);
+        line.Append(name);
+        line.Append(used);
+
+        var bar = _allowanceBar = Gtk.LevelBar.New();
+        bar.SetMinValue(0);
+        bar.SetMaxValue(100);
+        bar.SetHexpand(true);
+        // GTK's default offsets paint a low value in the warning colour and a full bar in the success colour.
+        bar.RemoveOffsetValue("low");
+        bar.RemoveOffsetValue("high");
+        bar.RemoveOffsetValue("full");
+        bar.AddCssClass("wino-allowance-bar");
+        WinoA11y.Label(bar, title);
+
+        var detail = IntelligenceViews.Text(null, "caption", "dim-label");
+
+        Settings.Bind(vm, nameof(vm.AllowanceRightText), static s => s.AllowanceRightText, text =>
         {
-            var row = WinoSettingsRows.Action(item.DisplayName);
-            var value = IntelligenceViews.Text(item.Value, "caption", "dim-label");
-            value.SetXalign(1);
-            var bar = IntelligenceViews.Bar(item.Percentage, item.IsExhausted, 180);
-            WinoA11y.Label(bar, $"{item.DisplayName}: {item.Value}");
-            var stack = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
-            stack.SetValign(Gtk.Align.Center);
-            stack.Append(value);
-            stack.Append(bar);
-            WinoSettingsRows.Suffix(row, stack);
-            expander.AddRow(row);
-            _usageRows.Add(row);
-        }
-        if (_usageUnavailable is not null) expander.AddRow(_usageUnavailable);
+            used.SetText(text ?? string.Empty);
+            WinoA11y.Description(bar, text);
+        });
+        Settings.Bind(vm, nameof(vm.IntelligenceUsagePercentage), static s => s.IntelligenceUsagePercentage, value => bar.SetValue(Math.Clamp(value, 0, 100)));
+        Settings.Bind(vm, nameof(vm.AllowanceState), static s => s.AllowanceState, state =>
+        {
+            SetClass(bar, "wino-bar-warning", state == IntelligenceAllowanceState.AlmostUsed);
+            SetClass(bar, "wino-bar-error", state == IntelligenceAllowanceState.UsedUp);
+        });
+        Settings.Bind(vm, nameof(vm.AllowanceDetailText), static s => s.AllowanceDetailText, text =>
+        {
+            detail.SetText(text ?? string.Empty);
+            detail.SetVisible(!string.IsNullOrWhiteSpace(text));
+        });
+
+        var box = Gtk.Box.New(Gtk.Orientation.Vertical, 6);
+        box.Append(line);
+        box.Append(bar);
+        box.Append(detail);
+        return Settings.Visible(box, vm, nameof(vm.HasAllowance), static s => s.HasAllowance);
     }
+
+    private static void SetClass(Gtk.Widget widget, string css, bool on)
+    {
+        if (on) widget.AddCssClass(css);
+        else widget.RemoveCssClass(css);
+    }
+
+    /// <summary>The brand tile, "Wino Intelligence" and a line under it, with the actions at the right.</summary>
+    private Adw.BreakpointBin HeaderTop(Gtk.Label subtitle, Gtk.Widget actions)
+    {
+        var text = Gtk.Box.New(Gtk.Orientation.Vertical, 2);
+        text.SetHexpand(true);
+        text.SetValign(Gtk.Align.Center);
+        var title = IntelligenceViews.Text(Translator.WinoIntelligence_SettingsTitle, "title-4");
+        title.SetNaturalWrapMode(Gtk.NaturalWrapMode.None);
+        text.Append(title);
+        // The breakpoint bin measures its child's height at the natural width. A narrow natural width makes that the
+        // tallest layout, so the line never clips when the bin is wider.
+        subtitle.SetMaxWidthChars(24);
+        text.Append(subtitle);
+
+        var lead = Gtk.Box.New(Gtk.Orientation.Horizontal, 16);
+        lead.SetHexpand(true);
+        lead.Append(IntelligenceViews.BrandTile());
+        lead.Append(text);
+
+        actions.SetValign(Gtk.Align.Center);
+        var top = Gtk.Box.New(Gtk.Orientation.Horizontal, 16);
+        top.Append(lead);
+        top.Append(actions);
+
+        var bin = Adw.BreakpointBin.New();
+        bin.SetSizeRequest(240, 44);
+        bin.SetChild(top);
+        var narrow = Adw.Breakpoint.New(Adw.BreakpointCondition.NewLength(Adw.BreakpointConditionLengthType.MaxWidth, HeaderNarrowWidth, Adw.LengthUnit.Sp));
+        void Apply(bool on)
+        {
+            top.SetOrientation(on ? Gtk.Orientation.Vertical : Gtk.Orientation.Horizontal);
+            top.SetSpacing(on ? 12 : 16);
+            actions.SetHalign(on ? Gtk.Align.Start : Gtk.Align.Fill);
+        }
+        Settings.Own(GtkSignals.Connect<Adw.Breakpoint>(h => narrow.OnApply += h, h => narrow.OnApply -= h, (_, _) => Apply(true)));
+        Settings.Own(GtkSignals.Connect<Adw.Breakpoint>(h => narrow.OnUnapply += h, h => narrow.OnUnapply -= h, (_, _) => Apply(false)));
+        bin.AddBreakpoint(narrow);
+        return bin;
+    }
+
+    // Below this card width the actions move under the title instead of squeezing it.
+    private const double HeaderNarrowWidth = 470;
 
     private Adw.ExpanderRow LanguagesExpander()
     {
         var vm = ViewModel;
-        var translate = Settings.ChoiceSuffix<Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm,
+        var translate = Settings.ChoiceSuffix<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm,
             Translator.SettingsAppPreferences_AiDefaultTranslationLanguage_Title,
             static s => s.AvailableAiLanguages, static o => o.Label,
             nameof(vm.SelectedDefaultTranslationLanguage), static s => s.SelectedDefaultTranslationLanguage, static (s, v) => s.SelectedDefaultTranslationLanguage = v);
-        var summarize = Settings.ChoiceSuffix<Wino.Mail.ViewModels.Common.WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm,
+        var summarize = Settings.ChoiceSuffix<WinoAccountManagementPageViewModel, AiTranslateLanguageOption>(vm,
             Translator.SettingsAppPreferences_AiSummarizeLanguage_Title,
             static s => s.AvailableAiLanguages, static o => o.Label,
             nameof(vm.SelectedSummarizeLanguage), static s => s.SelectedSummarizeLanguage, static (s, v) => s.SelectedSummarizeLanguage = v);
@@ -231,26 +274,26 @@ internal sealed partial class WinoIntelligencePage
         WinoSettingsRows.Suffix(translateRow, translate);
         var summarizeRow = WinoSettingsRows.Action(Translator.SettingsAppPreferences_AiSummarizeLanguage_Title, Translator.SettingsAppPreferences_AiSummarizeLanguage_Description);
         WinoSettingsRows.Suffix(summarizeRow, summarize);
-        return _languages = WinoSettingsRows.Expander(Translator.WinoIntelligence_Languages_Title, Translator.WinoIntelligence_Languages_Description, WinoIconGlyph.Translate,
+        return _languages = WinoSettingsRows.Expander(Translator.WinoIntelligence_Languages_Title, Translator.WinoIntelligence_Feature_Writing_Description, WinoIconGlyph.Translate,
             false, translateRow, summarizeRow);
     }
 
-    /// <summary>AI provider access: the account-wide consent switch, the accepted date and the policy link.</summary>
+    /// <summary>AI provider access: the account-wide consent switch with its state; the policy link only while consent is missing or outdated.</summary>
     private Adw.ActionRow ProviderAccessRow()
     {
         var vm = ViewModel;
-        var row = WinoSettingsRows.Action(Translator.WinoIntelligence_Privacy_Title, Translator.WinoIntelligence_ProviderAccess_Description, WinoIconGlyph.Shield);
-        Settings.Bind(vm, nameof(vm.ConsentAcceptedText), static s => s.ConsentAcceptedText, text => row.SetSubtitle(string.IsNullOrWhiteSpace(text)
-            ? Translator.WinoIntelligence_ProviderAccess_Description
-            : $"{Translator.WinoIntelligence_ProviderAccess_Description}\n{text}"));
+        var row = WinoSettingsRows.Action(Translator.WinoIntelligence_Privacy_Title, Translator.WinoIntelligence_ProviderAccess_Summary, WinoIconGlyph.Shield);
         var policy = IntelligenceViews.Link(Translator.WinoIntelligence_Policy_ReviewLink);
         var policyCommand = vm.OpenConsentPolicyCommand;
         Settings.Own(GtkSignals.OnClicked(policy, () =>
         {
             if (policyCommand.CanExecute(null)) policyCommand.Execute(null);
         }));
+        Settings.Visible(policy, vm, nameof(vm.IsConsentReviewNeeded), static s => s.IsConsentReviewNeeded);
         var busy = Adw.Spinner.New();
         busy.SetValign(Gtk.Align.Center);
+        var state = Gtk.Label.New(string.Empty);
+        state.AddCssClass("dim-label");
         var toggle = _consent = Gtk.Switch.New();
         toggle.SetValign(Gtk.Align.Center);
         WinoA11y.Label(toggle, Translator.WinoIntelligence_Privacy_Title);
@@ -261,6 +304,7 @@ internal sealed partial class WinoIntelligencePage
         });
         Settings.Bind(vm, nameof(vm.IsConsentGranted), static s => s.IsConsentGranted, granted =>
         {
+            state.SetText(granted ? Translator.WinoAccount_Allowed : Translator.WinoAccount_NotAllowed);
             if (_applyingConsent) return;
             _applyingConsent = true;
             try { toggle.SetActive(granted); }
@@ -269,6 +313,7 @@ internal sealed partial class WinoIntelligencePage
         Settings.Own(GtkSignals.OnNotify(toggle, "active", () => Observe(ConsentToggledAsync())));
         WinoSettingsRows.Suffix(row, policy);
         WinoSettingsRows.Suffix(row, busy);
+        WinoSettingsRows.Suffix(row, state);
         WinoSettingsRows.Suffix(row, toggle);
         return row;
     }

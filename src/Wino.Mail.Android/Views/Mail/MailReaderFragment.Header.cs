@@ -15,6 +15,8 @@ using Wino.Mail.Controls.Core.IntelligenceHeader;
 using Wino.Mail.Controls.Core.IntelligenceTileBar;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Intelligence;
+using Wino.Mail.ViewModels.Suggestions;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Android;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using PopupMenu = AndroidX.AppCompat.Widget.PopupMenu;
@@ -23,16 +25,19 @@ namespace Wino.Mail.Android.Views.Mail;
 
 /// <summary>
 /// The reader header's extras that the Mac and iOS readers bind: Unsubscribe, the person hub on a tap of the sender or
-/// the recipients (<see cref="PersonHubBottomSheet"/>), Copy address on a long press of either (CopyClipboardCommand), and a small Wino Intelligence card over the shared
-/// <see cref="WinoIntelligenceHeaderPresenter"/> (insights, tiles, verification code, processing and summary). The
-/// translation panel of the other readers is not built here. S/MIME indicators stay hidden: the platform capabilities
+/// the recipients (<see cref="PersonHubBottomSheet"/>), Copy address on a long press of either (CopyClipboardCommand), and the
+/// one Wino Intelligence card (<see cref="ReaderIntelligenceCard"/>). S/MIME indicators stay hidden: the platform capabilities
 /// declare no S/MIME on Android.
 /// </summary>
 public sealed partial class MailReaderFragment
 {
     private MaterialButton? _unsubscribe;
     private WinoIntelligenceHeaderPresenter? _intelligence;
-    private LinearLayout? _intelligenceCard;
+    private ReaderIntelligenceCard? _intelligenceCard;
+    private readonly List<MailSuggestionViewModel> _observedSuggestions = [];
+    private string _summaryError = string.Empty;
+    private string _renderedHtml = string.Empty;
+    private bool _intelligenceSyncQueued;
     private bool _intelligenceDisposed;
 
     private void BuildHeaderExtras(View view, Context context, MailRenderingPageViewModel viewModel, IDispatcher dispatcher, IServiceProvider services)
@@ -48,18 +53,23 @@ public sealed partial class MailReaderFragment
             header.AddView(_unsubscribe, header.IndexOfChild(_chips),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
 
-            _intelligenceCard = new LinearLayout(context) { Orientation = Orientation.Vertical, Visibility = ViewStates.Gone };
-            int padding = WinoTokens.Px(context, Resource.Dimension.wino_space_m);
-            _intelligenceCard.SetPadding(padding, padding, padding, padding);
-            var fill = new GradientDrawable();
-            fill.SetColor(WinoColors.SubtleFill(context));
-            fill.SetCornerRadius(WinoUnits.DpF(context, 12));
-            _intelligenceCard.Background = fill;
+            _intelligenceCard = new ReaderIntelligenceCard(context) { Visibility = ViewStates.Gone };
             var cardMargins = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
             {
                 TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_m)
             };
             header.AddView(_intelligenceCard, header.IndexOfChild(_chips) + 1, cardMargins);
+
+            // The To line takes the card's Translate and Summarize at its end while the card has nothing to show.
+            if (_recipients is { LayoutParameters: { } recipientsLayout } recipients && header.IndexOfChild(recipients) is var at and >= 0)
+            {
+                header.RemoveView(recipients);
+                var line = new LinearLayout(context) { Orientation = Orientation.Horizontal };
+                line.AddView(recipients, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { Gravity = GravityFlags.CenterVertical });
+                line.AddView(_intelligenceCard.CornerButtons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent));
+                header.AddView(line, at, recipientsLayout);
+                recipients.LayoutParameters = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WrapContent, 1) { Gravity = GravityFlags.CenterVertical };
+            }
         }
 
         Bind(viewModel, dispatcher, nameof(MailRenderingPageViewModel.CanUnsubscribe), vm => vm.CanUnsubscribe, canUnsubscribe =>
@@ -139,23 +149,63 @@ public sealed partial class MailReaderFragment
     }
 
     // ---- Wino Intelligence ----
+    // The shared WinoIntelligenceHeaderPresenter owns the intelligence context and every request; the ViewModel owns the
+    // suggestions (Wino Intelligence's stored mail flow actions). Both are merged into the card, as on Windows and the Mac.
+    // Failures stay in the card (ReportsErrorsInline).
 
     private void BuildIntelligence(IServiceProvider services)
     {
-        if (_intelligenceCard is null) return;
+        if (_intelligenceCard is not { } card || ViewModel is not { } viewModel) return;
         var presenter = _intelligence = services.GetRequiredService<WinoIntelligenceHeaderPresenter>();
         _intelligenceDisposed = false;
+        presenter.OffersLocalCode = true;
+        presenter.ReportsErrorsInline = true;
+        // The card offers no dismiss, so suggestions dismissed elsewhere show again.
+        viewModel.IgnoresSuggestionDismissals = true;
+
+        card.LeadInvoked += (_, _) =>
+        {
+            if (ViewModel is not { } vm) return;
+            if (vm.PrimarySuggestion is { } primary) Observe(vm.InvokeSuggestionActionCommand.ExecuteAsync(primary.PrimaryAction));
+            else if (presenter.CanRequestProcessing) Observe(presenter.RequestProcessingCommand.ExecuteAsync(null));
+        };
+        card.ActionInvoked += (_, action) => Observe(ViewModel?.InvokeSuggestionActionCommand.ExecuteAsync(action));
+        card.SummaryRequested += (_, _) =>
+        {
+            _summaryError = string.Empty;
+            Observe(presenter.RequestSummaryCommand.ExecuteAsync(null));
+            QueueIntelligenceSync();
+        };
+        card.SummaryCancelRequested += (_, _) => presenter.CancelSummary();
+        card.CopyRequested += (_, text) => Observe(ViewModel?.CopyClipboardCommand.ExecuteAsync(text));
+        card.TranslateRequested += (_, _) => Observe(presenter.ShowSelectedTranslationAsync());
+        card.TranslationToggleRequested += (_, _) => Observe(presenter.TranslateCommand.ExecuteAsync(null));
+        card.TranslationRemoveRequested += (_, _) => Observe(presenter.RemoveTranslationAsync());
+        card.TranslationCancelRequested += (_, _) => presenter.CancelTranslation();
+        card.SourceLanguageChanged += (_, code) => presenter.SelectedSourceLanguage = code;
+        card.TargetLanguageChanged += (_, code) => presenter.SelectedTargetLanguage = code;
+
         presenter.PropertyChanged += IntelligencePropertyChanged;
+        presenter.RerenderRequested += IntelligenceRerenderAsync;
+        presenter.SummaryFailed += IntelligenceSummaryFailed;
+        viewModel.PropertyChanged += SuggestionStatePropertyChanged;
+        viewModel.Suggestions.CollectionChanged += SuggestionsChanged;
+        ObserveSuggestions();
         WeakReferenceMessenger.Default.Register<MailReaderFragment, LanguageChanged>(this, static (fragment, _) => fragment._intelligence?.OnLanguageChanged());
         presenter.Attach();
         presenter.ResetContent();
         presenter.BeginMailItem(CurrentItem);
         Bindings.Own(new ActionDisposable(DisposeIntelligence));
+#if DEBUG
+        DebugCurrent = this;
+        _demoCard = null;
+#endif
         SyncIntelligence();
     }
 
     private async Task IntelligenceHtmlRenderedAsync(string html)
     {
+        _renderedHtml = html;
         if (_intelligence is not { } presenter || _intelligenceDisposed || ViewModel is not { } viewModel) return;
         try
         {
@@ -170,7 +220,30 @@ public sealed partial class MailReaderFragment
 
     private void IntelligenceContentCleared()
     {
+        _renderedHtml = string.Empty;
         if (_intelligence is { } presenter && !_intelligenceDisposed) presenter.ResetContent();
+    }
+
+    /// <summary>The presenter applied or removed a translation: show the translated body, or the original again.</summary>
+    private async Task IntelligenceRerenderAsync()
+    {
+        if (_intelligence is not { } presenter || _intelligenceDisposed || Entry?.Dispatcher is not { } dispatcher) return;
+        var original = _renderedHtml;
+        var html = presenter.ResolveActiveHtml(original);
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await dispatcher.ExecuteOnUIThread(async () =>
+        {
+            try
+            {
+                if (_messageReader is not { } reader || _disposed) return;
+                if (html == original) await reader.ShowOriginalAsync();
+                else await reader.ShowHtmlVariantAsync(html);
+                ViewModel?.RefreshFind();
+            }
+            catch (Exception exception) { ReportError(exception); }
+            finally { done.TrySetResult(); }
+        });
+        await done.Task;
     }
 
     private void DisposeIntelligence()
@@ -178,32 +251,115 @@ public sealed partial class MailReaderFragment
         if (_intelligenceDisposed) return;
         _intelligenceDisposed = true;
         WeakReferenceMessenger.Default.Unregister<LanguageChanged>(this);
+        if (ViewModel is { } viewModel)
+        {
+            viewModel.PropertyChanged -= SuggestionStatePropertyChanged;
+            viewModel.Suggestions.CollectionChanged -= SuggestionsChanged;
+        }
+        foreach (var suggestion in _observedSuggestions) suggestion.PropertyChanged -= SuggestionPropertyChanged;
+        _observedSuggestions.Clear();
         if (_intelligence is { } presenter)
         {
             presenter.PropertyChanged -= IntelligencePropertyChanged;
+            presenter.RerenderRequested -= IntelligenceRerenderAsync;
+            presenter.SummaryFailed -= IntelligenceSummaryFailed;
             presenter.Dispose();
         }
         _intelligence = null;
         _intelligenceCard = null;
+#if DEBUG
+        if (ReferenceEquals(DebugCurrent, this)) DebugCurrent = null;
+#endif
+    }
+
+    // LastSummaryError is only set while SummaryFailed runs.
+    private void IntelligenceSummaryFailed(Guid requestId)
+    {
+        var error = _intelligence?.LastSummaryError;
+        _summaryError = string.IsNullOrWhiteSpace(error) ? Translator.WinoIntelligence_ActionFailed : error;
+        QueueIntelligenceSync();
+    }
+
+    private void SuggestionsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+    {
+        ObserveSuggestions();
+        QueueIntelligenceSync();
+    }
+
+    private void ObserveSuggestions()
+    {
+        foreach (var suggestion in _observedSuggestions) suggestion.PropertyChanged -= SuggestionPropertyChanged;
+        _observedSuggestions.Clear();
+        if (ViewModel is not { } viewModel) return;
+        foreach (var suggestion in viewModel.Suggestions)
+        {
+            suggestion.PropertyChanged += SuggestionPropertyChanged;
+            _observedSuggestions.Add(suggestion);
+        }
+    }
+
+    private void SuggestionPropertyChanged(object? sender, PropertyChangedEventArgs args) => QueueIntelligenceSync();
+
+    private void SuggestionStatePropertyChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(MailRenderingPageViewModel.HasSuggestions) or nameof(MailRenderingPageViewModel.PrimarySuggestion)
+            or nameof(MailRenderingPageViewModel.HasExpandedSuggestions) or nameof(MailRenderingPageViewModel.PrimaryActionLabel)
+            or nameof(MailRenderingPageViewModel.IsPrimaryActionStatus) or nameof(MailRenderingPageViewModel.IsPrimaryLabelFact)
+            or nameof(MailRenderingPageViewModel.PrimaryActionGlyph))
+            QueueIntelligenceSync();
     }
 
     private void IntelligencePropertyChanged(object? sender, PropertyChangedEventArgs args)
-        => _ = Entry?.Dispatcher.ExecuteOnUIThread(SyncIntelligence);
+    {
+        var name = args.PropertyName;
+        _ = Entry?.Dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (_intelligenceDisposed || _intelligence is not { } presenter || ViewModel is not { } viewModel) return;
+            switch (name)
+            {
+                case nameof(WinoIntelligenceHeaderPresenter.IsVisible):
+                case nameof(WinoIntelligenceHeaderPresenter.ContentKey):
+                case nameof(WinoIntelligenceHeaderPresenter.ProcessingState):
+                    viewModel.SetIntelligenceVisible(IsIntelligenceShown(presenter));
+                    break;
+                case nameof(WinoIntelligenceHeaderPresenter.VerificationCode):
+                    viewModel.SetVerifiedCode(presenter.VerificationCode);
+                    break;
+            }
+            viewModel.IsLeadBesideSummary = IsIntelligenceShown(presenter) && !string.IsNullOrWhiteSpace(BriefingText(presenter));
+            QueueIntelligenceSync();
+        });
+    }
+
+    private void QueueIntelligenceSync()
+    {
+        if (_intelligenceSyncQueued || _intelligenceCard is not { } card) return;
+        _intelligenceSyncQueued = true;
+        card.Post(() =>
+        {
+            _intelligenceSyncQueued = false;
+            SyncIntelligence();
+        });
+    }
 
     private void SyncIntelligence()
     {
-        if (_intelligenceDisposed || _intelligence is not { } presenter || _intelligenceCard is not { } card || card.Context is not { } context) return;
-        var state = new WinoIntelligenceHeaderState(
+        if (_intelligenceDisposed || _intelligence is not { } presenter || _intelligenceCard is not { } card || ViewModel is not { } vm) return;
+        bool visible = IsIntelligenceShown(presenter);
+        var tiles = Tiles(presenter);
+        // One fact, one control: the lead button already offers the action, so the action and copy labels leave the row.
+        if (vm.HasSuggestions) tiles = [.. tiles.Where(static tile => !MailIntelligenceTileFactory.IsActionTile(tile))];
+        var header = new WinoIntelligenceHeaderState(
             presenter.ContentKey ?? string.Empty,
-            presenter.ProcessingState,
-            presenter.IsSummaryAvailable,
-            presenter.IsTranslateAvailable,
-            presenter.IsProcessingAvailable,
-            presenter.BriefingFactText ?? string.Empty,
-            presenter.DeadlineText ?? string.Empty,
-            presenter.DeadlineDetailText ?? string.Empty,
+            ProcessingState(presenter),
+            presenter.IsSummaryAvailable || IsDemoCard,
+            presenter.IsTranslateAvailable || IsDemoCard,
+            presenter.IsProcessingAvailable || IsDemoCard,
+            BriefingText(presenter),
+            string.Empty,
+            string.Empty,
             presenter.VerificationCode ?? string.Empty,
-            presenter.IntelligenceTiles ?? Array.Empty<WinoIntelligenceTile>(),
+            tiles,
             presenter.SummaryText ?? string.Empty,
             presenter.SummaryState,
             presenter.TranslationLanguages,
@@ -213,94 +369,65 @@ public sealed partial class MailReaderFragment
             presenter.HasTranslationResult,
             presenter.IsTranslationApplied,
             presenter.TranslationStatusText ?? string.Empty);
-
-        card.RemoveAllViews();
-        card.AddView(Text(context, Translator.WinoIntelligence_HeaderTitle, Resource.Style.TextAppearance_WinoKit_BodyStrong));
-        if (state.HasBriefingFact) card.AddView(Text(context, state.BriefingFactText, Resource.Style.TextAppearance_WinoKit_Body));
-        if (state.HasDeadline)
-        {
-            card.AddView(Text(context, state.DeadlineText, Resource.Style.TextAppearance_WinoKit_Body));
-            if (!string.IsNullOrWhiteSpace(state.DeadlineDetailText))
-                card.AddView(Text(context, state.DeadlineDetailText, Resource.Style.TextAppearance_WinoKit_BodySecondary));
-        }
-        AddTiles(context, card, state);
-        if (!string.IsNullOrWhiteSpace(state.VerificationCode))
-        {
-            card.AddView(Text(context, state.VerificationCode, Resource.Style.TextAppearance_WinoKit_BodyLargeStrong));
-            card.AddView(Button(context, Translator.Intelligence_ActionCopyCode, true, () => Observe(presenter.CopyVerificationCodeCommand.ExecuteAsync(null))));
-        }
-        if (state.CanRequestProcessing || state.IsProcessingRunning)
-            card.AddView(Button(context, Translator.WinoIntelligence_Process, state.CanRequestProcessing, () => Observe(presenter.RequestProcessingCommand.ExecuteAsync(null))));
-        if (state.IsSummaryAvailable) AddSummary(context, card, presenter, state);
-
-        card.Visibility = presenter.IsVisible && card.ChildCount > 1 ? ViewStates.Visible : ViewStates.Gone;
+        var leadLabel = vm.IsPrimaryLabelFact ? $"{vm.PrimaryLineKind}  {vm.PrimaryLineValue}" : vm.PrimaryActionLabel;
+        card.Update(new ReaderIntelligenceCardState(
+            header,
+            visible,
+            [.. vm.Suggestions],
+            leadLabel,
+            vm.PrimaryActionGlyph,
+            vm.PrimaryActionTooltip,
+            vm.IsPrimaryActionStatus,
+            vm.IsPrimaryLabelFact,
+            presenter.TranslatedFromLanguage ?? string.Empty,
+            presenter.TranslationErrorText ?? string.Empty,
+            _summaryError));
     }
 
-    private static void AddTiles(Context context, LinearLayout card, WinoIntelligenceHeaderState state)
+#if DEBUG
+    /// <summary>The reader on screen, for the debug command <c>intelcard demo|empty|off</c>.</summary>
+    internal static MailReaderFragment? DebugCurrent { get; private set; }
+
+    private string? _demoCard;
+
+    private bool IsDemoCard => _demoCard is not null;
+
+    /// <summary>Invented Wino Intelligence state for the card (demo: a summary, labels and the stored actions; empty: nothing to show).</summary>
+    internal string SetDemoCard(string kind)
     {
-        if (state.Tiles.Count == 0) return;
-        var row = new LinearLayout(context) { Orientation = Orientation.Horizontal };
-        foreach (var tile in state.Tiles)
+        _demoCard = kind is "demo" or "empty" ? kind : null;
+        if (ViewModel is { } viewModel && _intelligence is { } presenter)
         {
-            var text = string.IsNullOrWhiteSpace(tile.Text) ? tile.AccessibleText : tile.Text;
-            if (string.IsNullOrWhiteSpace(text)) continue;
-            var chip = new WinoChipView(context)
-            {
-                Text = text,
-                ContentDescription = tile.AccessibleText,
-                MaxTextWidth = WinoTokens.Dp(context, Resource.Dimension.wino_size_field),
-                ChipHeight = WinoTokens.Dp(context, Resource.Dimension.wino_size_swatch_small),
-            };
-            var fill = tile.IsWarning ? WinoColors.Caution(context) : WinoColors.CardFill(context);
-            chip.Fill = fill;
-            chip.TextColor = WinoColors.ReadableText(fill);
-            row.AddView(chip, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent)
-            {
-                RightMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_xs)
-            });
+            viewModel.SetIntelligenceVisible(IsIntelligenceShown(presenter));
+            viewModel.IsLeadBesideSummary = IsIntelligenceShown(presenter) && !string.IsNullOrWhiteSpace(BriefingText(presenter));
         }
-        if (row.ChildCount == 0) return;
-        var scroll = new HorizontalScrollView(context) { HorizontalScrollBarEnabled = false };
-        scroll.AddView(row);
-        card.AddView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent)
-        {
-            TopMargin = WinoTokens.Px(context, Resource.Dimension.wino_space_xs)
-        });
+        SyncIntelligence();
+        return _intelligenceCard?.Dump() ?? "no card";
     }
 
-    private void AddSummary(Context context, LinearLayout card, WinoIntelligenceHeaderPresenter presenter, WinoIntelligenceHeaderState state)
-    {
-        switch (state.SummaryState)
-        {
-            case WinoIntelligenceFeatureState.Busy:
-                card.AddView(Text(context, Translator.WinoIntelligence_Summarizing, Resource.Style.TextAppearance_WinoKit_BodySecondary));
-                card.AddView(Button(context, Translator.Buttons_Cancel, true, presenter.CancelSummary));
-                break;
-            case WinoIntelligenceFeatureState.Done when !string.IsNullOrWhiteSpace(state.SummaryText):
-                card.AddView(Text(context, Translator.WinoIntelligence_Summary, Resource.Style.TextAppearance_WinoKit_CaptionStrong));
-                var summary = Text(context, state.SummaryText, Resource.Style.TextAppearance_WinoKit_Body);
-                summary.SetTextIsSelectable(true);
-                card.AddView(summary);
-                card.AddView(Button(context, Translator.WinoIntelligence_Regenerate, true, () => Observe(presenter.RequestSummaryCommand.ExecuteAsync(null))));
-                break;
-            default:
-                card.AddView(Button(context, Translator.WinoIntelligence_Summarize, true, () => Observe(presenter.RequestSummaryCommand.ExecuteAsync(null))));
-                break;
-        }
-    }
+    internal string DumpCard() => _intelligenceCard?.Dump() ?? "no card";
 
-    private static TextView Text(Context context, string text, int style)
-    {
-        var view = new TextView(context) { Text = text };
-        view.SetTextAppearance(style);
-        view.SetPadding(0, WinoTokens.Px(context, Resource.Dimension.wino_space_2xs), 0, 0);
-        return view;
-    }
+    private bool IsIntelligenceShown(WinoIntelligenceHeaderPresenter presenter) => IsDemoCard || presenter.IsVisible;
 
-    private static MaterialButton Button(Context context, string text, bool enabled, Action clicked)
-    {
-        var button = new MaterialButton(context, null, Resource.Attribute.borderlessButtonStyle) { Text = text, Enabled = enabled };
-        button.Click += (_, _) => clicked();
-        return button;
-    }
+    private string BriefingText(WinoIntelligenceHeaderPresenter presenter)
+        => _demoCard == "demo" ? "Emma folded everyone's notes into one plan: the mobile release moves to May, with two weeks kept free for polish before launch." : presenter.BriefingFactText ?? string.Empty;
+
+    private IReadOnlyList<WinoIntelligenceTile> Tiles(WinoIntelligenceHeaderPresenter presenter)
+        => _demoCard == "demo"
+            ? MailIntelligenceTileFactory.Create(new Wino.Core.Domain.Models.Intelligence.MailIntelligenceMetadata("demo", ["Action", "Finance", "Travel"], "high", true))
+            : presenter.IntelligenceTiles ?? [];
+
+    private WinoIntelligenceProcessingState ProcessingState(WinoIntelligenceHeaderPresenter presenter)
+        => IsDemoCard ? WinoIntelligenceProcessingState.Processed : presenter.ProcessingState;
+#else
+    private static bool IsDemoCard => false;
+
+    private static bool IsIntelligenceShown(WinoIntelligenceHeaderPresenter presenter) => presenter.IsVisible;
+
+    private static string BriefingText(WinoIntelligenceHeaderPresenter presenter) => presenter.BriefingFactText ?? string.Empty;
+
+    private static IReadOnlyList<WinoIntelligenceTile> Tiles(WinoIntelligenceHeaderPresenter presenter) => presenter.IntelligenceTiles ?? [];
+
+    private static WinoIntelligenceProcessingState ProcessingState(WinoIntelligenceHeaderPresenter presenter) => presenter.ProcessingState;
+#endif
 }

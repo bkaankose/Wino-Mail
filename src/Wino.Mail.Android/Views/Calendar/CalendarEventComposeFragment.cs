@@ -31,7 +31,7 @@ namespace Wino.Mail.Android.Views.Calendar;
 /// reminder, calendar, notes, show as, private and attachments. Choices open the Wino choice sheet. Validation, ranges and
 /// creation are the ViewModel's. A pushed page: full screen on every width, the column capped and centred on wide ones.
 /// </summary>
-public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventComposePageViewModel>
+public sealed partial class CalendarEventComposeFragment : WinoFragment<CalendarEventComposePageViewModel>
 {
     private const string NotesStateKey = "calendar-compose-notes";
 
@@ -52,13 +52,16 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
     protected override void OnBind(View view, CalendarEventComposePageViewModel viewModel, IDispatcher dispatcher)
     {
         var context = view.RequireContext();
-        WinoInsets.Apply(view.FindViewById(Resource.Id.calendar_form_root) ?? view, top: true, bottom: true);
+        AttachKeyboard(view);
         _column = view.FindViewById<LinearLayout>(Resource.Id.calendar_form_column);
         if (view.FindViewById<WinoMaxWidthLayout>(Resource.Id.calendar_form_width) is { } width) width.MaxWidthDp = WinoTokens.Dp(context, Resource.Dimension.wino_calendar_editor_max_width);
         if (_column is null) return;
 
         _originalNotesHtml = (Entry?.Parameter as CalendarEventComposeNavigationArgs)?.NotesHtml ?? string.Empty;
         viewModel.GetHtmlNotesAsync = NotesHtmlAsync;
+        viewModel.ReplaceUntouchedNotesAsync = ReplaceUntouchedNotesAsync;
+        _notesFollowSuggestions = !viewModel.IsEditMode && string.IsNullOrWhiteSpace(_originalNotesHtml) && Entry?.State.ContainsKey(NotesStateKey) != true;
+        Bindings.Own(new ActionDisposable(ReleaseSuggestions));
 
         BuildBar(view, context, viewModel, dispatcher);
         BuildTitleAndTimes(context, viewModel, dispatcher);
@@ -78,7 +81,9 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
         Bind(viewModel, dispatcher, nameof(viewModel.EditPageTitle), vm => vm.EditPageTitle, title => toolbar.Title = title);
         _save = new MaterialButton(context, null, Resource.Attribute.materialButtonStyle);
         WinoMaterialAccent.Tint(_save, filled: true);
-        var parameters = new MaterialToolbar.LayoutParams(ViewGroup.LayoutParams.WrapContent, WinoTokens.Px(context, Resource.Dimension.wino_size_control), (int)GravityFlags.End)
+        _save.SetMinHeight(WinoTokens.Px(context, Resource.Dimension.wino_size_control));
+        _save.SetMinimumHeight(WinoTokens.Px(context, Resource.Dimension.wino_size_control));
+        var parameters = new MaterialToolbar.LayoutParams(ViewGroup.LayoutParams.WrapContent, ViewGroup.LayoutParams.WrapContent, (int)GravityFlags.End)
         {
             MarginEnd = WinoTokens.Px(context, Resource.Dimension.wino_space_m)
         };
@@ -97,10 +102,11 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
     {
         var title = new EditText(context) { Hint = Translator.CalendarEventCompose_TitlePlaceholder };
         StyleEditorTitle(context, title);
-        Bind(viewModel, dispatcher, nameof(viewModel.Title), vm => vm.Title, value => { if (title.Text != value) title.Text = value; });
+        Bind(viewModel, dispatcher, nameof(viewModel.Title), vm => vm.Title, value => { if (title.Text != value) SetTextQuietly(title, value ?? string.Empty); });
         title.ContentDescription = Translator.CalendarEventCompose_Title;
         title.AfterTextChanged += (_, _) => { if (viewModel.Title != title.Text) viewModel.Title = title.Text ?? string.Empty; };
         _column!.AddView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MatchParent, ViewGroup.LayoutParams.WrapContent));
+        AttachTitleSuggestions(context, viewModel, title);
 
         var allDay = new CalendarFormRow(context, WinoIconGlyph.Clock) { Text = Translator.QuickEventDialog_IsAllDay };
         var allDaySwitch = new MaterialSwitch(context) { ContentDescription = Translator.QuickEventDialog_IsAllDay };
@@ -142,6 +148,8 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
         _column.AddView(repeat);
         Bind(viewModel, dispatcher, nameof(viewModel.SelectedRepeatOption), vm => vm.SelectedRepeatOption?.DisplayText, text => repeat.Text = text ?? Translator.CalendarEventCompose_RepeatNone);
         Bind(viewModel, dispatcher, nameof(viewModel.RecurrenceSummary), vm => vm.RecurrenceSummary, summary => repeat.Supporting = viewModel.IsRecurring ? summary : null);
+
+        BuildScheduling(context, viewModel, dispatcher);
     }
 
     private static void StyleEditorTitle(Context context, EditText title)
@@ -253,7 +261,8 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
 
         _column.AddView(TextRow(context, WinoIconGlyph.Location, Translator.CalendarEventCompose_LocationPlaceholder, viewModel.Location,
             text => viewModel.Location = text, multiLine: false, out var location));
-        Bind(viewModel, dispatcher, nameof(viewModel.Location), vm => vm.Location, value => { if (location.Text != (value ?? string.Empty)) location.Text = value ?? string.Empty; });
+        Bind(viewModel, dispatcher, nameof(viewModel.Location), vm => vm.Location, value => { if (location.Text != (value ?? string.Empty)) SetTextQuietly(location, value ?? string.Empty); });
+        AttachLocationSuggestions(context, viewModel, location);
 
         var online = new CalendarFormRow(context, WinoIconGlyph.EventJoinOnline);
         var onlineSwitch = new MaterialSwitch(context);
@@ -352,9 +361,11 @@ public sealed class CalendarEventComposeFragment : WinoFragment<CalendarEventCom
             : AndroidX.Core.Text.HtmlCompat.FromHtml(_originalNotesHtml, AndroidX.Core.Text.HtmlCompat.FromHtmlModeCompact)?.ToString().Trim() ?? string.Empty;
         var notesRow = TextRow(context, WinoIconGlyph.TextDescription, Translator.CalendarEventCompose_Notes, notesText, value =>
         {
+            if (_settingText) return;
             _notesEdited = true;
             if (Entry is { } entry) entry.State[NotesStateKey] = new Java.Lang.String(value);
-        }, multiLine: true, out _);
+        }, multiLine: true, out var notes);
+        _notes = notes;
         _column.AddView(notesRow);
 
         var showAs = new CalendarFormRow(context, WinoIconGlyph.CalendarShowAs);

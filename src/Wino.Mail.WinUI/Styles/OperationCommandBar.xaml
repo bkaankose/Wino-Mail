@@ -14,8 +14,9 @@
     <DataTemplate x:Key="OperationCommandBarMailOperationTemplate" x:DataType="controls:OperationCommandBarMenuOperationItemViewModel">
         <AppBarButton
             MinWidth="40"
+            AutomationProperties.AcceleratorKey="{x:Bind ShortcutText}"
             AutomationProperties.AutomationId="XBindToolTip"
-            AutomationProperties.Name="{x:Bind ToolTip}"
+            AutomationProperties.Name="{x:Bind Label}"
             IsEnabled="{x:Bind IsEnabled}"
             Label="{x:Bind Label}"
             LabelPosition="{x:Bind LabelPosition}"

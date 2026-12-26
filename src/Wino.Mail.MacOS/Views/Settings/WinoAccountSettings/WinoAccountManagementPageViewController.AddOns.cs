@@ -146,7 +146,7 @@ public sealed partial class WinoAccountManagementPageViewController
             AppStorePrice(nameof(vm.AppStoreProUpgradePriceText), s => s.AppStoreProUpgradePriceText, nameof(vm.ShowProUpgrade), s => s.ShowProUpgrade),
             purchase, upgrade, unlocked);
         var card = Card(Translator.WinoAddOn_PRO_Name, null, WinoIconGlyph.None, content);
-        card.LeadingView = new WinoIconView(WinoIconGlyph.Sparkle, 20, WinoStyle.Accent);
+        card.LeadingView = new WinoIconView(WinoIconGlyph.WinoPro, 20, WinoStyle.Accent);
         card.AccessibilityIdentifier = "WinoAccountProCard";
         Bind.Bind(vm, nameof(vm.ProSubtitleText), s => s.ProSubtitleText, text => card.Description = text);
         return card;

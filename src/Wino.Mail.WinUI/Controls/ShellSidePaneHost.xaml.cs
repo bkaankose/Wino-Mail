@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Input;
 using Serilog;
 using Windows.System;
 using Windows.UI.ViewManagement;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Mail.ViewModels.Shell;
 
 namespace Wino.Mail.WinUI.Controls;
@@ -168,14 +169,14 @@ public sealed partial class ShellSidePaneHost : UserControl
 
     private IShellSidePane GetPane(ShellSidePaneKind kind) => kind switch
     {
-        ShellSidePaneKind.DailyBriefing => DailyBriefingPane,
+        ShellSidePaneKind.DailyBriefing => OpenItemsPane,
         ShellSidePaneKind.Agenda => AgendaPane,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     private void ShowOnly(ShellSidePaneKind kind)
     {
-        DailyBriefingPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
+        OpenItemsPane.Visibility = kind == ShellSidePaneKind.DailyBriefing ? Visibility.Visible : Visibility.Collapsed;
         AgendaPane.Visibility = kind == ShellSidePaneKind.Agenda ? Visibility.Visible : Visibility.Collapsed;
     }
 

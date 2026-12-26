@@ -3,6 +3,7 @@ using Foundation;
 using ObjCRuntime;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.MacOS.Infrastructure;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Mail.Compose;
@@ -66,11 +67,12 @@ internal sealed class ComposeFindBar : NSView
         _steps.TranslatesAutoresizingMaskIntoConstraints = false;
         _steps.SetWidth(30, 0);
         _steps.SetWidth(30, 1);
-        _steps.SetToolTip(Translator.Composer_FindPrevious, 0);
-        _steps.SetToolTip(Translator.Composer_FindNext, 1);
+        // The reader and the composer both step with ⌘G and ⇧⌘G and close the bar with Esc.
+        _steps.SetToolTip(ShortcutToolTips.Format(Translator.Composer_FindPrevious, "⇧⌘G"), 0);
+        _steps.SetToolTip(ShortcutToolTips.Format(Translator.Composer_FindNext, "⌘G"), 1);
         WinoAccessibility.Label(_steps, $"{Translator.Composer_FindPrevious}, {Translator.Composer_FindNext}");
 
-        var done = new NSButton { Title = Translator.Buttons_Done, BezelStyle = NSBezelStyle.Push, ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false };
+        var done = new NSButton { Title = Translator.Buttons_Done, BezelStyle = NSBezelStyle.Push, ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false, ToolTip = ShortcutToolTips.Format(Translator.Buttons_Done, "⎋") };
         done.Activated += (_, _) => CloseRequested?.Invoke(this, EventArgs.Empty);
         WinoAccessibility.Label(done, Translator.Buttons_Done);
 

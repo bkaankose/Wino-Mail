@@ -87,7 +87,10 @@ public abstract class IntelligenceSubPageViewController(WinoAccountManagementPag
     }
 }
 
-/// <summary>Windows MailClassificationPage (Smart Labels and Daily Briefing): open the briefing, then an indexing switch per account; the row opens that account's page.</summary>
+/// <summary>
+/// Windows MailClassificationPage (Smart Labels and Daily Briefing): open the briefing, then one row per account with its
+/// Wino Intelligence state and Set up or Disconnect. A set-up account's row opens its details page.
+/// </summary>
 public sealed class MailClassificationPageViewController(WinoAccountManagementPageViewModel viewModel, IPictureStorageService pictures,
     IDispatcher dispatcher, IWinoLogger logger) : IntelligenceSubPageViewController(viewModel, dispatcher, logger)
 {
@@ -106,25 +109,25 @@ public sealed class MailClassificationPageViewController(WinoAccountManagementPa
 
     protected override NSView CreateMailboxRow(WinoIntelligenceMailboxItemViewModel item, SettingsBinder rows)
     {
-        var toggle = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoAccessibility.Label(toggle, Translator.WinoIntelligence_MailClassification_ToggleName);
-        toggle.ToolTip = item.ToggleUnavailableTooltip;
-        rows.Bind(item, nameof(item.IsEnabled), i => i.IsEnabled, on => toggle.State = on ? (nint)1 : 0);
-        rows.Enabled(toggle, item, nameof(item.CanChangeEnabled), i => i.CanChangeEnabled);
-        rows.OnActivated(toggle, () =>
-        {
-            var requested = toggle.State == 1;
-            toggle.State = item.IsEnabled ? 1 : 0;
-            if (requested != item.IsEnabled) Execute(ViewModel.ToggleIntelligenceMailboxCommand, item);
-        });
+        var setup = SettingsBinder.CreateButton(Translator.IntelligenceSetup_SetupButton, primary: true);
+        WinoAccessibility.Label(setup, item.SetupButtonName);
+        rows.OnActivated(setup, () => Execute(item.SetupCommand, item));
+        var disconnect = SettingsBinder.CreateButton(Translator.IntelligenceSetup_DisconnectButton);
+        WinoAccessibility.Label(disconnect, item.DisconnectButtonName);
+        rows.OnActivated(disconnect, () => Execute(item.DisconnectCommand, item));
 
-        var card = Card(item.Address, item.SmartLabelsDescription, WinoIconGlyph.None, toggle);
+        // The card enables its content when it is set, so the state bindings come after it.
+        var card = Card(item.Address, item.SetupStatusText, WinoIconGlyph.None, Row(setup, disconnect));
+        rows.Visible(setup, item, nameof(item.IsSetupButtonVisible), i => i.IsSetupButtonVisible);
+        rows.Enabled(setup, item, nameof(item.CanSetUp), i => i.CanSetUp);
+        rows.Visible(disconnect, item, nameof(item.IsSetUp), i => i.IsSetUp);
+        rows.Enabled(disconnect, item, nameof(item.CanDisconnect), i => i.CanDisconnect);
         card.LeadingView = IntelligenceSettingsViews.MailboxIcon(item, pictures);
-        rows.Bind(item, nameof(item.SmartLabelsDescription), i => i.SmartLabelsDescription, text => card.Description = text);
-        if (item.OpenCommand is { } open)
+        rows.Bind(item, nameof(item.SetupStatusText), i => i.SetupStatusText, text => card.Description = text);
+        rows.Bind(item, nameof(item.CanOpenDetails), i => i.CanOpenDetails, open => card.IsClickable = open);
+        if (item.OpenCommand is { } openDetails)
         {
-            card.IsClickable = true;
-            EventHandler handler = (_, _) => Execute(open, item);
+            EventHandler handler = (_, _) => { if (item.CanOpenDetails) Execute(openDetails, item); };
             card.Activated += handler;
             Bindings.Own(new ActionDisposable(() => card.Activated -= handler));
         }

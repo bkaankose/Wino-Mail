@@ -5,6 +5,7 @@ using AppKit;
 using CoreGraphics;
 using Foundation;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.ViewModels;
 using Wino.Tuval;
@@ -53,7 +54,7 @@ public sealed partial class MailRenderingPageViewController
         if (!string.IsNullOrEmpty(request.LinkUrl))
         {
             var url = request.LinkUrl;
-            menu.AddItem(new NSMenuItem(Translator.Reader_ContextMenu_CopyLink, (_, _) => Observe(ViewModel.CopyLinkCommand.ExecuteAsync(url))));
+            menu.AddItem(new NSMenuItem(LinkCopyText.IsMailAddress(url) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, (_, _) => Observe(ViewModel.CopyLinkCommand.ExecuteAsync(url))));
         }
 
         if (request.OnImage && _mailView.Reader is { } imageReader && imageReader.TryGetImageAt(request.ViewPoint, out var image) && !image.Bytes.IsEmpty)

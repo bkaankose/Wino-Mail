@@ -490,6 +490,9 @@ internal sealed partial class ActiveSyncExchangeSynchronizer : WinoSynchronizer<
     public override List<IRequestBundle<EwsRequest>> RenameFolder(RenameFolderRequest request) => Bundle(async token =>
         await _engine.ChangeFolderAsync("FolderUpdate", request.Folder.RemoteFolderId, request.Folder.ParentRemoteFolderId, request.NewFolderName, 12, token).ConfigureAwait(false), request, request);
 
+    public override List<IRequestBundle<EwsRequest>> MoveFolder(MoveFolderRequest request) => Bundle(async token =>
+        await _engine.ChangeFolderAsync("FolderUpdate", request.Folder.RemoteFolderId, request.NewParentFolder?.RemoteFolderId ?? string.Empty, request.Folder.FolderName, 12, token).ConfigureAwait(false), request, request);
+
     public override List<IRequestBundle<EwsRequest>> DeleteFolder(DeleteFolderRequest request) => Bundle(async token =>
         await _engine.ChangeFolderAsync("FolderDelete", request.Folder.RemoteFolderId, string.Empty, string.Empty, 12, token).ConfigureAwait(false), request, request);
 

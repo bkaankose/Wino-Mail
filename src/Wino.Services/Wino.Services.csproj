@@ -33,7 +33,6 @@
 		<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />
 		<ProjectReference Include="..\Wino.Agent.Runtime\Wino.Agent.Runtime.csproj" />
 		<PackageReference Include="Wino.Mail.Contracts" />
-		<PackageReference Include="Wino.AI" />
 		<ProjectReference Include="..\Wino.SourceGenerators\Wino.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" GlobalPropertiesToRemove="PublishAot;PublishTrimmed;TrimMode;SelfContained" />
 	</ItemGroup>
 	<ItemGroup>
@@ -42,4 +41,5 @@
 		<EmbeddedResource Include="Configuration\known-imap-providers.json" />
 	</ItemGroup>
 	<Import Project="..\..\build\Wino.Tuval.Content.props" />
+	<Import Project="..\..\build\Wino.AI.props" />
 </Project>

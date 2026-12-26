@@ -68,7 +68,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         _reading = new ShellReadingPane(_pane, _layout, page => DetailShown(page));
         _sidebar = new ShellSidebarView(ViewModel, Bind, serviceProvider.GetService<IPictureStorageService>(), ReportError);
         _sidebar.ItemInvoked += _layout.DismissOverlaySidebar;
-        _sidebar.KeyboardActivated += () => MainLoop.Post(() => FocusPane(ShellPane.Content));
+        _sidebar.KeyboardActivated += KeyboardFolderChosen;
         _sidebar.ShownContent = () => ContentViewModel;
         SidebarMenuContext = new ShellSidebarMenuContext(MailClient, navigation, FixAccountAsync, ReportError);
         _sidebarMenus = new ShellSidebarMenuPresenter(_sidebar, SidebarMenuContext);
@@ -91,6 +91,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         Subscribe<WhatsNewOpened>(_ => _header.SetWhatsNewVisible(false));
         WireBriefing();
         WireAgenda();
+        WireShortcutTooltips();
     }
 
     public override Gtk.Widget Root => _layout.Root;
@@ -193,6 +194,7 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
     {
         if (IsReleased) return;
         _header.CloseSearchSuggestions();
+        NoteModeActivation();
         await _modes.ActivateAsync(mode, context, _navigation.ClearShellContentAsync, Dispatcher, () => _content is not null, ModeTitle);
         if (!IsReleased) UpdatePlaceholder();
     }
@@ -245,12 +247,15 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
     }
 
     // Mode activation navigates, so it follows OnPageLoaded as on the other heads.
-    protected override Task LoadedAsync()
+    protected override async Task LoadedAsync()
     {
         WireKeyboardFocus();
-        return ActivateModeAsync(
+        WireAccessibility();
+        await ActivateModeAsync(
             ShellModeActivator.StartMode(ViewModel.StatePersistenceService, _navigation.IsModeAvailable, ViewModel.PreferencesService.HiddenApplicationModes),
             new ShellModeActivationContext { IsInitialActivation = true });
+        Observe(OfferAccessibilityModeAsync());
+        Observe(AnnounceProductHuntLaunchAsync());
     }
 
     protected override async Task DeactivateAsync()
@@ -420,7 +425,9 @@ internal sealed partial class ShellView : WinoView<WinoAppShellViewModel>
         var state = provider.SynchronizationState;
         var tip = state.IsSynchronizing && !string.IsNullOrWhiteSpace(provider.SynchronizationDescription)
             ? provider.SynchronizationDescription
-            : provider.SynchronizationToolTip;
+            : string.IsNullOrWhiteSpace(provider.SynchronizationToolTip)
+                ? null
+                : LinuxKeymap.Tooltip(provider.SynchronizationToolTip, LinuxKeymap.Synchronize);
         _header.SetSynchronization(provider.IsSynchronizationSupported, provider.CanSynchronize || state.IsSynchronizing, state.IsSynchronizing, tip);
     }
 

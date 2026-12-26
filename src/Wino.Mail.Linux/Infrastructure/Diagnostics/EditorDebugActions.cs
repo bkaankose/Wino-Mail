@@ -12,8 +12,10 @@ namespace Wino.Mail.Linux.Infrastructure.Diagnostics;
 /// <c>debug-editor</c> <c>as</c> drives a bare engine editor in a window "Editor session": <c>['open']</c>,
 /// <c>['set', html]</c>, <c>['get']</c> (logs the body), <c>['exec', bold|italic|underline|ul|ol|emoji]</c>,
 /// <c>['exec', 'link', url]</c>, <c>['exec', 'table', '3x2']</c>, <c>['table', addRow|…]</c>, <c>['select-all']</c>,
-/// <c>['type', text]</c> (the input method's commit path at the caret), <c>['paste-image', png]</c> (the clipboard and
-/// the engine's paste), <c>['menu', x, y]</c> (a secondary click at that point), <c>['theme', light|dark]</c>,
+/// <c>['type', text]</c> (the input method's commit path at the caret), <c>['click', x, y]</c> (a primary click at that
+/// point), <c>['delete', backward|forward]</c> (Backspace or Delete), <c>['paste-image', png]</c> (the clipboard and
+/// the engine's paste), <c>['paste-html', file]</c> and <c>['paste-text', file]</c> (the file's content through the clipboard,
+/// as HTML or pasted as plain text), <c>['menu', x, y]</c> (a secondary click at that point), <c>['theme', light|dark]</c>,
 /// <c>['policy', allow|block]</c>, <c>['close']</c>. On the active composer instead of the window: <c>['compose-type', text]</c>.
 /// Session events are logged as <c>editor-debug: …</c>.
 /// </summary>
@@ -70,11 +72,33 @@ internal static class EditorDebugActions
                     await session.FocusEditorAsync(true);
                     Log($"type inserted={session.DebugType(Argument(arguments, 1))}");
                     break;
+                case "click":
+                    await session.FocusEditorAsync(true);
+                    session.DebugPrimaryClick(double.Parse(Argument(arguments, 1), System.Globalization.CultureInfo.InvariantCulture),
+                        double.Parse(Argument(arguments, 2), System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                case "delete":
+                    await session.FocusEditorAsync(true);
+                    Log($"delete {Argument(arguments, 1)}={session.DebugDelete(Argument(arguments, 1) == "forward")}");
+                    break;
                 case "paste-image":
                     using (var texture = Gdk.Texture.NewFromFilename(Argument(arguments, 1)))
                         session.FocusWidget.GetClipboard().SetTexture(texture);
                     await session.FocusEditorAsync(true);
                     session.View.Paste();
+                    await Task.Delay(300);
+                    break;
+                case "paste-html":
+                    using (var html = GLib.Bytes.New(File.ReadAllBytes(Argument(arguments, 1))))
+                        session.FocusWidget.GetClipboard().SetContent(Gdk.ContentProvider.NewForBytes("text/html", html));
+                    await session.FocusEditorAsync(true);
+                    session.View.Paste();
+                    await Task.Delay(300);
+                    break;
+                case "paste-text":
+                    session.FocusWidget.GetClipboard().SetText(File.ReadAllText(Argument(arguments, 1)));
+                    await session.FocusEditorAsync(true);
+                    session.View.PastePlainText();
                     await Task.Delay(300);
                     break;
                 case "menu":

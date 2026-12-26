@@ -158,6 +158,11 @@ public static class SettingsNavigationInfoProvider
                 Translator.AppLock_Description,
                 WinoIconGlyph.LockClosed,
                 searchKeywords: Translator.SettingsSearch_AppLock_Keywords),
+            new(WinoPage.AccessibilityPage,
+                Translator.AccessibilityMode_PageTitle,
+                Translator.AccessibilityMode_PageDescription,
+                WinoIconGlyph.Speaker,
+                searchKeywords: Translator.AccessibilityMode_SearchKeywords),
             new(WinoPage.KeyboardShortcutsPage,
                 Translator.Settings_KeyboardShortcuts_Title,
                 Translator.Settings_KeyboardShortcuts_Description,
@@ -167,7 +172,10 @@ public static class SettingsNavigationInfoProvider
                 Translator.SettingsBackupRestore_Title,
                 Translator.SettingsBackupRestore_Description_Device,
                 WinoIconGlyph.ArrowSyncCircle,
-                searchKeywords: Translator.SettingsSearch_BackupRestore_Keywords),
+                // The mail file import is on the desktop pages only.
+                searchKeywords: OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()
+                    ? Translator.SettingsSearch_BackupRestore_Keywords + ";" + Translator.SettingsSearch_MailFileImport_Keywords
+                    : Translator.SettingsSearch_BackupRestore_Keywords),
             new(WinoPage.AboutPage,
                 Translator.SettingsAbout_Title,
                 Translator.SettingsAbout_Description,
@@ -382,6 +390,7 @@ public static class SettingsNavigationInfoProvider
                 preferenceKey: nameof(Interfaces.IPreferencesService.MailItemDisplayMode),
                 options:
                 [
+                    new(nameof(MailListDisplayMode.SingleLine), Translator.SettingsPersonalizationMailDisplaySingleLineMode),
                     new(nameof(MailListDisplayMode.Compact), Translator.SettingsPersonalizationMailDisplayCompactMode),
                     new(nameof(MailListDisplayMode.Medium), Translator.SettingsPersonalizationMailDisplayMediumMode),
                     new(nameof(MailListDisplayMode.Spacious), Translator.SettingsPersonalizationMailDisplaySpaciousMode)
@@ -485,10 +494,12 @@ public static class SettingsNavigationInfoProvider
             WinoPage.VirtualFoldersPage => Translator.VirtualFolders_Title,
             WinoPage.VirtualFolderEditorPage => Translator.VirtualFolders_Title,
             WinoPage.NotificationSettingsPage => Translator.NotificationSettings_Title,
+            WinoPage.CustomNotificationSoundsPage => Translator.NotificationSettings_Mail_Custom_Title,
             WinoPage.UnreadBadgeSettingsPage => Translator.UnreadBadges_Title,
             WinoPage.AccountUnreadBadgePage => Translator.UnreadBadges_Title,
             WinoPage.AccountMailSettingsPage => Translator.AccountCapability_Mail,
             WinoPage.AccountCalendarSettingsPage => Translator.AccountCapability_Calendar,
+            WinoPage.AddCalendarPage => Translator.AdditionalCalendars_Title,
             WinoPage.AccountPeopleSettingsPage => Translator.AccountCapability_People,
             WinoPage.AccountToDoSettingsPage => Translator.AccountCapability_ToDo,
             WinoPage.AccountSignInPage => Translator.AccountHub_SignInAndServersTitle,
@@ -510,6 +521,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.ToDoPreferenceSettingsPage => Translator.ToDoSettings_Title,
             WinoPage.SignatureAndEncryptionPage => Translator.SettingsSignatureAndEncryption_Title,
             WinoPage.KeyboardShortcutsPage => Translator.Settings_KeyboardShortcuts_Title,
+            WinoPage.AccessibilityPage => Translator.AccessibilityMode_PageTitle,
             WinoPage.StoragePage => Translator.SettingsStorage_Title,
             WinoPage.EmailTemplatesPage => Translator.SettingsEmailTemplates_Title,
             WinoPage.CreateEmailTemplatePage => Translator.SettingsEmailTemplates_Title,
@@ -523,6 +535,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.AccountDetailsPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountMailSettingsPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountCalendarSettingsPage => WinoPage.ManageAccountsPage,
+            WinoPage.AddCalendarPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountPeopleSettingsPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountToDoSettingsPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountSignInPage => WinoPage.ManageAccountsPage,
@@ -549,6 +562,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.ApplicationThemeGalleryPage => WinoPage.PersonalizationPage,
             WinoPage.ApplicationThemeEditorPage => WinoPage.PersonalizationPage,
             WinoPage.RemoteContentRulesPage => WinoPage.PrivacySecurityPage,
+            WinoPage.CustomNotificationSoundsPage => WinoPage.NotificationSettingsPage,
             WinoPage.VoiceControlSettingsPage => WinoPage.WinoIntelligencePage,
             WinoPage.VoiceBrainPage => WinoPage.WinoIntelligencePage,
             WinoPage.MailClassificationPage => WinoPage.WinoIntelligencePage,

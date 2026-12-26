@@ -870,22 +870,20 @@ public partial class WinoIntelligenceManagementPageViewModel : MailBaseViewModel
         await ApplyAccessChangeAsync(account).ConfigureAwait(false);
     }
 
-    /// <summary>
-    /// The quota line shows how many of the month's intelligence messages are used and when it resets.
-    /// </summary>
+    /// <summary>The quota line shows how much of the one monthly allowance is used and when it resets.</summary>
     private void ApplyQuota(AiUsageStatusDto? usage)
     {
-        var headline = IntelligenceUsage.Headline(usage);
+        var allowance = IntelligenceAllowance.From(usage);
 
-        IsQuotaAvailable = headline is not null;
-        QuotaUsagePercentage = headline?.Percentage ?? 0;
-        QuotaSummary = headline is null
+        IsQuotaAvailable = allowance is not null;
+        QuotaUsagePercentage = allowance?.UsedPercent ?? 0;
+        QuotaSummary = allowance is null
             ? Translator.Intelligence_QuotaUnavailable
-            : string.Format(
-                Translator.Intelligence_QuotaUsage,
-                headline.Used,
-                usage?.ResetsAtUtc is { } resetsAtUtc ? resetsAtUtc.LocalDateTime.ToString("M", CultureInfo.CurrentCulture) : string.Empty,
-                headline.Limit);
+            : allowance.IsUsedUp
+                ? allowance.DescribeDetail(null)
+                : allowance.ResetsAtUtc is DateTimeOffset resetsAt
+                    ? string.Format(Translator.WinoIntelligence_Allowance_UsedPercentResets, allowance.UsedPercent, resetsAt.LocalDateTime)
+                    : allowance.UsedText;
     }
 
     private Task ResetAccountAccessAsync() => ExecuteUIThread(() =>

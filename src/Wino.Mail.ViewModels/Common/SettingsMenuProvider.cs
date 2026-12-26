@@ -171,12 +171,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
     public void Receive(ActiveSettingsPageChanged message) => SetSelectedRootPage(message.RootPage);
 
     public void Receive(LanguageChanged message)
-    {
-        var selectedPage = (SelectedMenuItem as SettingsShellPageMenuItem)?.PageType ?? WinoPage.SettingOptionsPage;
-
-        RebuildMenuItems();
-        SetSelectedRootPage(selectedPage);
-    }
+        => _ = ExecuteUIThread(RebuildMenuItems);
 
     public void Receive(WinoIntelligenceEntitlementChanged message)
         => _ = ExecuteUIThread(RebuildMenuItems);
@@ -195,12 +190,13 @@ public partial class SettingsMenuProvider(IMessenger messenger,
         var selectedPage = (SelectedMenuItem as SettingsShellPageMenuItem)?.PageType ?? WinoPage.SettingOptionsPage;
 
         // Expansion is pane state and survives a rebuild, which happens on every activation and
-        // on language change. Capture it before the items are replaced.
+        // on language change. Capture it before the items are replaced. The icon names the group,
+        // because the title is different in another language.
         var expandedGroups = _shellMenu.Items
             .OfType<SettingsShellGroupMenuItem>()
             .Where(group => group.IsExpanded)
-            .Select(group => group.Title)
-            .ToHashSet(StringComparer.Ordinal);
+            .Select(group => group.Icon)
+            .ToHashSet();
 
         // Release the selection before the items go away. The navigation view still points
         // at the selected entry, and clearing its source underneath a live selection is what
@@ -223,7 +219,7 @@ public partial class SettingsMenuProvider(IMessenger messenger,
 
             var group = new SettingsShellGroupMenuItem(node.Title, node.Icon)
             {
-                IsExpanded = expandedGroups.Contains(node.Title)
+                IsExpanded = expandedGroups.Contains(node.Icon)
             };
 
             foreach (var child in node.Children)

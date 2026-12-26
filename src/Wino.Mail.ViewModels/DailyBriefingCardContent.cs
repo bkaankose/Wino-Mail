@@ -13,7 +13,7 @@ using Wino.Mail.ViewModels.Data;
 namespace Wino.Mail.ViewModels;
 
 /// <summary>
-/// Everything one Daily briefing card shows, already localised (Windows DailyBriefingPanelPresentation): the headline
+/// Everything one Daily briefing card shows, already localised: the headline
 /// (the Enrichment headline, or the subject before Enrichment ran), the arrival time, the "new" state, the summary, the
 /// urgency chip, the label chips that fit beside the action, the primary action and the ignore toggle. The Mac, iOS and
 /// Android panels draw it.

@@ -75,7 +75,9 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
         var draftCheckOptions = Bind.Enabled(WinoLayout.VStack(WinoStyle.Space2,
             Bind.Checkbox(p, Translator.SettingsRendering_DraftCheckImages, nameof(p.IsDraftImageDescriptionCheckEnabled), s => s.IsDraftImageDescriptionCheckEnabled, (s, v) => s.IsDraftImageDescriptionCheckEnabled = v),
             Bind.Checkbox(p, Translator.SettingsRendering_DraftCheckReadableText, nameof(p.IsDraftReadableTextCheckEnabled), s => s.IsDraftReadableTextCheckEnabled, (s, v) => s.IsDraftReadableTextCheckEnabled = v),
-            Bind.Checkbox(p, Translator.SettingsRendering_DraftCheckSize, nameof(p.IsDraftMessageSizeCheckEnabled), s => s.IsDraftMessageSizeCheckEnabled, (s, v) => s.IsDraftMessageSizeCheckEnabled = v)),
+            Bind.Checkbox(p, Translator.SettingsRendering_DraftCheckSize, nameof(p.IsDraftMessageSizeCheckEnabled), s => s.IsDraftMessageSizeCheckEnabled, (s, v) => s.IsDraftMessageSizeCheckEnabled = v),
+            Bind.Checkbox(p, Translator.SettingsRendering_DraftCheckReplyAll, nameof(p.IsDraftReplyAllCheckEnabled),
+                s => s.IsDraftReplyAllCheckEnabled, (s, v) => s.IsDraftReplyAllCheckEnabled = v)),
             p, nameof(p.IsDraftCheckEnabled), s => s.IsDraftCheckEnabled);
 
         AddGroup(Translator.SettingsRendering_ReadingHeader,

@@ -5,6 +5,7 @@ using System.ComponentModel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Mail.ViewModels.Shell.Contracts;
@@ -97,9 +98,12 @@ public static class CalendarViewRangeBehavior
 
             _isAttached = true;
             Client.PropertyChanged += ClientPropertyChanged;
+            Client.EventDays.Changed += EventDaysChanged;
             calendarView.SelectedDatesChanged += SelectedDatesChanged;
+            calendarView.CalendarViewDayItemChanging += DayItemChanging;
 
             Synchronize();
+            RefreshEventDots();
         }
 
         public void Detach()
@@ -112,9 +116,63 @@ public static class CalendarViewRangeBehavior
             if (Client != null)
             {
                 Client.PropertyChanged -= ClientPropertyChanged;
+                Client.EventDays.Changed -= EventDaysChanged;
             }
 
             calendarView.SelectedDatesChanged -= SelectedDatesChanged;
+            calendarView.CalendarViewDayItemChanging -= DayItemChanging;
+        }
+
+        private void EventDaysChanged(object? sender, EventArgs args)
+            => calendarView.DispatcherQueue.TryEnqueue(RefreshEventDots);
+
+        private void DayItemChanging(CalendarView sender, CalendarViewDayItemChangingEventArgs args)
+        {
+            if (!args.InRecycleQueue && args.Item != null)
+                ApplyEventDot(args.Item);
+        }
+
+        private void RefreshEventDots()
+        {
+            if (_isAttached)
+                ApplyEventDots(calendarView);
+        }
+
+        [DynamicWindowsRuntimeCast(typeof(CalendarViewDayItem))]
+        private void ApplyEventDots(DependencyObject parent)
+        {
+            int count = VisualTreeHelper.GetChildrenCount(parent);
+            for (int i = 0; i < count; i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is CalendarViewDayItem dayItem)
+                    ApplyEventDot(dayItem);
+                else
+                    ApplyEventDots(child);
+            }
+        }
+
+        /// <summary>
+        /// Shows the dot of the day item template (WinoCalendarViewDayItemStyle) when the day has events.
+        /// The day number is drawn by the item itself, so the template holds only the dot.
+        /// </summary>
+        [DynamicWindowsRuntimeCast(typeof(Panel))]
+        [DynamicWindowsRuntimeCast(typeof(UIElement))]
+        private void ApplyEventDot(CalendarViewDayItem dayItem)
+        {
+            if (Client == null)
+                return;
+
+            dayItem.ApplyTemplate();
+
+            if (VisualTreeHelper.GetChildrenCount(dayItem) == 0 || VisualTreeHelper.GetChild(dayItem, 0) is not Panel root || root.Children.Count == 0)
+                return;
+
+            var hasEvents = Client.EventDays.HasEvents(DateOnly.FromDateTime(dayItem.Date.DateTime));
+            var visibility = hasEvents ? Visibility.Visible : Visibility.Collapsed;
+
+            if (root.Children[0] is UIElement dot && dot.Visibility != visibility)
+                dot.Visibility = visibility;
         }
 
         private void ClientPropertyChanged(object? sender, PropertyChangedEventArgs args)

@@ -41,11 +41,19 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailClientImportItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailClientImportItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MailFileImportFolderItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailFileImportFolderItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MailFileImportAccountItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailFileImportAccountItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(EmailTemplateSignatureOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<EmailTemplateSignatureOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(GroupedAccountCalendarViewModel))]
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationScopeOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailNotificationContentOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(NotificationSoundOption))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(CustomNotificationSoundRuleViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<CustomNotificationSoundRuleViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountQuietHoursStanceOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(TaskReminderTimingOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ReminderOption))]
@@ -83,6 +91,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCollectionItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarSettingsItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCalendarSettingsItemViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(HolidayCountryItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<HolidayCountryItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarShowAsOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<AccountCalendarShowAsOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ExchangeTransportOption))]
@@ -113,6 +123,23 @@ using WinRT;
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(CalendarAppShellViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(CalendarComposeWeekdayOption))]
+
+// The scheduling assistant of the event page.
+
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingAssistantViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingSuggestionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingSuggestionViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingDayViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingDayViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingHour))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingHour>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingRowViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingBlock))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingBlock>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SchedulingSharedCalendarViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(List<SchedulingSharedCalendarViewModel>))]
+
 [assembly: GeneratedWinRTExposedExternalType(typeof(RsvpStatusOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarGroupMenuItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(CalendarAccountMenuItem))]
@@ -125,6 +152,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(SettingsMenuProvider))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountNotificationSettingsViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(AppModeOptionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.Data.AccessibilityShortcutRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Common.Data.AccessibilityShortcutRowViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WinoAccountBenefitItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(DateGroupHeader))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(SenderGroupHeader))]
@@ -160,6 +189,9 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(VoiceBrainFactItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WelcomeWizardContext))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WinoIntelligenceHeaderPresenter))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(IntelligenceSetupFolderItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<IntelligenceSetupFolderItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(IntelligenceSetupWizard))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailAppShellViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailBaseViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(UnreadBadgeFolderViewModel))]
@@ -209,6 +241,14 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(SettingsSearchEntry[]))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(BriefingLabelChip[]))]
 
+// The open items briefing panel (hidden briefing switch).
+
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemsPanelViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemSectionViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemSectionViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(BriefingOpenItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<BriefingOpenItemViewModel>))]
+
 // The command palette window and its settings page.
 
 [assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteViewModel))]
@@ -254,3 +294,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionAction))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel>))]
+
+// The purchase window.
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseProductViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Core.Domain.Entities.Shared.MailAccount[]))]

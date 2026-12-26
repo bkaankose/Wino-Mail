@@ -27,6 +27,7 @@ using Wino.Mail.WinUI.Activation;
 using Wino.NotificationHost.Contracts;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.WinUI.Helpers;
+using Wino.Platform.Windows.Helpers;
 using Wino.Platform.Windows.Services;
 using Wino.Services.Interfaces;
 
@@ -69,6 +70,7 @@ public class NotificationBuilder : INotificationBuilder
     private readonly INotificationPolicyService _notificationPolicyService;
     private readonly IApplicationConfiguration _applicationConfiguration;
     private readonly IAppLockService _appLockService;
+    private readonly ICustomNotificationSoundService _customNotificationSoundService;
     private readonly CalendarReminderToastPlan _calendarReminderToastPlan;
 
     public NotificationBuilder(IAccountService accountService,
@@ -82,6 +84,7 @@ public class NotificationBuilder : INotificationBuilder
                                INotificationPolicyService notificationPolicyService,
                                IApplicationConfiguration applicationConfiguration,
                                IAppLockService appLockService,
+                               ICustomNotificationSoundService customNotificationSoundService,
                                CalendarReminderToastPlan calendarReminderToastPlan)
     {
         _calendarReminderToastPlan = calendarReminderToastPlan;
@@ -96,6 +99,7 @@ public class NotificationBuilder : INotificationBuilder
         _notificationPolicyService = notificationPolicyService;
         _applicationConfiguration = applicationConfiguration;
         _appLockService = appLockService;
+        _customNotificationSoundService = customNotificationSoundService;
 
         WeakReferenceMessenger.Default.Register<MailReadStatusChanged>(this, (r, msg) =>
         {
@@ -639,9 +643,12 @@ public class NotificationBuilder : INotificationBuilder
 
     private async Task CreateSingleNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences = null)
     {
-        var builder = await BuildSingleMailNotificationAsync(mailItem, accountPreferences);
+        var (builder, soundFilePath) = await BuildSingleMailNotificationAsync(mailItem, accountPreferences, playsSoundFile: true);
 
-        await ShowNotificationAsync(NotificationHostApplication.Mail, builder, mailItem.UniqueId.ToString(), accountPreferences);
+        var isShown = await ShowNotificationAsync(NotificationHostApplication.Mail, builder, mailItem.UniqueId.ToString(), accountPreferences);
+
+        if (isShown && soundFilePath != null)
+            NotificationSoundPlayer.PlayFileWithToast(soundFilePath);
     }
 
     /// <summary>
@@ -660,7 +667,7 @@ public class NotificationBuilder : INotificationBuilder
         if (!_notificationPolicyService.Evaluate(NotificationKind.Mail, accountPreferences, deliveryTime).ShouldDeliver)
             return null;
 
-        var builder = await BuildSingleMailNotificationAsync(mailItem, accountPreferences).ConfigureAwait(false);
+        var (builder, _) = await BuildSingleMailNotificationAsync(mailItem, accountPreferences, playsSoundFile: false).ConfigureAwait(false);
         builder.SetAttributionText(Translator.MailListGroup_BackFromSnooze);
 
         var notification = builder.BuildNotification();
@@ -698,7 +705,12 @@ public class NotificationBuilder : INotificationBuilder
         await ShowNotificationAsync(NotificationHostApplication.Mail, builder, tag, accountPreferences).ConfigureAwait(false);
     }
 
-    private async Task<AppNotificationBuilder> BuildSingleMailNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences)
+    /// <summary>
+    /// Windows plays no sound file from the app's data folder on a toast (the default sound plays instead), so a rule
+    /// with the user's own file mutes the toast and returns the file for the caller to play when the toast is shown.
+    /// A toast that Windows shows later (<paramref name="playsSoundFile"/> false) keeps the configured sound.
+    /// </summary>
+    private async Task<(AppNotificationBuilder Builder, string? SoundFilePath)> BuildSingleMailNotificationAsync(MailCopy mailItem, MailAccountPreferences? accountPreferences, bool playsSoundFile)
     {
         var settings = NotificationSettingsResolver.ResolveMail(_preferencesService, accountPreferences);
         var hidesContent = NotificationSettingsResolver.HidesNotificationContent(accountPreferences);
@@ -754,9 +766,15 @@ public class NotificationBuilder : INotificationBuilder
         }
 
         builder.AddButton(CreateDismissButton());
-        SetSound(builder, settings.Sound);
 
-        return builder;
+        // A rule's sound would tell who wrote or what about on a toast that shows neither.
+        if (hidesContent || settings.Content == MailNotificationContent.Nothing)
+        {
+            SetSound(builder, settings.Sound);
+            return (builder, null);
+        }
+
+        return (builder, SetReceivedMailSound(builder, mailItem, settings.Sound, playsSoundFile));
     }
 
     /// <summary>
@@ -881,6 +899,24 @@ public class NotificationBuilder : INotificationBuilder
     private static AppNotificationButton CreateOpenButton()
         => CreateButton(Translator.Buttons_Open, "open");
 
+    /// <summary>
+    /// A custom rule replaces the configured sound; a rule whose file is not on this device leaves it as it is.
+    /// Returns the rule's sound file when the caller must play it, on a toast that is then muted.
+    /// </summary>
+    private string? SetReceivedMailSound(AppNotificationBuilder builder, MailCopy mailItem, NotificationSoundEvent configuredSound, bool playsSoundFile)
+    {
+        var rule = CustomNotificationSoundMatcher.Match(_customNotificationSoundService.GetRules(), mailItem.FromAddress, mailItem.Subject);
+
+        if (playsSoundFile && rule is { Sound: null } && _customNotificationSoundService.GetSoundFilePath(rule.SoundFileName) is { } soundFilePath)
+        {
+            builder.MuteAudio();
+            return soundFilePath;
+        }
+
+        SetSound(builder, rule?.Sound ?? configuredSound);
+        return null;
+    }
+
     private static void SetSound(AppNotificationBuilder builder, NotificationSoundEvent sound)
     {
         if (sound == NotificationSoundEvent.None)
@@ -908,7 +944,7 @@ public class NotificationBuilder : INotificationBuilder
     /// and the per-account overrides are all resolved here so no caller can bypass one of them.
     /// Suppressed notifications are dropped rather than queued.
     /// </summary>
-    private async Task ShowNotificationAsync(
+    private async Task<bool> ShowNotificationAsync(
         NotificationHostApplication application,
         AppNotificationBuilder builder,
         string? tag = null,
@@ -918,7 +954,7 @@ public class NotificationBuilder : INotificationBuilder
         var decision = _notificationPolicyService.Evaluate(kindOverride ?? ToNotificationKind(application), accountPreferences, DateTimeOffset.Now);
 
         if (!decision.ShouldDeliver)
-            return;
+            return false;
 
         var notification = builder.BuildNotification();
 
@@ -928,6 +964,7 @@ public class NotificationBuilder : INotificationBuilder
         }
 
         await _notificationHostClient.ShowAsync(application, notification).ConfigureAwait(false);
+        return true;
     }
 
     private void QueueShowNotification(

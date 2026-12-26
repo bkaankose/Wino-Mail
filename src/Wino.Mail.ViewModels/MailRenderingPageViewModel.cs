@@ -18,6 +18,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.Platform;
@@ -193,6 +194,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     public IPlatformCapabilities PlatformCapabilities { get; }
     public Guid? CurrentMailAccountId => initializedMailItemViewModel?.MailCopy.AssignedAccount?.Id;
     public Guid? CurrentMailFileId => initializedMailItemViewModel?.MailCopy.FileId;
+    public Guid? CurrentMailUniqueId => initializedMailItemViewModel?.MailCopy.UniqueId;
 
     /// <summary>
     /// Opens a link from the message in the browser chosen for its account, after removing tracking
@@ -320,8 +322,14 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IContextMenuItemService contextMenuItemService = null,
         IMailAttachmentIndexService attachmentIndex = null,
         MailAttachmentActions attachmentActions = null,
-        Suggestions.SuggestionDismissals suggestionDismissals = null) : base(messenger)
+        Suggestions.SuggestionDismissals suggestionDismissals = null,
+        IReadAloudService readAloudService = null,
+        IAppLockService appLockService = null,
+        IBriefingOpenItemsService briefingOpenItems = null) : base(messenger)
     {
+        _briefingOpenItems = briefingOpenItems;
+        _readAloudService = readAloudService;
+        _appLockService = appLockService;
         _suggestionDismissals = suggestionDismissals;
         _attachmentIndex = attachmentIndex;
         _attachmentActions = attachmentActions;
@@ -389,6 +397,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     [RelayCommand]
     private async Task CopyLink(string link)
     {
+        link = LinkCopyText.For(link);
         try
         {
             (await _clipboardService.CopyTextAsync(link)).ThrowIfNotSucceeded();
@@ -498,6 +507,18 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             if (operation == MailOperation.Find)
             {
                 await ExecuteUIThread(OpenFind);
+            }
+            else if (operation == MailOperation.ReadAloud)
+            {
+                await ExecuteUIThread(StartReadAloud);
+            }
+            else if (operation == MailOperation.StopReadAloud)
+            {
+                await ExecuteUIThread(() =>
+                {
+                    StopReadAloud();
+                    InitializeCommandBarItems();
+                });
             }
             else if (operation == MailOperation.SaveAs)
             {
@@ -657,6 +678,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         initializedMimeMessageInformation = null;
         CurrentRenderModel = null;
 
+        StopReadAloud();
         ResetFind();
         ResetProgress();
     }
@@ -844,7 +866,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         if (isMimeExists)
         {
-            _mimeFileService.MarkMimeOpened(mailItemViewModel.MailCopy.AssignedAccount.Id, mailItemViewModel.MailCopy.FileId);
             _ = ShowSkeletonIfStillLoadingAsync(loadVersion);
         }
         else
@@ -941,11 +962,17 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         var messageRenderVersion = Interlocked.Increment(ref _messageRenderVersion);
         var (readerParts, isIndexed) = await GetReaderAttachmentPartsAsync(mailCopy, message, cancellationToken);
         var indexedMailItem = initializedMailItemViewModel;
+        var toDisplay = MailRecipientDisplay.ShowsRecipients(mailCopy)
+            ? MailRecipientDisplay.Format(message.To?.Mailboxes.Select(mailbox => ((string)mailbox.Name, (string)mailbox.Address)))
+            : null;
 
         await ExecuteUIThread(() =>
         {
             if (isIndexed)
                 indexedMailItem?.ApplyIndexedAttachmentCount(readerParts.Parts.Count(static part => !part.IsInline));
+
+            if (toDisplay != null)
+                indexedMailItem?.ApplyToDisplay(toDisplay);
 
             // A message reader returns the attachments later, and ApplyRenderModel swaps them in with the
             // body, so the previous message's stay on screen until then instead of blinking out.
@@ -1130,6 +1157,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         ResetReadReceipt();
         ResetLinkedItems();
         ResetFind();
+        StopReadAloud();
 
         StatePersistenceService.IsReadingMail = false;
     }
@@ -1164,6 +1192,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         };
 
         var menuItems = ReaderCommandLayout.CreateMenuItems(ReaderCommandLayout.Parse(PreferencesService.ReaderCommandLayout), context);
+
+        if (CreateReadAloudMenuItem() is { } readAloudItem)
+            menuItems.Add(readAloudItem);
 
         // Snooze, Ignore and Block are not arrangeable reader actions, so they always sit in the More menu.
         if (context.HasMailItem && _contextMenuItemService != null && initializedMailItemViewModel != null)
@@ -1237,7 +1268,11 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         if (initializedMailItemViewModel.MailCopy.UniqueId != removedMail.UniqueId)
             return;
 
-        await ExecuteUIThread(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        await ExecuteUIThread(() =>
+        {
+            StopReadAloud();
+            CloseRequested?.Invoke(this, EventArgs.Empty);
+        });
     }
 
     [RelayCommand]
@@ -1247,6 +1282,15 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             return;
 
         await _attachmentActions.OpenAsync(attachmentViewModel, initializedMimeMessageInformation.Path);
+    }
+
+    [RelayCommand]
+    private async Task CopyAttachmentAsync(MailAttachmentViewModel attachmentViewModel)
+    {
+        if (attachmentViewModel == null || initializedMimeMessageInformation == null || _attachmentActions == null)
+            return;
+
+        await _attachmentActions.CopyAsync(attachmentViewModel, initializedMimeMessageInformation.Path);
     }
 
     [RelayCommand]

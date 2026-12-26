@@ -995,6 +995,25 @@ IExchangeAuthenticator exchangeAuthenticator,
         }, request, request);
     }
 
+    public override List<IRequestBundle<EwsRequest>> MoveFolder(MoveFolderRequest request)
+    {
+        var folder = request.Folder;
+        if (folder is null)
+            return [];
+
+        var newParent = request.NewParentFolder;
+
+        return MapiBundle(async (session, cancellationToken) =>
+        {
+            var folders = await ExchangeChangeProcessor.GetLocalFoldersAsync(Account.Id).ConfigureAwait(false);
+            var logon = session.Logon
+                ?? throw new InvalidOperationException("The MAPI session has no mailbox logon.");
+            var destinationId = newParent is null ? logon.IpmSubtreeFolderId : RequireFolderId(newParent);
+
+            await MapiFolderOperations.MoveFolderAsync(session, RequireFolderId(folder), ParentFolderId(folders, folder, session), destinationId, folder.FolderName, cancellationToken).ConfigureAwait(false);
+        }, request, request);
+    }
+
     /// <summary>
     /// A first delete moves the folder into Deleted Items; deleting a folder that is already inside Deleted Items
     /// removes it for good, as OWA and Outlook do.

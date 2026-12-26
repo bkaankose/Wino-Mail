@@ -287,7 +287,7 @@ public sealed class AppKitNavigationService : INavigationService, INavigationHos
     private static void CloseAuxiliaryWindows(NSWindow? keep)
     {
         // A one-shot snapshot of the app's windows; nothing keeps the array.
-        foreach (var window in NSApplication.SharedApplication.DangerousWindows)
+        foreach (var window in AppWindows.All())
         {
             if (keep is not null && window.Handle == keep.Handle) continue;
             if (!window.IsVisible || window.SheetParent is not null || !window.StyleMask.HasFlag(NSWindowStyle.Titled)) continue;

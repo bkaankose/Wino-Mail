@@ -46,6 +46,7 @@ public static class SettingsPageRoutes
         Route<MessageListPageViewController>(registry, WinoPage.MessageListPage, host);
         Route<UnreadBadgeSettingsPageViewController>(registry, WinoPage.UnreadBadgeSettingsPage, host);
         Route<AccountUnreadBadgePageViewController>(registry, WinoPage.AccountUnreadBadgePage, host);
+        Route<AddCalendarPageViewController>(registry, WinoPage.AddCalendarPage, host);
         Route<ReadComposePanePageViewController>(registry, WinoPage.ReadComposePanePage, host);
         Route<ReaderActionsPageViewController>(registry, WinoPage.ReaderActionsPage, host);
         Route<EmailTemplatesPageViewController>(registry, WinoPage.EmailTemplatesPage, host);
@@ -75,7 +76,6 @@ public static class SettingsPageRoutes
         Route<WinoIntelligencePageViewController>(registry, WinoPage.WinoIntelligencePage, host);
         Route<MailClassificationPageViewController>(registry, WinoPage.MailClassificationPage, host);
         Route<WinoIntelligenceManagementPageViewController>(registry, WinoPage.WinoIntelligenceManagementPage, host);
-        Route<IntelligenceCoveragePageViewController>(registry, WinoPage.IntelligenceCoveragePage, host);
     }
 
     private static void Route<TController>(UIKitPageRegistry registry, WinoPage page, UIKitPageHost host) where TController : UIViewController

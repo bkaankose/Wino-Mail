@@ -31,12 +31,15 @@ public sealed partial class EngineMailEditorView : UserControl
         IsTabStop = false;
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
         VerticalContentAlignment = VerticalAlignment.Stretch;
-        Content = _view;
+        _layout.Children.Add(_view);
+        _layout.SizeChanged += Layout_SizeChanged;
+        Content = _layout;
 
         var services = WinoApplication.Current.Services;
         Session = new EngineMailEditorSession(_view, new WinUIDispatcher(DispatcherQueue), services.GetRequiredService<MailEngineHost>(),
             services.GetRequiredService<IMailDialogService>());
         Session.StateChanged += Session_StateChanged;
+        Session.SourceChanged += Session_SourceChanged;
         Session.LinkOpenRequested += Session_LinkOpenRequested;
         _view.FilesReceived += View_FilesReceived;
         _view.ContextMenuRequested += View_ContextMenuRequested;
@@ -85,6 +88,7 @@ public sealed partial class EngineMailEditorView : UserControl
 
     private void Session_StateChanged(object? sender, EditorState state)
     {
+        ShowSource(state.IsSourceVisible);
         if (IsEditorDarkMode == state.IsDarkMode) return;
 
         _isApplyingSessionTheme = true;

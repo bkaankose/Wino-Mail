@@ -179,7 +179,7 @@ internal sealed partial class VoiceBubbleHost : IDisposable
 
         // The island reports a rasterization scale of 1 until it has been shown, so size from the monitor's DPI.
         _scale = GetDpiForMonitor(monitorHandle, MdtEffectiveDpi, out var dpiX, out _) == 0 && dpiX > 0
-            ? dpiX / 96D
+            ? dpiX / 96D * UiScale.UiScaleController.Factor
             : Math.Max(1D, _window.RasterizationScale);
 
         var work = monitorInfo.rcWork;

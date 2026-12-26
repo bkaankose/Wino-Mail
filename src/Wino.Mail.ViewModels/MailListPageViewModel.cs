@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -16,6 +16,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.ViewModels.Common;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Interfaces;
@@ -84,6 +85,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     private readonly Dictionary<Guid, MailCopy[]> prunedSiblingsByRemovedId = [];
 
     public MailListStore MailCollection { get; } = new();
+    private readonly AccessibilityAnnouncements _accessibilityAnnouncements;
     private readonly IWinoAccountIntelligenceSnapshotService? _entitlementService;
     private readonly ILocalAiAvailability? _localAiAvailability;
     private bool _canAccessIntelligence;
@@ -435,9 +437,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IScheduledSendService scheduledSends = null,
                                  IMailFollowUpService followUps = null,
                                  IAdvancedSearchService advancedSearch = null,
-                                 ILocalAiAvailability localAiAvailability = null) : base(messenger)
+                                 ILocalAiAvailability localAiAvailability = null,
+                                 AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
     {
         _localAiAvailability = localAiAvailability;
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         _virtualFolderService = virtualFolderService;
         _advancedSearch = advancedSearch;
         _followUps = followUps;
@@ -476,7 +480,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         NavigationService = navigationService;
 
         SelectedFilterOption = FilterOptions[0];
-        SelectedSortingOption = SortingOptions[0];
+        SelectedSortingOption = GetPreferredSortingOption();
         MailCollection.MailItemFactory = CreateMailItemViewModel;
         MailCollection.ItemUpdated = ApplyViewedFolderScope;
         RefreshMailListOptions();
@@ -695,6 +699,13 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
     }
 
+    private SortingOption GetPreferredSortingOption()
+    {
+        var preferred = PreferencesService?.MailListSortingOption ?? SortingOptionType.ReceiveDate;
+
+        return SortingOptions.FirstOrDefault(option => option.Type == preferred) ?? SortingOptions[0];
+    }
+
     /// <summary>
     /// Selected sorting option.
     /// </summary>
@@ -705,6 +716,12 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         {
             if (SetProperty(ref _selectedSortingOption, value))
             {
+                // Remember the choice for every folder and after a restart (issue 1312).
+                if (value != null && PreferencesService != null && PreferencesService.MailListSortingOption != value.Type)
+                {
+                    PreferencesService.MailListSortingOption = value.Type;
+                }
+
                 if (value != null && MailCollection != null)
                 {
                     RefreshMailListOptions();
@@ -1466,7 +1483,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     #endregion
 
-    public Task ExecuteMailOperationAsync(MailOperationPreperationRequest package)
+    public Task<WinoRequestDelegationResult> ExecuteMailOperationAsync(MailOperationPreperationRequest package)
         => _requestCoordinator.ExecuteMailOperationAsync(ScopeConversationTargets(package));
 
     private static bool IsFolderScopedConversationOperation(MailOperation operation)
@@ -1573,45 +1590,58 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (args.Handled || args.Mode != WinoApplicationMode.Mail)
             return;
 
-        var targetItems = GetShortcutTargetItems().ToList();
+        var targetItems = GetShortcutTargetItems(args).ToList();
 
         switch (args.Action)
         {
             case KeyboardShortcutAction.ToggleReadUnread:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.MarkAsRead, targetItems.Select(x => x.MailCopy), true));
+                var willMarkRead = targetItems.Any(item => !item.MailCopy.IsRead);
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.MarkAsRead, targetItems.Select(x => x.MailCopy), true)),
+                    willMarkRead ? MailOperation.MarkAsRead : MailOperation.MarkAsUnread);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.ToggleFlag:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SetFlag, targetItems.Select(x => x.MailCopy), true));
+                var willFlag = targetItems.Any(item => !item.MailCopy.IsFlagged);
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SetFlag, targetItems.Select(x => x.MailCopy), true)),
+                    willFlag ? MailOperation.SetFlag : MailOperation.ClearFlag);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.ToggleArchive:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Archive, targetItems.Select(x => x.MailCopy), true));
+                var willArchive = !IsArchiveSpecialFolder;
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Archive, targetItems.Select(x => x.MailCopy), true)),
+                    willArchive ? MailOperation.Archive : MailOperation.UnArchive);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Delete:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SoftDelete, targetItems.Select(x => x.MailCopy)));
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.SoftDelete, targetItems.Select(x => x.MailCopy))),
+                    MailOperation.SoftDelete);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Move:
                 if (!targetItems.Any()) return;
-                await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Move, targetItems.Select(x => x.MailCopy)));
+                AnnounceShortcutResult(
+                    await ExecuteMailOperationAsync(new MailOperationPreperationRequest(MailOperation.Move, targetItems.Select(x => x.MailCopy))),
+                    MailOperation.Move);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Reply:
-                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Reply);
+                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Reply, targetItems);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.ReplyAll:
-                await CreateDraftForShortcutTargetAsync(DraftCreationReason.ReplyAll);
+                await CreateDraftForShortcutTargetAsync(DraftCreationReason.ReplyAll, targetItems);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.Forward:
-                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Forward);
+                await CreateDraftForShortcutTargetAsync(DraftCreationReason.Forward, targetItems);
                 args.Handled = true;
                 break;
             case KeyboardShortcutAction.CreateTaskFromMail:
@@ -1622,8 +1652,20 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         }
     }
 
-    private IEnumerable<MailItemViewModel> GetShortcutTargetItems()
+    private IEnumerable<MailItemViewModel> GetShortcutTargetItems(KeyboardShortcutTriggerDetails args)
     {
+        // A row that has keyboard focus outside the selection is what the user is acting on.
+        if (args.FocusedItemIds is { Count: > 0 } focusedIds)
+        {
+            var focusedItems = focusedIds
+                .Select(MailCollection.Find)
+                .Where(item => item != null)
+                .ToList();
+
+            if (focusedItems.Count > 0)
+                return focusedItems;
+        }
+
         if (SelectedItemsCount > 0)
             return SelectedItems;
 
@@ -1633,10 +1675,14 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         return Array.Empty<MailItemViewModel>();
     }
 
-    private async Task CreateDraftForShortcutTargetAsync(DraftCreationReason reason)
+    private Task CreateDraftForShortcutTargetAsync(DraftCreationReason reason, IReadOnlyList<MailItemViewModel> targetItems)
+        => CreateDraftFromMailAsync(targetItems.FirstOrDefault(), reason);
+
+    /// <summary>"Announce results" for a mail action started from the keyboard; nothing when it was cancelled or failed.</summary>
+    private void AnnounceShortcutResult(WinoRequestDelegationResult result, MailOperation operation)
     {
-        var targetMail = GetShortcutTargetItems().FirstOrDefault();
-        await CreateDraftFromMailAsync(targetMail, reason);
+        if (result is { IsSuccess: true, QueuedCount: > 0 })
+            _accessibilityAnnouncements?.Announce(AccessibilityAnnouncements.GetMailOperationResult(operation));
     }
 
     public Task CreateDraftFromMailAsync(MailItemViewModel targetMail, MailOperation operation)
@@ -2067,7 +2113,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 criteria.ReceivedBeforeUtc,
                 criteria.ReadStatus,
                 criteria.HasAttachments,
-                criteria.IsFlagged))
+                criteria.IsFlagged,
+                !string.IsNullOrWhiteSpace(criteria.AttachmentFileName)))
             return false;
 
         if (string.IsNullOrWhiteSpace(SearchQuery)) return true;
@@ -3357,6 +3404,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             ReceivedAfterUtc = context.SearchCriteria.ReceivedAfterUtc,
             ReceivedBeforeUtc = context.SearchCriteria.ReceivedBeforeUtc,
             RequireAttachments = context.SearchCriteria.HasAttachments,
+            AttachmentFileName = context.SearchCriteria.AttachmentFileName,
             ReadStatus = context.SearchCriteria.ReadStatus,
             RequireFlagged = context.SearchCriteria.IsFlagged,
             SenderKind = context.SearchCriteria.SenderKind,
@@ -3446,7 +3494,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                     criteria.ReceivedBeforeUtc,
                     criteria.HasAttachments,
                     criteria.ReadStatus,
-                    criteria.IsFlagged);
+                    criteria.IsFlagged)
+                {
+                    AttachmentFileName = criteria.AttachmentFileName,
+                };
                 var accountResults = await synchronizer.OnlineSearchAsync(remoteCriteria, groupedFolders.ToList(), cancellationToken).ConfigureAwait(false);
                 return (Results: accountResults ?? new List<MailCopy>(), FailedAccount: string.Empty);
             }
@@ -3793,7 +3844,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 completedTrackingSynchronizationCount = 0;
                 OnPropertyChanged(nameof(IsArchiveSpecialFolder));
 
-                SelectedSortingOption = SortingOptions[0];
+                SelectedSortingOption = GetPreferredSortingOption();
                 SearchQuery = string.Empty;
                 SearchCriteria = MailSearchCriteria.Empty;
                 SearchHandlingFolders = Array.Empty<IMailItemFolder>();
@@ -3938,6 +3989,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             if (requestVersion != Volatile.Read(ref mailNavigationRequestVersion))
                 return;
 
+            _logger.Debug("Mail navigation {MailUniqueId}: folder {FolderId} active {IsActive}, focused {IsFocused}, listed {IsListed}",
+                message.UniqueMailId, mailCopy.FolderId, isTargetFolderActive, mailCopy.IsFocused, MailCollection.ContainsMailUniqueId(message.UniqueMailId));
+
             if (isTargetFolderActive)
             {
                 // A search that does not list the target would leave the selection pointing at nothing.
@@ -3952,6 +4006,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 {
                     return;
                 }
+
+                // An older mail of this folder that the list has not paged in yet (a briefing line, a notification) is
+                // added to the list, so it can be selected and read like any other row.
+                if (!MailCollection.ContainsMailUniqueId(message.UniqueMailId))
+                    await MailCollection.AddLiveAsync(mailCopy, EntityUpdateSource.Server, MatchesActiveListSeed).ConfigureAwait(false);
 
                 Messenger.Send(new SelectMailItemContainerEvent(message.UniqueMailId, message.ScrollToItem));
                 return;

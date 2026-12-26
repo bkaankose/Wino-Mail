@@ -8,6 +8,8 @@ public abstract class AccountMailSettingsPageAbstract : BasePage<AccountMailSett
 
 public abstract class AccountCalendarSettingsPageAbstract : BasePage<AccountCalendarSettingsPageViewModel> { }
 
+public abstract class AddCalendarPageAbstract : BasePage<AddCalendarPageViewModel> { }
+
 public abstract class AccountPeopleSettingsPageAbstract : BasePage<AccountPeopleSettingsPageViewModel> { }
 
 public abstract class AccountToDoSettingsPageAbstract : BasePage<AccountToDoSettingsPageViewModel> { }

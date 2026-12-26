@@ -81,9 +81,10 @@ public partial class CalendarAccountSettingsPageViewModel : CalendarBaseViewMode
     [NotifyPropertyChangedFor(nameof(IsSyncConfigurable))]
     public partial MailAccount Account { get; set; }
 
-    public bool IsSyncConfigurable => Account?.HasRemoteCalendarSource() == true;
+    public bool IsSyncConfigurable => Account?.HasRemoteCalendarSource() == true && AccountCalendar?.IsAdded != true;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsSyncConfigurable))]
     public partial AccountCalendar AccountCalendar { get; set; }
 
     [ObservableProperty]

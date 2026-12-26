@@ -27,6 +27,7 @@ public sealed class WinoMiniCalendar : IDisposable
     private readonly Gtk.Label[] _nameLabels = new Gtk.Label[WinoMiniCalendarGrid.Columns];
     private readonly Gtk.Button[] _days = new Gtk.Button[WinoMiniCalendarGrid.CellCount];
     private readonly Gtk.Label[] _dayLabels = new Gtk.Label[WinoMiniCalendarGrid.CellCount];
+    private readonly Gtk.Box[] _eventDots = new Gtk.Box[WinoMiniCalendarGrid.CellCount];
     private readonly byte[] _classBits = new byte[WinoMiniCalendarGrid.CellCount];
     private readonly string?[] _dayNames = new string?[WinoMiniCalendarGrid.CellCount];
     private readonly List<IDisposable> _subscriptions = [];
@@ -38,6 +39,7 @@ public sealed class WinoMiniCalendar : IDisposable
     private DateOnly _focused;
     private bool _collapsed;
     private bool _disposed;
+    private Func<DateOnly, bool>? _hasEvents;
 
     public WinoMiniCalendar(bool showToggle = true)
     {
@@ -97,12 +99,22 @@ public sealed class WinoMiniCalendar : IDisposable
             label.AddCssClass(WinoCssClass.MiniDayLabel);
             label.SetHalign(Gtk.Align.Center);
             label.SetValign(Gtk.Align.Center);
+            var dot = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
+            dot.AddCssClass(WinoCssClass.MiniEventDot);
+            dot.SetHalign(Gtk.Align.Center);
+            dot.SetValign(Gtk.Align.End);
+            dot.SetCanTarget(false);
+            dot.SetVisible(false);
+            var content = Gtk.Overlay.New();
+            content.SetChild(label);
+            content.AddOverlay(dot);
             var button = Gtk.Button.New();
             button.AddCssClass("flat");
             button.AddCssClass(WinoCssClass.MiniDay);
-            button.SetChild(label);
+            button.SetChild(content);
             _days[index] = button;
             _dayLabels[index] = label;
+            _eventDots[index] = dot;
             _grid.Attach(button, index % WinoMiniCalendarGrid.Columns, index / WinoMiniCalendarGrid.Columns, 1, 1);
             var cell = index;
             _subscriptions.Add(GtkSignals.OnClicked(button, () => ClickDay(_dates[cell])));
@@ -168,6 +180,20 @@ public sealed class WinoMiniCalendar : IDisposable
             _grid.SetVisible(!value);
         }
     }
+
+    /// <summary>Answers whether a day has events; such a day gets a dot under its number.</summary>
+    public Func<DateOnly, bool>? HasEvents
+    {
+        get => _hasEvents;
+        set
+        {
+            _hasEvents = value;
+            _apply.Request();
+        }
+    }
+
+    /// <summary>Redraws the event dots after the days with events change.</summary>
+    public void RefreshEventDots() => _apply.Request();
 
     public Func<DateOnly> Today { get; set; } = static () => DateOnly.FromDateTime(DateTime.Today);
 
@@ -264,6 +290,8 @@ public sealed class WinoMiniCalendar : IDisposable
             var date = _dates[index];
             var button = _days[index];
             _dayLabels[index].SetText(date.Day.ToString(culture));
+            var hasEvents = _hasEvents?.Invoke(date) == true;
+            if (_eventDots[index].GetVisible() != hasEvents) _eventDots[index].SetVisible(hasEvents);
             byte bits = 0;
             if (date.Month != _displayMonth.Month || date.Year != _displayMonth.Year) bits |= OtherMonthBit;
             if (_selected.Contains(date))

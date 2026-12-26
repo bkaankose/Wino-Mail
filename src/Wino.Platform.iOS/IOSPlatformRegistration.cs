@@ -74,10 +74,8 @@ public static class IOSPlatformRegistration
         services.AddPortablePlatformServices(new ApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             ApplicationDisplayName = "Wino Mail",
-            AllowLegacyDataMigration = false,
         }, bootstrap.Keychain, bootstrap.Protector, new HostAppMetadataService(
             BundleString("CFBundleShortVersionString"), identity.Value, IsDebugBuild, BundleString("CFBundleVersion"),
             isPad ? "iPadOS" : "iOS"));
@@ -94,7 +92,11 @@ public static class IOSPlatformRegistration
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<AppleNotificationSounds>());
         services.AddSingleton<INotificationBuilder, AppleNotificationBuilder>();
         services.AddSingleton<AppleMailSnoozeScheduler>();
+#if DEBUG
+        services.AddSingleton<IAppStoreClient>(new SimulatedAppStoreClient(new AppleAppStoreClient()));
+#else
         services.AddSingleton<IAppStoreClient, AppleAppStoreClient>();
+#endif
 
         // iOS implementations.
         services.AddSingleton<INotificationSoundCatalog, IOSNotificationSoundCatalog>();
@@ -119,6 +121,7 @@ public static class IOSPlatformRegistration
             provider.GetRequiredService<IAppleNativeSignInProvider>(), provider.GetRequiredService<IGoogleNativeSignInProvider>(), provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, IOSExternalLauncher>();
         services.AddSingleton<IClipboardService, IOSClipboardService>();
+        services.AddSingleton<IReadAloudService, IOSReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, IOSShortcutPlatformService>();
         services.AddSingleton<IAttachmentPlatformService, LauncherAttachmentPlatformService>();
         services.AddSingleton<IStartupIntegrationService, UnavailableStartupIntegrationService>();
@@ -154,7 +157,9 @@ public static class IOSPlatformRegistration
             // web authentication sheet completes only the custom scheme.
             OAuthLoopbackRedirect: false, MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
             // ONNX Runtime runs Magika here; the Pro entitlement decides, and iOS has no AI Features card.
-            LocalAi: true));
+            LocalAi: true,
+            // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
+            IntelligenceAccountSetup: true));
         return services;
     }
 

@@ -146,8 +146,8 @@ There is no timer-based mode. Everything goes through the relay.
 ## Existing Windows users
 
 - The update keeps them on timer-based sync. Nothing changes by default.
-- A `TeachingTip` introduces the relay feature once, lets them accept the new privacy policy and
-  switch all existing accounts to relay-based sync in one step. Declining leaves timer-based sync.
+- They turn instant push on in Settings > Notifications, which shows the privacy policy first when it
+  is not accepted. No tip or window introduces the feature.
 - The privacy policy link on the Store page and the website is updated with the release.
 
 ## Settings surface
@@ -192,8 +192,7 @@ There is no timer-based mode. Everything goes through the relay.
   unacked events on connect. Relay registration backs off up to 1 h and retries early when the
   network returns, the window comes to the foreground or the Notifications page opens (each
   throttled to once per 5 min).
-- Settings: sync method picker, privacy acceptance screen with version, status-only account rows,
-  the Windows `TeachingTip` migration.
+- Settings: sync method picker, privacy acceptance screen with version, status-only account rows.
 - iOS Notification Service Extension project with shared Keychain and app group; Android receiver.
 
 ## Store and developer console setup for attestation

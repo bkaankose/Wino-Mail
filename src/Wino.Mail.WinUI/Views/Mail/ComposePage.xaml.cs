@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI.Controls;
-using EmailValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -59,6 +58,10 @@ public sealed partial class ComposePage : ComposePageAbstract,
 {
     private const int InitialFocusRetryCount = 3;
     private EngineMailEditorSession EditorSession => ComposeEditor.Session;
+
+    // Used only on the UI thread.
+    private static readonly HashSet<ComposePage> OpenComposers = [];
+    private Task? _closeTask;
 
     private bool _isPoppedOut;
     private bool _isInitialFocusHandled;
@@ -120,6 +123,15 @@ public sealed partial class ComposePage : ComposePageAbstract,
 
         if (shouldAnnounce)
             Announce(Translator.Composer_DraftSavedAnnouncement);
+    }
+
+    // Handled always: otherwise the ComboBox would push the raw text into SelectedItem, which holds an alias.
+    private void FromAddressSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
+    {
+        args.Handled = true;
+
+        if (!ViewModel.TrySelectFromAddress(args.Text))
+            sender.Text = ViewModel.SelectedAlias?.AliasAddress ?? string.Empty;
     }
 
     private void Announce(string text)
@@ -213,9 +225,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
 
         try
         {
-            await EditorSession.RenderHtmlAsync(template.HtmlContent);
-            await ViewModel.ReapplySignatureAsync();
-            ViewModel.ApplyTemplateSubject(template);
+            await ViewModel.ApplyTemplateAsync(template);
         }
         catch (ObjectDisposedException) when (IsEditorUnavailable) { }
 
@@ -283,9 +293,16 @@ public sealed partial class ComposePage : ComposePageAbstract,
         });
     }
 
+    // Recipient chips and text dragged between To, Cc and Bcc would otherwise be covered by the drop zones as soon as the
+    // pointer crosses the page, and could never reach the other field (#1322). File drags are not tested by format:
+    // during DragOver an Explorer drag does not reliably report StorageItems yet.
     private void OnComposeGridDragOver(object sender, DragEventArgs e)
     {
-        ViewModel.IsDraggingOverComposerGrid = true;
+        var data = e.DataView;
+        var isRecipientDrag = data.Contains(RecipientDragFormat)
+            || (data.Contains(StandardDataFormats.Text) && !data.Contains(StandardDataFormats.StorageItems));
+
+        ViewModel.IsDraggingOverComposerGrid = !isRecipientDrag;
     }
 
     private void OnComposeGridDragLeave(object sender, DragEventArgs e)
@@ -462,6 +479,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         _isNavigatingFrom = false;
+        _closeTask = null;
+        OpenComposers.Add(this);
         _editorLifecycleCancellationSource = new CancellationTokenSource();
         _shouldApplyInitialFocus = ConsumeInitialFocusRequest(e.Parameter as MailItemViewModel);
         _isInitialFocusHandled = false;
@@ -474,6 +493,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
         // session, templates and signatures.
         var editorLifecycleToken = _editorLifecycleCancellationSource.Token;
         ViewModel.BodyWriter = EditorSession;
+        ViewModel.TemplateEditor = EditorSession;
         ViewModel.DraftChecks = EditorSession;
         _ = EditorSession.EnableTextAnalysisAsync();
         ViewModel.RenderDraftAsyncFunc = request => RenderComposeDraftAsync(request, editorLifecycleToken);
@@ -667,19 +687,6 @@ public sealed partial class ComposePage : ComposePageAbstract,
     }
 
     /// <summary>
-    /// Splits typed or pasted text such as "Ann &lt;ann@x.com&gt;, bob@y.com" into parts.
-    /// </summary>
-    private static List<string> SplitRecipientText(string text)
-        => (text ?? string.Empty)
-            .Split([';', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
-
-    private static List<(string Text, bool IsValid, string Address, string? Name)> ParseRecipientText(string text)
-        => SplitRecipientText(text)
-            .Select(part => (Text: part, IsValid: TryParseRecipient(part, out var address, out var name), Address: address, Name: name))
-            .ToList();
-
-    /// <summary>
     /// The suggestion Enter should take. When Enter comes before the debounced search has
     /// answered, the search runs now so fast typists get the same result.
     /// </summary>
@@ -699,21 +706,6 @@ public sealed partial class ComposePage : ComposePageAbstract,
         // Someone already in the field is still returned, so the user hears "already added", not "invalid address".
         return suggestions.FirstOrDefault(suggestion => suggestion.IsList || !ComposePageViewModel.ContainsAddress(collection, suggestion.Address))
             ?? suggestions.FirstOrDefault();
-    }
-
-    private static bool TryParseRecipient(string text, out string address, out string? name)
-    {
-        address = string.Empty;
-        name = null;
-
-        if (MailboxAddress.TryParse(text, out var mailbox) && EmailValidator.Validate(mailbox.Address))
-        {
-            address = mailbox.Address;
-            name = string.IsNullOrWhiteSpace(mailbox.Name) ? null : mailbox.Name;
-            return true;
-        }
-
-        return false;
     }
 
     private async Task<AccountContact?> ResolveTypedRecipientAsync(string address, string? name, ObservableCollection<AccountContact> collection)
@@ -744,7 +736,7 @@ public sealed partial class ComposePage : ComposePageAbstract,
                 return;
             }
 
-            var parsed = ParseRecipientText(args.TokenText);
+            var parsed = ComposeRecipientRules.ParseList(args.TokenText);
             if (parsed.Count == 0)
             {
                 args.Cancel = true;
@@ -800,32 +792,89 @@ public sealed partial class ComposePage : ComposePageAbstract,
                 args.Item = first;
             }
 
-            // The rest of a pasted list is added after the first token, keeping its order.
+            // The rest of a typed list is added after the first token, keeping its order.
             var extras = parsed.Skip(1).ToList();
             if (extras.Count > 0)
-            {
-                DispatcherQueue.TryEnqueue(async () =>
-                {
-                    foreach (var extra in extras)
-                    {
-                        if (!extra.IsValid)
-                        {
-                            ViewModel.NotifyInvalidEmail(extra.Text);
-                            continue;
-                        }
-
-                        var recipient = await ResolveTypedRecipientAsync(extra.Address, extra.Name, addressCollection);
-                        if (recipient != null)
-                            ViewModel.TryAddRecipient(addressCollection, recipient);
-                    }
-                });
-            }
+                DispatcherQueue.TryEnqueue(() => _ = AddRecipientEntriesAsync(sender, addressCollection, extras));
         }
         finally
         {
             ClearRecipientSuggestions(sender);
             deferral.Complete();
         }
+    }
+
+    /// <summary>
+    /// A list pasted into a recipient field, such as a column of addresses copied from a spreadsheet, becomes one
+    /// recipient per address in a single batch. Entries that are not addresses stay in the typing field.
+    /// </summary>
+    private void RecipientListPasted(RecipientTokenBox sender, string text)
+    {
+        if (GetAddressCollection(sender) is not { } addressCollection)
+            return;
+
+        ClearRecipientSuggestions(sender);
+        _ = AddRecipientEntriesAsync(sender, addressCollection, ComposeRecipientRules.ParseList(text));
+    }
+
+    /// <summary>
+    /// Adds the valid entries of a typed or pasted list in order. Contacts are looked up off the UI thread and the
+    /// recipients are added together, with one notice for invalid entries and duplicates and one announcement.
+    /// </summary>
+    private async Task AddRecipientEntriesAsync(TokenizingTextBox box, ObservableCollection<AccountContact> addressCollection, List<RecipientEntry> entries)
+    {
+        try
+        {
+            var recipients = await ViewModel.ResolveTypedRecipientsAsync(entries, addressCollection.ToList());
+
+            AccountContact? lastAdded = null;
+            var added = 0;
+            for (var index = 0; index < recipients.Count; index++)
+            {
+                // Each recipient is a templated token; adding hundreds in one pass holds the UI thread for most of a
+                // second, so the box lays out a chunk before the next one is added.
+                if (index > 0 && index % RecipientAddChunkSize == 0)
+                    await YieldToLayoutAsync();
+
+                // The user may have added some of them while the contacts were looked up.
+                if (!ViewModel.TryAddRecipient(addressCollection, recipients[index]))
+                    continue;
+
+                lastAdded = recipients[index];
+                added++;
+            }
+
+            var invalid = entries.Where(entry => !entry.IsValid).Select(entry => entry.Text).ToList();
+            if (invalid.Count == 1)
+                ViewModel.NotifyInvalidEmail(invalid[0]);
+            else if (invalid.Count > 1)
+                ViewModel.NotifyInvalidPastedEmails(invalid.Count);
+            else if (added < entries.Count)
+                ViewModel.NotifyAddressExists();
+
+            if (added == 1 && lastAdded is not null)
+                Announce(string.Format(Translator.Composer_RecipientAddedAnnouncement, XamlHelpers.GetRecipientAutomationName(lastAdded.DisplayName, lastAdded.Address)));
+            else if (added > 1)
+                Announce(string.Format(Translator.Composer_RecipientsAddedAnnouncement, added));
+
+            if (box is RecipientTokenBox recipientBox)
+                recipientBox.ShowTypingField(invalid.Count > 0 ? string.Join(", ", invalid) : null);
+        }
+        catch (Exception exception)
+        {
+            _logger.CaptureException(exception, "ComposePage.AddRecipientEntries");
+        }
+    }
+
+    private const int RecipientAddChunkSize = 25;
+
+    private Task YieldToLayoutAsync()
+    {
+        var completion = new TaskCompletionSource();
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, completion.SetResult))
+            completion.SetResult();
+
+        return completion.Task;
     }
 
     /// <summary>
@@ -1075,21 +1124,21 @@ public sealed partial class ComposePage : ComposePageAbstract,
         if (addressCollection is null || string.IsNullOrWhiteSpace(typedText))
             return;
 
-        var parsed = ParseRecipientText(typedText);
+        var parsed = ComposeRecipientRules.ParseList(typedText);
         if (!parsed.Any(part => part.IsValid))
             return;
 
         try
         {
             var hasDuplicate = false;
-            foreach (var part in parsed.Where(part => part.IsValid))
+            var recipients = await ViewModel.ResolveTypedRecipientsAsync(parsed, addressCollection.ToList());
+            foreach (var recipient in recipients)
             {
-                var recipient = await ResolveTypedRecipientAsync(part.Address, part.Name, addressCollection);
-                if (recipient is null || !ViewModel.TryAddRecipient(addressCollection, recipient))
+                if (!ViewModel.TryAddRecipient(addressCollection, recipient))
                     hasDuplicate = true;
             }
 
-            if (hasDuplicate)
+            if (hasDuplicate || recipients.Count < parsed.Count(part => part.IsValid))
                 ViewModel.NotifyAddressExists();
         }
         catch (Exception exception)
@@ -1102,7 +1151,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
         if (!string.Equals(textBox.Text, typedText, StringComparison.Ordinal))
             return;
 
-        var remainingText = string.Join("; ", parsed.Where(part => !part.IsValid).Select(part => part.Text));
+        // Joined with commas: a semicolon is the box's token delimiter and would commit the text again at once.
+        var remainingText = string.Join(", ", parsed.Where(part => !part.IsValid).Select(part => part.Text));
         textBox.Text = remainingText;
         box.Text = remainingText;
         ClearRecipientSuggestions(box);
@@ -1133,6 +1183,8 @@ public sealed partial class ComposePage : ComposePageAbstract,
     [WinRT.DynamicWindowsRuntimeCast(typeof(TextBox))]
     private void ComposerGotFocus(object sender, RoutedEventArgs e)
     {
+        RememberAccessibilityFocus(e.OriginalSource);
+
         // Buttons and menus take the focus for a moment without becoming the place the user types in.
         if (ComposeEditor.HasKeyboardFocus)
             _isEditorLastTextInput = true;
@@ -1202,13 +1254,50 @@ public sealed partial class ComposePage : ComposePageAbstract,
     protected override async void OnNavigatingFrom(NavigatingCancelEventArgs e)
     {
         base.OnNavigatingFrom(e);
+        await CloseComposerAsync();
+    }
+
+    /// <summary>
+    /// Closing a pop-out window or switching the app mode removes the page without a navigation, so the draft is
+    /// saved here too.
+    /// </summary>
+    public override async void PrepareForClose()
+    {
+        base.PrepareForClose();
+        await CloseComposerAsync();
+    }
+
+    /// <summary>
+    /// Closes every open composer, docked or in its own window, and saves its draft. The app exits without closing
+    /// its pages, and an editor that is still open when its window goes away can end the process with an error.
+    /// </summary>
+    internal static async Task CloseOpenComposersAsync()
+    {
+        foreach (var composer in OpenComposers.ToArray())
+        {
+            try
+            {
+                await composer.CloseComposerAsync();
+            }
+            catch (Exception exception)
+            {
+                // One draft that cannot be saved must not keep the others from being saved.
+                Serilog.Log.Warning(exception, "Draft changes were not saved while the app was exiting.");
+            }
+        }
+    }
+
+    private Task CloseComposerAsync() => _closeTask ??= CloseComposerCoreAsync();
+
+    private async Task CloseComposerCoreAsync()
+    {
+        _isNavigatingFrom = true;
 
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
 
         PersonHubFlyout.Hide();
         PersonHubFlyout.Panel.ViewModel.Detach();
 
-        _isNavigatingFrom = true;
         _editorLifecycleCancellationSource?.Cancel();
 
         // The editor is going away, so a rewrite in flight has nowhere to land.
@@ -1233,15 +1322,17 @@ public sealed partial class ComposePage : ComposePageAbstract,
             // or moved it and synchronization removed the local copy. The save then reports
             // "Draft no longer exists." The editor reports the same way when the page leaves
             // before the draft was loaded into it. There is nothing to save in either case, and
-            // this async void override must not take the process down while the page is leaving.
+            // the async void callers must not take the process down while the page is leaving.
             Serilog.Log.Warning(exception, "Draft changes were not saved while leaving the composer.");
         }
         finally
         {
+            OpenComposers.Remove(this);
             EditorSession.ApplicationShortcutRequested -= ComposeEditor_ApplicationShortcutRequested;
             UnsubscribeMentions();
             _keyboardShortcutService.KeyboardShortcutsChanged -= KeyboardShortcutService_KeyboardShortcutsChanged;
             ViewModel.BodyWriter = null;
+            ViewModel.TemplateEditor = null;
             ViewModel.DraftChecks = null;
             ViewModel.GetHTMLBodyFunction = null;
             _isEditorDisposed = true;

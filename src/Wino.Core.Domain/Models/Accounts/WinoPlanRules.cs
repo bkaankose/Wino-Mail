@@ -10,12 +10,9 @@ public static class WinoPlanRules
     public static bool GrantsUnlimitedAccounts(WinoAddOnProductType productType)
         => productType is WinoAddOnProductType.UNLIMITED_ACCOUNTS or WinoAddOnProductType.PLUS or WinoAddOnProductType.PRO;
 
-    /// <summary>
-    /// <c>PRO</c> and <c>PLUS_UPGRADE</c> grant Pro. Unlimited Accounts grants unlimited accounts only: its owners are
-    /// moved to Pro on their Wino Account by hand, so a device never decides that from a store purchase.
-    /// </summary>
+    /// <summary><c>PRO</c>, <c>PLUS_UPGRADE</c> and Unlimited Accounts grant Pro: every Unlimited Accounts owner is treated as Pro.</summary>
     public static bool GrantsPro(WinoAddOnProductType productType)
-        => productType is WinoAddOnProductType.PRO or WinoAddOnProductType.PLUS_UPGRADE;
+        => productType is WinoAddOnProductType.PRO or WinoAddOnProductType.PLUS_UPGRADE or WinoAddOnProductType.UNLIMITED_ACCOUNTS;
 
     public static bool GrantsPro(WinoOwnedStoreProduct product)
         => GrantsPro(product.ProductType);

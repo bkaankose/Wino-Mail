@@ -40,10 +40,10 @@ public sealed class AboutPageViewController(AboutPageViewModel viewModel, IDispa
         AddSection(null, null, NavigationRow(Translator.SettingsWhatsNew_Title, () => vm.OpenWhatsNewCommand.Execute(null)));
 
         AddSection(null, null,
+            LinkRow(Translator.SettingsSupportEmail_Title, () => vm.SupportEmailUrl),
             LinkRow(Translator.SettingsWebsite_Title, () => vm.WebsiteUrl),
             LinkRow(Translator.SettingsAboutGithub_Title, () => vm.GitHubUrl),
             LinkRow(Translator.Mobile_About_Discord, () => vm.DiscordChannelUrl),
-            LinkRow(Translator.Mobile_About_Donate, () => vm.PaypalUrl),
             LinkRow(Translator.SettingsPrivacyPolicy_Title, () => vm.PrivacyPolicyUrl));
 
         AddSection(null, null, SubPageRow(Translator.SettingsDiagnostics_Title, null, BuildDiagnostics));

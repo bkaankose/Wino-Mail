@@ -151,7 +151,11 @@ public sealed partial class ComposePageViewController
         }
         _sendButton.KeyEquivalent = key;
         _sendButton.KeyEquivalentModifierMask = mask;
-        _sendButton.ToolTip = $"{Translator.Buttons_Send} ({ShortcutText(key, mask)})";
+        // An Option or Shift Send shortcut that a key equivalent cannot carry still sends from the composer (MatchesSendFallback).
+        _sendButton.ToolTip = ShortcutToolTips.Format(Translator.Buttons_Send,
+            _sendShortcutFallback is { } fallback && (fallback.ModifierKeys & (ModifierKeys.Alt | ModifierKeys.Shift)) != 0
+                ? ShortcutKeys.Display(fallback.ModifierKeys, fallback.Key)
+                : ShortcutToolTips.KeyEquivalentText(key, mask));
     }
 
     /// <summary>
@@ -169,16 +173,6 @@ public sealed partial class ComposePageViewController
     private sealed class ComposeSendButton(Func<bool> inScope) : NSButton
     {
         public override bool PerformKeyEquivalent(NSEvent theEvent) => inScope() && base.PerformKeyEquivalent(theEvent);
-    }
-
-    private static string ShortcutText(string key, NSEventModifierMask mask)
-    {
-        var text = string.Empty;
-        if (mask.HasFlag(NSEventModifierMask.ControlKeyMask)) text += "⌃";
-        if (mask.HasFlag(NSEventModifierMask.AlternateKeyMask)) text += "⌥";
-        if (mask.HasFlag(NSEventModifierMask.ShiftKeyMask)) text += "⇧";
-        if (mask.HasFlag(NSEventModifierMask.CommandKeyMask)) text += "⌘";
-        return text + (key switch { "\r" => "↩", "\t" => "⇥", " " => "Space", _ => key.ToUpperInvariant() });
     }
 
     /// <summary>A Send shortcut without Command or Control (for example ⌥S), matched in the composer only.</summary>

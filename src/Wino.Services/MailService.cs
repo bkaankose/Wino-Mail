@@ -58,6 +58,10 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IRecipientHistoryService _recipientHistoryService;
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly ILocalAiAvailability _localAiAvailability;
+    private readonly IMailRecipientReader _recipientReader;
+
+    // Files whose To line was looked up in this session, so a row that has none is not read again on every page.
+    private readonly ConcurrentDictionary<Guid, byte> _toDisplayLookups = new();
 
     private readonly ILogger _logger = Log.ForContext<MailService>();
 
@@ -79,8 +83,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IScheduledSendService scheduledSends = null,
                        IMailFollowUpService followUps = null,
                        IMailAttachmentIndexService attachmentIndex = null,
-                       ILocalAiAvailability localAiAvailability = null) : base(databaseService, messenger)
+                       ILocalAiAvailability localAiAvailability = null,
+                       IMailRecipientReader recipientReader = null) : base(databaseService, messenger)
     {
+        _recipientReader = recipientReader;
         _localAiAvailability = localAiAvailability;
         _attachmentIndex = attachmentIndex;
         _followUps = followUps;
@@ -326,6 +332,14 @@ public partial class MailService : BaseDatabaseService, IMailService
         "AND ((COALESCE(MailSnooze.ThreadId, '') <> '' AND MailSnooze.ThreadId = MailCopy.ThreadId) " +
         "OR (COALESCE(MailSnooze.ThreadId, '') = '' AND MailSnooze.MailCopyId = MailCopy.Id))";
 
+    private static readonly string NotInJunkDeletedDraftsClause =
+        "(TRIM(COALESCE(MailCopy.Id, '')) = '' OR NOT EXISTS (" +
+        "SELECT 1 FROM MailCopy AS ExcludedCopy " +
+        "INNER JOIN MailItemFolder AS ExcludedFolder ON ExcludedFolder.Id = ExcludedCopy.FolderId " +
+        "WHERE ExcludedCopy.Id = MailCopy.Id " +
+        $"AND ExcludedFolder.SpecialFolderType IN ({(int)SpecialFolderType.Junk},{(int)SpecialFolderType.Deleted},{(int)SpecialFolderType.Draft}) " +
+        "AND ExcludedFolder.MailAccountId = (SELECT OwnFolder.MailAccountId FROM MailItemFolder AS OwnFolder WHERE OwnFolder.Id = MailCopy.FolderId)))";
+
     /// <summary>
     /// The snooze state a list query needs. Users who never snoozed pay nothing: the clauses are only added while a
     /// snooze row exists. Search lists snoozed mail like any other.
@@ -342,12 +356,14 @@ public partial class MailService : BaseDatabaseService, IMailService
     }
 
     /// <summary>
-    /// Mails found elsewhere (the Advanced Search index, a server search) keep only those a category or the Snoozed
-    /// view lists: the folder-level options cannot tell either, the list query decides them in SQL.
+    /// Mails found elsewhere (the Advanced Search index, a server search) keep only those a category, the Snoozed
+    /// view or a virtual folder lists: the folder-level options cannot tell them, the list query decides them in SQL.
     /// </summary>
     private async Task<MailListInitializationOptions> ScopePreFetchedToViewAsync(MailListInitializationOptions options, CancellationToken cancellationToken)
     {
-        if (!options.IsCategoryView && !options.IsSnoozedView)
+        var hasFileName = !string.IsNullOrWhiteSpace(options.AttachmentFileName);
+        var excludesJunkDeletedDrafts = options.VirtualFolder is { ExcludesMailInJunkDeletedDrafts: true };
+        if (!options.IsCategoryView && !options.IsSnoozedView && !hasFileName && !excludesJunkDeletedDrafts)
             return options;
 
         var candidates = options.PreFetchMailCopies.Where(mail => mail != null).ToList();
@@ -355,7 +371,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         if (candidates.Count > 0)
         {
             var categoryIds = options.IsCategoryView ? options.CategoryIds.Select(id => (object)id).ToList() : [];
-            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0);
+            var fixedParameters = categoryIds.Count + (options.IsSnoozedView ? 1 : 0) + (hasFileName ? 1 : 0);
             foreach (var chunk in SqliteVariableLimit.Batch(candidates.Select(mail => mail.UniqueId).Distinct(), fixedParameters: fixedParameters))
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -372,6 +388,17 @@ public partial class MailService : BaseDatabaseService, IMailService
                 {
                     sql.Append($" AND EXISTS (SELECT 1 FROM MailSnooze WHERE MailSnooze.SnoozedUntilUtc > ? AND {SnoozeMatchClause})");
                     parameters.Add(options.SnoozeNowUtc ?? DateTime.UtcNow);
+                }
+
+                if (excludesJunkDeletedDrafts)
+                    sql.Append($" AND {NotInJunkDeletedDraftsClause}");
+
+                // Online results usually have no MIME on the device yet, so their attachments are not indexed.
+                // Those are kept when they have attachments; Gmail and Outlook already matched the name on the server.
+                if (hasFileName)
+                {
+                    sql.Append($" AND ({AttachmentFileNameClause} OR (MailCopy.HasAttachments = 1 AND NOT EXISTS (SELECT 1 FROM MailAttachmentIndexState WHERE MailAttachmentIndexState.FileId = MailCopy.FileId)))");
+                    parameters.Add(ToAttachmentFileNamePattern(options.AttachmentFileName));
                 }
 
                 foreach (var mail in await Connection.QueryAsync<MailCopy>(sql.ToString(), [.. parameters]).ConfigureAwait(false))
@@ -446,7 +473,12 @@ public partial class MailService : BaseDatabaseService, IMailService
         parameters.AddRange(folderParameters);
 
         if (options.VirtualFolder is { } virtualFolder)
+        {
             AddVirtualFolderConditions(virtualFolder, whereClauses, parameters);
+
+            if (virtualFolder.ExcludesMailInJunkDeletedDrafts)
+                whereClauses.Add(NotInJunkDeletedDraftsClause);
+        }
 
         if (options.IsCategoryView)
         {
@@ -549,6 +581,11 @@ public partial class MailService : BaseDatabaseService, IMailService
             parameters.Add(receivedBefore.UtcDateTime);
         }
         if (options.RequireAttachments) whereClauses.Add("MailCopy.HasAttachments = 1");
+        if (!string.IsNullOrWhiteSpace(options.AttachmentFileName))
+        {
+            whereClauses.Add(AttachmentFileNameClause);
+            parameters.Add(ToAttachmentFileNamePattern(options.AttachmentFileName));
+        }
         if (options.ReadStatus == MailReadStatusFilter.Unread) whereClauses.Add("MailCopy.IsRead = 0");
         if (options.ReadStatus == MailReadStatusFilter.Read) whereClauses.Add("MailCopy.IsRead = 1");
         if (options.RequireFlagged) whereClauses.Add("MailCopy.IsFlagged = 1");
@@ -787,6 +824,12 @@ public partial class MailService : BaseDatabaseService, IMailService
 
     private static string EscapeLike(string value)
         => value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    private const string AttachmentFileNameClause =
+        "EXISTS (SELECT 1 FROM MailAttachment WHERE MailAttachment.FileId = MailCopy.FileId AND MailAttachment.IsInline = 0 AND MailAttachment.NormalizedFileName LIKE ? ESCAPE '\\')";
+
+    private static string ToAttachmentFileNamePattern(string fileName)
+        => $"%{EscapeLike(MailAttachment.NormalizeFileName(fileName))}%";
 
     private static List<MailCopy> ApplyOptionsToPreFetchedMails(MailListInitializationOptions options, bool pinnedOnly = false)
     {
@@ -1175,6 +1218,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         await _sentMailReceiptService.PopulateReceiptStatesAsync(mails).ConfigureAwait(false);
         await HydrateIntelligenceMetadataAsync(mails, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
+        QueueToDisplayFill(mails);
 
         stopwatch.Stop();
         _logger.Debug(
@@ -1333,10 +1377,90 @@ public partial class MailService : BaseDatabaseService, IMailService
 
         AssignPropertiesFromCaches(mails, folderCache, accountCache, contactCache);
         await AssignIndexedAttachmentCountsAsync(mails).ConfigureAwait(false);
+        QueueToDisplayFill(mails);
         await _sentMailReceiptService.PopulateReceiptStatesAsync(mails).ConfigureAwait(false);
         await HydrateIntelligenceMetadataAsync(mails).ConfigureAwait(false);
 
         return mails;
+    }
+
+    /// <summary>
+    /// Sent and draft rows synchronized before the To line was stored have none. They are filled in the background
+    /// when they are listed: from the search index, then from MIME on the device. The server is never asked.
+    /// </summary>
+    private void QueueToDisplayFill(List<MailCopy> mails)
+    {
+        var pending = mails
+            .Where(mail => mail.ToDisplay == null && mail.FileId != Guid.Empty && mail.AssignedAccount != null &&
+                           MailRecipientDisplay.ShowsRecipients(mail) && _toDisplayLookups.TryAdd(mail.FileId, 0))
+            .ToList();
+
+        if (pending.Count > 0)
+            _ = Task.Run(() => FillToDisplayAsync(pending));
+    }
+
+    private async Task FillToDisplayAsync(List<MailCopy> mails)
+    {
+        try
+        {
+            var found = new Dictionary<Guid, string>();
+            foreach (var accountGroup in mails.GroupBy(mail => mail.AssignedAccount.Id))
+            {
+                var fileIds = accountGroup.Select(mail => mail.FileId).Distinct().ToList();
+                if (_recipientReader != null)
+                {
+                    foreach (var (fileId, display) in await _recipientReader.GetToDisplayAsync(accountGroup.Key, fileIds).ConfigureAwait(false))
+                        found[fileId] = display;
+                }
+
+                foreach (var fileId in fileIds.Where(fileId => !found.ContainsKey(fileId)))
+                {
+                    if (!await _mimeFileService.IsMimeExistAsync(accountGroup.Key, fileId).ConfigureAwait(false))
+                        continue;
+
+                    try
+                    {
+                        var information = await _mimeFileService.GetMimeMessageInformationAsync(fileId, accountGroup.Key).ConfigureAwait(false);
+                        using var message = information.MimeMessage;
+                        if (message.To.GetToDisplay() is { } display)
+                            found[fileId] = display;
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.Debug(ex, "Could not read the recipients of file {FileId}.", fileId);
+                    }
+                }
+            }
+
+            if (found.Count == 0)
+                return;
+
+            var updated = new List<MailCopy>();
+            foreach (var mail in mails)
+            {
+                if (!found.TryGetValue(mail.FileId, out var display))
+                    continue;
+
+                await Connection.ExecuteAsync(
+                    $"UPDATE {nameof(MailCopy)} SET {nameof(MailCopy.ToDisplay)} = ? WHERE {nameof(MailCopy.FileId)} = ? AND {nameof(MailCopy.ToDisplay)} IS NULL",
+                    display, mail.FileId).ConfigureAwait(false);
+                // A copy, because the listed item may hold this very instance and must see the change.
+                var copy = CloneMailCopy(mail);
+                copy.ToDisplay = display;
+                copy.DraftSyncState = mail.DraftSyncState;
+                copy.DraftSyncAttemptCount = mail.DraftSyncAttemptCount;
+                copy.LastDraftSyncAttemptUtc = mail.LastDraftSyncAttemptUtc;
+                copy.LastDraftSyncError = mail.LastDraftSyncError;
+                copy.IndexedAttachmentCount = mail.IndexedAttachmentCount;
+                updated.Add(copy);
+            }
+
+            ReportUpdatedMails(updated, MailCopyChangeFlags.ToDisplay);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Could not fill the recipients of {Count} listed mails.", mails.Count);
+        }
     }
 
     private async Task AssignIndexedAttachmentCountsAsync(List<MailCopy> mails)
@@ -1736,6 +1860,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(snapshot.PreviewText);
             current.FromAddress = snapshot.FromAddress;
             current.FromName = snapshot.FromName;
+            current.ToDisplay = snapshot.ToDisplay ?? current.ToDisplay;
             current.HasAttachments = snapshot.HasAttachments;
             current.Importance = snapshot.Importance;
             await Connection.UpdateAsync(current, typeof(MailCopy)).ConfigureAwait(false);
@@ -1826,6 +1951,9 @@ public partial class MailService : BaseDatabaseService, IMailService
             mailCopy.DraftSyncAttemptCount = existingMailCopy.DraftSyncAttemptCount;
             mailCopy.LastDraftSyncAttemptUtc = existingMailCopy.LastDraftSyncAttemptUtc;
             mailCopy.LastDraftSyncError = existingMailCopy.LastDraftSyncError;
+
+            // Not every provider sends recipients with a metadata change; keep the line already known.
+            mailCopy.ToDisplay ??= existingMailCopy.ToDisplay;
         }
 
         await Connection.UpdateAsync(mailCopy, typeof(MailCopy)).ConfigureAwait(false);
@@ -2336,6 +2464,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             InReplyTo = source.InReplyTo,
             FromName = source.FromName,
             FromAddress = source.FromAddress,
+            ToDisplay = source.ToDisplay,
             Subject = source.Subject,
             PreviewText = source.PreviewText,
             CreationDate = source.CreationDate,
@@ -2859,11 +2988,11 @@ public partial class MailService : BaseDatabaseService, IMailService
         return trimmed.Trim().Trim('<', '>', '"', '\'');
     }
 
-    private string CreateHtmlGap()
-    {
-        var template = $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px"><br></div>""";
-        return string.Concat(Enumerable.Repeat(template, 2));
-    }
+    private string CreateHtmlGap(bool rightToLeft = false)
+        => string.Concat(Enumerable.Repeat(CreateComposerLine("<br>", rightToLeft), 2));
+
+    private string CreateComposerLine(string html, bool rightToLeft)
+        => $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px"{(rightToLeft ? " dir=\"rtl\"" : string.Empty)}>{html}</div>""";
 
     // Empty lines a signature editor leaves at the end (<br>, an empty div or paragraph) would push the quote down.
     private static string TrimTrailingEmptyLines(string html)
@@ -2903,7 +3032,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             {
                 // TODO: In .NET 6+ replace with string "ReplaceLineEndings" method.
                 var escapedBody = draftCreationOptions.MailToUri.Body.Replace("\r\n", "<br>").Replace("\n", "<br>").Replace("\r", "<br>");
-                builder.HtmlBody = $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px">{escapedBody}</div>""" + builder.HtmlBody;
+                builder.HtmlBody = CreateComposerLine(escapedBody, MailHtmlText.StartsRightToLeft(escapedBody)) + builder.HtmlBody;
             }
 
             if (draftCreationOptions.MailToUri.To.Any())
@@ -2944,10 +3073,12 @@ public partial class MailService : BaseDatabaseService, IMailService
         ownAddresses ??= new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // The typing room sits above the signature; the quoted message follows the signature directly, behind its separator.
-        var gap = CreateHtmlGap();
-        var isQuotedReply = reason is DraftCreationReason.Reply or DraftCreationReason.ReplyAll
-            && _preferencesService.ReplyQuoteStyle == ReplyQuoteStyle.Quoted;
-        var quotedMessage = isQuotedReply
+        // A reply to right-to-left mail starts right to left; the first letter typed on a line still decides that line.
+        var quotedHtml = ReadQuotedHtml(referenceMessage);
+        var isReply = reason is DraftCreationReason.Reply or DraftCreationReason.ReplyAll;
+        var isRightToLeft = isReply && MailHtmlText.StartsRightToLeft(quotedHtml);
+        var gap = CreateHtmlGap(isRightToLeft);
+        var quotedMessage = isReply && _preferencesService.ReplyQuoteStyle == ReplyQuoteStyle.Quoted
             ? CreateAttributionQuote(referenceMessage)
             : CreateHeaderBlockQuote(referenceMessage);
 
@@ -2961,7 +3092,7 @@ public partial class MailService : BaseDatabaseService, IMailService
                 .Replace("\r\n", "<br>", StringComparison.Ordinal)
                 .Replace("\n", "<br>", StringComparison.Ordinal)
                 .Replace("\r", "<br>", StringComparison.Ordinal);
-            builder.HtmlBody = $"""<div style="font-family: '{_preferencesService.ComposerFont}', Arial, sans-serif; font-size: {_preferencesService.ComposerFontSize}px">{encoded}</div>""" + builder.HtmlBody;
+            builder.HtmlBody = CreateComposerLine(encoded, MailHtmlText.StartsRightToLeft(encoded)) + builder.HtmlBody;
         }
 
         // Manage "To"
@@ -3113,8 +3244,6 @@ public partial class MailService : BaseDatabaseService, IMailService
             // Separation Line
             htmlMimeInfo += "<hr style='display:inline-block;width:100%' tabindex='-1'>";
 
-            var quotedHtml = ReadQuotedHtml(referenceMessage);
-
             htmlMimeInfo += $"""
                 <div id="divRplyFwdMsg">
                   <div dir="ltr">
@@ -3141,8 +3270,6 @@ public partial class MailService : BaseDatabaseService, IMailService
         // composer treat the wrapper as plain content.
         string CreateAttributionQuote(MimeMessage referenceMessage)
         {
-            var quotedHtml = ReadQuotedHtml(referenceMessage);
-
             var culture = CultureInfo.CurrentCulture;
             var sentAt = referenceMessage.Date.ToLocalTime().DateTime;
             var timeDisplayType = DateTimeDisplayFormatter.GetTimeDisplayType(_preferencesService.MailTimeFormatPreference, culture);
@@ -3156,10 +3283,18 @@ public partial class MailService : BaseDatabaseService, IMailService
                 System.Net.WebUtility.HtmlEncode(DateTimeDisplayFormatter.FormatTime(sentAt, timeDisplayType, culture)),
                 sender);
 
+            var quoteAttributes = isRightToLeft
+                ? """
+                    dir="rtl" style="margin:0 .8ex 0 0;border-right:1px solid #ccc;padding-right:1ex"
+                    """
+                : """
+                    dir="auto" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex"
+                    """;
+
             return $"""
                 <div id="divRplyFwdMsg">
                   <div dir="auto">{attribution}</div>
-                  <blockquote type="cite" dir="auto" style="margin:0 0 0 .8ex;border-left:1px solid #ccc;padding-left:1ex">
+                  <blockquote type="cite" {quoteAttributes}>
                   {quotedHtml}
                   </blockquote>
                 </div>
@@ -3250,6 +3385,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             current.PreviewText = NormalizePreviewText(remoteCopy.PreviewText);
             current.FromName = remoteCopy.FromName;
             current.FromAddress = remoteCopy.FromAddress;
+            current.ToDisplay = remoteCopy.ToDisplay ?? current.ToDisplay;
             current.HasAttachments = remoteCopy.HasAttachments;
             current.Importance = remoteCopy.Importance;
             current.MessageId = remoteCopy.MessageId;

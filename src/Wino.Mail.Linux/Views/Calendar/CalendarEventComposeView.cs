@@ -14,8 +14,8 @@ namespace Wino.Mail.Linux.Views.Calendar;
 /// <summary>
 /// The event composer (Windows CalendarEventComposePage, macOS CalendarEventComposePageViewController) in the calendar
 /// page's cover slot: a command bar (calendar, Show as, Reminder, Private, online meeting, Discard, Save or Send), the
-/// form (title, when with the time zone, repeat, location, rich-text notes) and the side pane with attendees and
-/// attachments, which moves under the form when the cover is narrower than 760 px. No discard confirmation: neither
+/// form (title, when with the time zone, repeat, location, rich-text notes) and the side pane with attendees,
+/// shared calendars and attachments, which moves under the form when the cover is narrower than 760 px. No discard confirmation: neither
 /// reference asks and the ViewModel has no dirty state.
 /// </summary>
 internal sealed partial class CalendarEventComposeView : WinoView<CalendarEventComposePageViewModel>, ICalendarCoverView
@@ -91,6 +91,7 @@ internal sealed partial class CalendarEventComposeView : WinoView<CalendarEventC
         _side.SetMarginStart(20);
         _side.SetMarginEnd(20);
         _side.Append(_attendeesHost);
+        BuildSharedCalendars(_side);
         BuildAttachments(_side);
         _sideScroller.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
         _sideScroller.SetSizeRequest(SidePaneWidth, -1);
@@ -141,11 +142,13 @@ internal sealed partial class CalendarEventComposeView : WinoView<CalendarEventC
         BindFields();
         BuildRecurrence(_repeatHost);
         BuildAttendees(_attendeesHost);
+        BindScheduling();
         _repeatHost.SetVisible(_repeatHost.GetFirstChild() is not null);
         _attendeesHost.SetVisible(_attendeesHost.GetFirstChild() is not null);
         StartNotes();
 
         await ViewModel.InitializeNavigationAsync(mode, parameter);
+        await Dispatcher.ExecuteOnUIThread(ViewModel.ActivateScheduling);
     }
 
     protected override Task LoadedAsync()

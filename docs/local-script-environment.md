@@ -101,11 +101,13 @@ WSL2 upload to the `wino-downloads` Cloudflare R2 bucket that serves `https://do
 single-request limit of the Cloudflare API. Set the same three variables on each host that publishes; on the Mac, in the
 shell profile with `export KEY=value`. In WSL2 the Windows variables reach the Linux script through `WSLENV` (see the
 [Linux release guide](releases-linux.md#from-the-windows-pc-wsl2)). The token must cover the `linux/` prefix of the bucket.
+`scripts/publish-packages.ps1` in the Wino-Tuval, Wino-AI and Wino-Mail-API repositories uses the same three variables to
+publish the `Wino.Tuval*`, `Wino.AI*` and `Wino.Mail.Contracts` packages to the `wino-nuget` bucket that serves `https://nuget.winomail.app`.
 
 | Key | Value | Purpose and source |
 | --- | --- | --- |
 | `WINO_R2_ACCOUNT_ID` | Cloudflare account ID | Cloudflare dashboard → R2 Object Storage → Overview → Account details. Not a secret. |
-| `WINO_R2_ACCESS_KEY_ID` | R2 API token access key ID | R2 Object Storage → Manage API tokens → Create API token. Permission **Object Read & Write**, applied to the `wino-downloads` bucket only. |
+| `WINO_R2_ACCESS_KEY_ID` | R2 API token access key ID | R2 Object Storage → Manage API tokens → Create API token. Permission **Object Read & Write**, applied to the `wino-downloads` and `wino-nuget` buckets only. |
 | `WINO_R2_SECRET_ACCESS_KEY` | R2 API token secret access key | Shown once when the token is created. Store it only in this environment variable. |
 
 ## Translations
@@ -116,14 +118,14 @@ Both scripts use the same API key. Dry runs need no key and make no API calls.
 
 | Key | Value or default | Purpose and source |
 | --- | --- | --- |
-| `WINO_OPENAI_API_KEY` | OpenAI project API key | Required for translation requests. Create a key through [OpenAI API keys](https://platform.openai.com/api-keys). |
-| `WINO_TRANSLATION_MODEL` | `gpt-5.6-luna` | Optional model for `translate_resources.py`. Select a model available to the configured OpenAI project. |
-| `WINO_TRANSLATION_VALIDATION_MODEL` | `gpt-5-nano` | Optional repair model for `validate_resources.py`. Select a model available to the configured OpenAI project. |
+| `WINO_BUILD_TRANSLATIONS_API_KEY` | Anthropic API key (`sk-ant-...`) | Required for translation requests. Create a key in the [Claude Console](https://platform.claude.com/settings/keys). |
+| `WINO_TRANSLATION_MODEL` | `claude-haiku-5-5` | Optional Claude model id for `translate_resources.py`. |
+| `WINO_TRANSLATION_VALIDATION_MODEL` | `claude-haiku-5-5` | Optional Claude model id for the repair step of `validate_resources.py`. |
 
 `--model` overrides the corresponding environment variable for one run.
-Both scripts read credentials only from `WINO_OPENAI_API_KEY`.
+Both scripts read credentials only from `WINO_BUILD_TRANSLATIONS_API_KEY`.
 
-The release scripts on both platforms can run `translate_resources.py --apply` before building; that run requires `WINO_OPENAI_API_KEY`.
+The release scripts on both platforms can run `translate_resources.py --apply` before building; that run requires `WINO_BUILD_TRANSLATIONS_API_KEY`.
 Run these commands from the repository root with Python 3.10 or later (`python3` on macOS):
 
 ```powershell
@@ -131,7 +133,7 @@ python .\scripts\localization\translate_resources.py --dry-run
 python .\scripts\localization\validate_resources.py --dry-run
 ```
 
-Use `--apply` instead of `--dry-run` to write changes. Translation requests use the configured OpenAI project.
+Use `--apply` instead of `--dry-run` to write changes. Translation requests go to the Claude API with the key in `WINO_BUILD_TRANSLATIONS_API_KEY`.
 Use `--locales`, such as `--locales de_DE pl_PL`, to limit the affected languages.
 The shared rules in `.config/translation_allowlist.json` exclude legitimate English terms from the validation report.
 

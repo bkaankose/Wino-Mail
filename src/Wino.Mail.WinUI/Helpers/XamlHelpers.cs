@@ -108,6 +108,9 @@ public static class XamlHelpers
     public static Brush GetSelectionBorderBrush(bool isSelected)
         => GetThemeBrush(isSelected ? "AccentFillColorDefaultBrush" : "CardStrokeColorDefaultBrush");
 
+    public static Brush GetCriticalOrSecondaryTextBrush(bool isCritical)
+        => GetThemeBrush(isCritical ? "SystemFillColorCriticalBrush" : "TextFillColorSecondaryBrush", "TextFillColorSecondaryBrush");
+
     public static Brush GetRemoteContentPolicyBrush(RemoteContentSenderPolicy? policy) => GetThemeBrush(policy switch
     {
         RemoteContentSenderPolicy.LoadEverything => "SystemFillColorSuccessBrush",
@@ -130,12 +133,17 @@ public static class XamlHelpers
     public static Thickness GetMailGroupHeaderPadding()
         => (PreferencesService?.MailItemDisplayMode ?? MailListDisplayMode.Spacious) switch
         {
-            MailListDisplayMode.Compact => new Thickness(12, 8, 12, 8),
+            MailListDisplayMode.Compact or MailListDisplayMode.SingleLine => new Thickness(12, 8, 12, 8),
             MailListDisplayMode.Medium => new Thickness(12, 10, 12, 10),
             _ => new Thickness(12),
         };
     public static Thickness GetMailGroupHeaderMargin()
-        => PreferencesService?.MailItemDisplayMode == MailListDisplayMode.Compact ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);
+    {
+        if (PreferencesService?.IsFlatLayoutEnabled == true)
+            return new Thickness(0);
+
+        return PreferencesService?.MailItemDisplayMode is MailListDisplayMode.Compact or MailListDisplayMode.SingleLine ? new Thickness(0, 0, 0, 4) : new Thickness(0, 0, 0, 6);
+    }
     public static bool IsThreadMessageHead(global::Wino.Mail.Controls.Core.MailListRowKind kind)
         => kind == global::Wino.Mail.Controls.Core.MailListRowKind.ThreadHead;
     public static WinoIconGlyph GetThreadChevronGlyph(bool isExpanded) => isExpanded ? WinoIconGlyph.ChevronDown : WinoIconGlyph.ChevronRight;
@@ -322,6 +330,9 @@ public static class XamlHelpers
 
         return new ContactPictureIdentity(resolvedName, resolvedAddress, localImagePath, message);
     }
+
+    public static object GetSenderContactPicture(string? displayName, string? address)
+        => GetContactPicture(null, displayName, address, null);
 
     public static object GetContactPicture(IMailItemDisplayInformation? item)
         => item is null
@@ -538,6 +549,11 @@ public static class XamlHelpers
     public static string GetColorFromHex(Color color) => color.ToHex();
     public static Color GetWindowsColorFromHex(string hex) => hex.ToColor();
 
+    // A text block has no disabled state, so text inside a disabled card takes the disabled text color itself.
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Brush))]
+    public static Brush GetSecondaryTextBrush(bool isEnabled)
+        => (Brush)Application.Current.Resources[isEnabled ? "TextFillColorSecondaryBrush" : "TextFillColorDisabledBrush"];
+
     public static SolidColorBrush GetSolidColorBrushFromHex(string? colorHex)
         => string.IsNullOrWhiteSpace(colorHex)
             ? GetDefaultBrushForUnderlyingTheme()
@@ -691,23 +707,37 @@ public static class XamlHelpers
             ? Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationFolderLabel(kind, outsideViewedFolderName)
             : string.Empty;
 
-    public static string GetConversationChildDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem)
-        => Wino.Mail.ViewModels.Collections.MailRowPresentation.ConversationChildDateText(
+    public static string GetRowDateText(MailListRowKind kind, MailListThread? thread, IMailListSourceItem? sourceItem, bool isDayInGroupHeader)
+        => Wino.Mail.ViewModels.Collections.MailRowPresentation.RowDateText(
             kind,
             thread,
             sourceItem,
-            PreferencesService?.IsMailListGroupHeadersEnabled ?? true,
+            isDayInGroupHeader,
             CurrentMailTimeFormatPreference);
 
     public static Visibility GetMailItemPreviewTextVisibility(string text)
         => (PreferencesService?.IsShowPreviewEnabled ?? true) && ShouldDisplayPreview(text) ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>The preview a single-line row shows after the subject, on one line; empty when previews are off.</summary>
+    public static string GetSingleLineMailPreviewText(string text)
+    {
+        if (!(PreferencesService?.IsShowPreviewEnabled ?? true) || !ShouldDisplayPreview(text)) return string.Empty;
+
+        return "  " + string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+    }
+
     public static bool GetMailItemSenderPictureVisibility()
         => PreferencesService?.IsShowSenderPicturesEnabled ?? true;
 
     // A fixed width keeps the row text in place while the phased sender picture is still being created.
+    /// <summary>
+    /// The sender picture column of a mail row. Without pictures it keeps a small inset, so the text does not sit
+    /// against the selection indicator.
+    /// </summary>
     public static GridLength GetSenderPictureColumnWidth(double width)
-        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(0);
+        => GetMailItemSenderPictureVisibility() ? new GridLength(width) : new GridLength(MailRowTextInsetWithoutPicture);
+
+    private const double MailRowTextInsetWithoutPicture = 10;
 
     public static string GetCreationDateString(DateTime date, TimeFormatPreference timeFormatPreference)
     {
@@ -920,7 +950,8 @@ public static class XamlHelpers
             MailOperation.CreateEvent => WinoIconGlyph.Calendar,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
                 or MailOperation.BlockSender or MailOperation.UnblockSender
-                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetGlyph(operation),
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp
+                or MailOperation.ReadAloud or MailOperation.StopReadAloud => MailOperationDisplay.GetGlyph(operation),
             _ => WinoIconGlyph.None,
         };
     }
@@ -942,8 +973,11 @@ public static class XamlHelpers
     public static WinoIconGlyph GetProviderIcon(MailProviderType providerType, SpecialImapProvider specialImapProvider)
         => MailProviderGlyphs.GetGlyph(providerType, specialImapProvider);
 
+    public static WinoIconGlyph GetProviderIcon(MailProviderType providerType, SpecialImapProvider specialImapProvider, bool isLocalOnly)
+        => isLocalOnly ? WinoIconGlyph.Laptop : GetProviderIcon(providerType, specialImapProvider);
+
     public static WinoIconGlyph GetProviderIcon(MailAccount account)
-        => account.IsLocalOnly ? WinoIconGlyph.Laptop : GetProviderIcon(account.ProviderType, account.SpecialImapProvider);
+        => GetProviderIcon(account.ProviderType, account.SpecialImapProvider, account.IsLocalOnly);
 
     /// <summary>
     /// Builds a Geometry from path markup held as a string. Named apart from the
@@ -1026,7 +1060,8 @@ public static class XamlHelpers
             MailOperation.CreateEvent => Translator.MailOperation_CreateEvent,
             MailOperation.Snooze or MailOperation.Unsnooze or MailOperation.StopIgnoring
                 or MailOperation.BlockSender or MailOperation.UnblockSender
-                or MailOperation.FollowUp or MailOperation.CancelFollowUp => MailOperationDisplay.GetTitle(operation),
+                or MailOperation.FollowUp or MailOperation.CancelFollowUp
+                or MailOperation.ReadAloud or MailOperation.StopReadAloud => MailOperationDisplay.GetTitle(operation),
             _ => "unknown",
         };
     }

@@ -437,6 +437,7 @@ public class AccountService : BaseDatabaseService, IAccountService
         foreach (var accountCalendar in accountCalendars)
         {
             await Connection.Table<CalendarItem>().DeleteAsync(a => a.CalendarId == accountCalendar.Id).ConfigureAwait(false);
+            await Connection.Table<AddedCalendarSource>().DeleteAsync(a => a.CalendarId == accountCalendar.Id).ConfigureAwait(false);
         }
 
         await Connection.Table<AccountCalendar>().DeleteAsync(a => a.AccountId == account.Id).ConfigureAwait(false);
@@ -634,7 +635,10 @@ public class AccountService : BaseDatabaseService, IAccountService
         }
 
         foreach (var accountCalendar in accountCalendars)
+        {
             await Connection.Table<CalendarItem>().DeleteAsync(a => a.CalendarId == accountCalendar.Id).ConfigureAwait(false);
+            await Connection.Table<AddedCalendarSource>().DeleteAsync(a => a.CalendarId == accountCalendar.Id).ConfigureAwait(false);
+        }
 
         await Connection.Table<AccountCalendar>().DeleteAsync(a => a.AccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<MailItemFolder>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
@@ -1598,7 +1602,7 @@ public class AccountService : BaseDatabaseService, IAccountService
     public async Task EnsureDefaultLocalCalendarAsync(Guid accountId)
     {
         var existingCalendarCount = await Connection.Table<AccountCalendar>()
-            .Where(a => a.AccountId == accountId)
+            .Where(a => a.AccountId == accountId && a.AddedKind == AddedCalendarKind.None)
             .CountAsync()
             .ConfigureAwait(false);
 

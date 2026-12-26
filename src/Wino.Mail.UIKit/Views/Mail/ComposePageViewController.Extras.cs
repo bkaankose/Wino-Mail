@@ -97,10 +97,9 @@ public sealed partial class ComposePageViewController
     private async Task InsertTemplateAsync(EmailTemplate template)
     {
         if (_editor is not { } editor || _editorDisposed) return;
-        // Same as Windows EmailTemplateSelectionChanged: the template replaces the body.
-        await editor.RenderHtmlAsync(template.HtmlContent ?? string.Empty);
-        await ViewModel.ReapplySignatureAsync();
-        ViewModel.ApplyTemplateSubject(template);
+        // An address still being typed counts as a recipient, so the template leaves To alone.
+        await SyncAllRecipientsAsync();
+        await ViewModel.ApplyTemplateAsync(template);
         await editor.FocusEditorAsync(true);
         ScheduleAutosave();
     }

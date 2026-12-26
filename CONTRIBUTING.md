@@ -210,7 +210,7 @@ Avoid new packages when the platform or repository already supplies the required
 
 For new development, add or update translations manually only in [`en_US/resources.json`](src/Wino.Core.Domain/Translations/en_US/resources.json), the English (en-US) source file.
 
-Use the generated `Translator` properties in C# and XAML. Do not edit non-English resource files.
+Use the generated `Translator` properties in C# and XAML. Do not edit non-English resource files by hand; the maintainer's translation script writes them at each release.
 
 The maintainer generates translations for other languages from the English source before each public release.
 
@@ -238,7 +238,7 @@ The project has dedicated community channels:
 - [UWP Community](https://discord.gg/wNMGxYZMFy), under **Apps & Projects → wino-mail**
 - [Developer Sanctuary](https://discord.gg/windows-apps-hub-714581497222398064), under **Community Projects → wino-mail**
 
-You can also contact `bkaankose (at) outlook.com`.
+For your Wino Account, purchases or refunds, write to support@winomail.app.
 
 ## Donate
 

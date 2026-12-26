@@ -41,6 +41,8 @@ Recommends:     krb5-libs
 Recommends:     liberation-fonts
 # Spell checking in the composer.
 Recommends:     enchant2
+# Read aloud in the reader.
+Recommends:     speech-dispatcher
 Suggests:       google-noto-sans-cjk-fonts
 Suggests:       hunspell-en-US
 

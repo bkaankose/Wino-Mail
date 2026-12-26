@@ -464,9 +464,8 @@ public class UnifiedImapSynchronizer
 
             if (existingUids.Count > 0)
             {
-                var existingSummaryBatch = await remoteFolder
-                    .FetchAsync(new UniqueIdSet(existingUids, SortOrder.Ascending), _existingMailSynchronizationFlags, cancellationToken)
-                    .ConfigureAwait(false);
+                var (existingSummaryBatch, _) = await FetchRequestedAsync(remoteFolder, existingUids,
+                    new FetchRequest(_existingMailSynchronizationFlags), cancellationToken).ConfigureAwait(false);
 
                 await ApplySummaryFlagUpdatesAsync(existingByUid, existingSummaryBatch).ConfigureAwait(false);
             }
@@ -475,29 +474,19 @@ public class UnifiedImapSynchronizer
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var newSummaryBatch = await remoteFolder
-                    .FetchAsync(new UniqueIdSet(newBatch.ToList(), SortOrder.Ascending),
+                var (newSummaryBatch, omitted) = await FetchRequestedAsync(remoteFolder, newBatch,
                         new FetchRequest(_mailSynchronizationFlags, new[]
                         {
                             "References", "Subject", "From", "Sender", "Reply-To", "To", "Cc", "Bcc", Wino.Core.Domain.Constants.WinoLocalDraftHeader, Wino.Core.Domain.Constants.LegacyWinoLocalDraftHeader, Wino.Core.Domain.Constants.DispositionNotificationToHeader
                         }), cancellationToken)
                     .ConfigureAwait(false);
 
-                // MailKit can include unsolicited FETCH responses. Only requested metadata belongs
-                // to this batch; a flags-only response must never create a blank cached message.
-                var requested = newBatch.ToHashSet();
-                newSummaryBatch = newSummaryBatch.Where(summary => requested.Contains(summary.UniqueId)).ToList();
+                // A flags-only response must never create a blank cached message.
                 if (newSummaryBatch.Any(summary => summary.Envelope == null || !summary.Flags.HasValue || !summary.InternalDate.HasValue))
                     throw new IOException("IMAP metadata reconciliation returned an incomplete message.");
 
-                var missing = requested.Except(newSummaryBatch.Select(summary => summary.UniqueId)).ToList();
-                if (missing.Count > 0)
-                {
-                    var stillPresent = await remoteFolder.SearchAsync(
-                        SearchQuery.Uids(new UniqueIdSet(missing, SortOrder.Ascending)), cancellationToken).ConfigureAwait(false);
-                    if (stillPresent.Count > 0)
-                        throw new IOException("IMAP FETCH omitted messages that still exist. The synchronization checkpoint was not advanced.");
-                }
+                if (omitted.Count > 0)
+                    throw new IOException("IMAP FETCH omitted messages that still exist. The synchronization checkpoint was not advanced.");
 
                 var calendarMimeByUid = await DownloadCalendarHintedMimeAsync(remoteFolder, newSummaryBatch, cancellationToken).ConfigureAwait(false);
                 var rawHeadersByUid = await DownloadRawHeadersForDowngradedTextAsync(remoteFolder, newSummaryBatch, calendarMimeByUid, cancellationToken).ConfigureAwait(false);
@@ -515,6 +504,58 @@ public class UnifiedImapSynchronizer
         }
 
         return downloadedMessageIds;
+    }
+
+    /// <summary>
+    /// Fetches every requested message. Some servers answer only the first part of a large FETCH and still report
+    /// success, so UIDs without an answer that the server confirms as existing are requested again in batches of the
+    /// size it did answer. Expunged messages are left out. <c>Omitted</c> holds the existing messages that are left
+    /// when the server does not answer even for a single one.
+    /// </summary>
+    private async Task<(List<IMessageSummary> Summaries, List<UniqueId> Omitted)> FetchRequestedAsync(
+        IMailFolder remoteFolder,
+        IEnumerable<UniqueId> uids,
+        IFetchRequest request,
+        CancellationToken cancellationToken)
+    {
+        var pending = uids.Distinct().OrderBy(uid => uid.Id).ToList();
+        var summaries = new List<IMessageSummary>(pending.Count);
+        var batchSize = NewMessageFetchBatchSize;
+
+        while (pending.Count > 0)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var batch = pending.Take(batchSize).ToList();
+            var unanswered = batch.ToHashSet();
+            var fetched = await remoteFolder
+                .FetchAsync(new UniqueIdSet(batch, SortOrder.Ascending), request, cancellationToken).ConfigureAwait(false);
+
+            // MailKit can include unsolicited FETCH responses; only requested messages belong to the result.
+            summaries.AddRange(fetched.Where(summary => unanswered.Remove(summary.UniqueId)));
+            pending.RemoveRange(0, batch.Count);
+
+            if (unanswered.Count == 0)
+                continue;
+
+            var stillPresent = await remoteFolder.SearchAsync(
+                SearchQuery.Uids(new UniqueIdSet(unanswered, SortOrder.Ascending)), cancellationToken).ConfigureAwait(false);
+            var omitted = unanswered.Intersect(stillPresent).OrderBy(uid => uid.Id).ToList();
+            if (omitted.Count == 0)
+                continue;
+
+            pending.InsertRange(0, omitted);
+
+            var answeredCount = batch.Count - unanswered.Count;
+            if (answeredCount == 0 && batch.Count == 1)
+                return (summaries, pending);
+
+            batchSize = answeredCount > 0 ? answeredCount : batch.Count / 2;
+            _logger.Information("IMAP FETCH for {Requested} messages in {FolderName} left out {Omitted} existing messages; requesting them in batches of {BatchSize}.",
+                batch.Count, remoteFolder.FullName, omitted.Count, batchSize);
+        }
+
+        return (summaries, []);
     }
 
     #region Strategy Implementations
@@ -706,6 +747,24 @@ public class UnifiedImapSynchronizer
                         summaries = await FetchFlagsAsync().ConfigureAwait(false);
                     }
 
+                    List<UniqueId> omittedFlagUids = [];
+                    if (!flagsRequest.ChangedSince.HasValue)
+                    {
+                        // A server can cap a FETCH and still report success, so a missing answer alone never proves
+                        // that a message is gone.
+                        var answered = summaries.Select(summary => summary.UniqueId.Id).ToHashSet();
+                        var unanswered = FlagCheckedUids().Where(uid => !answered.Contains(uid)).Select(uid => new UniqueId(uid)).ToList();
+                        if (unanswered.Count > 0)
+                        {
+                            var present = await remote.SearchAsync(SearchQuery.All, cancellationToken).ConfigureAwait(false);
+                            var (refetched, omitted) = await FetchRequestedAsync(remote, unanswered.Intersect(present), flagsRequest, cancellationToken).ConfigureAwait(false);
+                            summaries = summaries.Concat(refetched).ToList();
+                            omittedFlagUids = omitted;
+                            if (omitted.Count > 0)
+                                _logger.Warning("The server returned no flags for {Count} existing messages in folder {FolderId}; their cached state is kept.", omitted.Count, folder.Id);
+                        }
+                    }
+
                     if (summaries.Any(summary => summary.UniqueId.IsValid && !summary.Flags.HasValue))
                         throw new IOException("IMAP flag reconciliation returned incomplete flags.");
 
@@ -722,14 +781,14 @@ public class UnifiedImapSynchronizer
                             .Where(summary => summary.UniqueId.IsValid && summary.Flags?.HasFlag(MessageFlags.Deleted) == true)
                             .Select(summary => summary.UniqueId.Id));
                         if (!flagsRequest.ChangedSince.HasValue)
-                            deletedFlagUids.IntersectWith(summaries.Select(summary => summary.UniqueId.Id));
+                            deletedFlagUids.IntersectWith(summaries.Select(summary => summary.UniqueId.Id).Concat(omittedFlagUids.Select(uid => uid.Id)));
                     }
 
                     membershipReconciled = true;
                     if (!flagsRequest.ChangedSince.HasValue)
                     {
                         // Only a successful full FLAGS response establishes absence. A delta never does.
-                        var returned = summaries.Select(summary => summary.UniqueId.Id).ToHashSet();
+                        var returned = summaries.Select(summary => summary.UniqueId.Id).Concat(omittedFlagUids.Select(uid => uid.Id)).ToHashSet();
                         changes.Deleted += await ApplyDeletedUidsAsync(folder, known.Keys.Where(uid => !returned.Contains(uid))
                             .Select(uid => new UniqueId(uid)).ToList()).ConfigureAwait(false);
                     }
@@ -991,13 +1050,11 @@ public class UnifiedImapSynchronizer
 
         try
         {
-            var requested = suspects.ToHashSet();
-            var fetched = await remoteFolder
-                .FetchAsync(new UniqueIdSet(suspects, SortOrder.Ascending), new FetchRequest(MessageSummaryItems.UniqueId) { Headers = HeaderSet.All }, cancellationToken)
-                .ConfigureAwait(false);
+            var (fetched, _) = await FetchRequestedAsync(remoteFolder, suspects,
+                new FetchRequest(MessageSummaryItems.UniqueId) { Headers = HeaderSet.All }, cancellationToken).ConfigureAwait(false);
 
             return fetched
-                .Where(summary => summary.Headers != null && requested.Contains(summary.UniqueId))
+                .Where(summary => summary.Headers != null)
                 .GroupBy(summary => summary.UniqueId.Id)
                 .ToDictionary(group => group.Key, group => group.First().Headers);
         }

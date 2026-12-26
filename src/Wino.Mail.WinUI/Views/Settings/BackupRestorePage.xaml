@@ -7,6 +7,7 @@
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
@@ -94,5 +95,64 @@
                 Style="{StaticResource CaptionTextBlockStyle}"
                 Text="{x:Bind domain:Translator.SettingsBackupRestore_InProgress, Mode=OneTime}" />
         </StackPanel>
+
+        <!--  ─── Import mail ───  -->
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="BackupRestoreImportExpander"
+            Description="{x:Bind domain:Translator.SettingsBackupRestore_ImportDescription, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.SettingsBackupRestore_ImportHeader, Mode=OneTime}"
+            IsExpanded="True">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Mail" />
+            </controls:SettingsExpander.HeaderIcon>
+
+            <controls:SettingsExpander.Items>
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="BackupRestoreMailFileCard"
+                    Description="{x:Bind domain:Translator.MailFileImport_FileDescription, Mode=OneTime}"
+                    Header="{x:Bind domain:Translator.MailFileImport_FileTarget, Mode=OneTime}">
+                    <Button
+                        AutomationProperties.AutomationId="BackupRestoreMailFileButton"
+                        Command="{x:Bind ViewModel.ImportMailFileCommand}"
+                        Content="{x:Bind domain:Translator.MailFileImport_ChooseFile, Mode=OneTime}" />
+                </controls:SettingsCard>
+
+                <controls:SettingsCard
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="BackupRestoreMailFileProgressCard"
+                    ContentAlignment="Vertical"
+                    Visibility="{x:Bind ViewModel.HasMailFileImportStatus, Mode=OneWay}">
+                    <Grid ColumnSpacing="16" RowSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="BackupRestoreMailFileStatus"
+                            Text="{x:Bind ViewModel.MailFileImportStatus, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                        <ProgressBar
+                            Grid.Row="1"
+                            AutomationProperties.Name="{x:Bind domain:Translator.SettingsBackupRestore_ImportHeader, Mode=OneTime}"
+                            IsIndeterminate="{x:Bind helpers:XamlHelpers.ReverseBoolConverter(ViewModel.IsMailFileImportProgressKnown), Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsMailFileImportRunning, Mode=OneWay}"
+                            Value="{x:Bind ViewModel.MailFileImportPercentage, Mode=OneWay}" />
+                        <Button
+                            Grid.RowSpan="2"
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="BackupRestoreMailFileCancelButton"
+                            Command="{x:Bind ViewModel.CancelMailFileImportCommand}"
+                            Content="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}"
+                            Visibility="{x:Bind ViewModel.IsMailFileImportRunning, Mode=OneWay}" />
+                    </Grid>
+                </controls:SettingsCard>
+            </controls:SettingsExpander.Items>
+        </controls:SettingsExpander>
     </StackPanel>
 </abstract:BackupRestorePageAbstract>

@@ -10,6 +10,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Core.Misc;
 using Wino.Core.Extensions;
 using Wino.Services.Extensions;
@@ -87,6 +88,7 @@ public static class OutlookIntegratorExtensions
             ThreadId = outlookMessage.ConversationId,
             FromName = outlookMessage.From?.EmailAddress?.Name,
             FromAddress = outlookMessage.From?.EmailAddress?.Address,
+            ToDisplay = MailRecipientDisplay.Format(outlookMessage.ToRecipients?.Select(recipient => (recipient?.EmailAddress?.Name, recipient?.EmailAddress?.Address))),
             Subject = outlookMessage.Subject,
             FileId = Guid.NewGuid(),
             ItemType = MailItemType.Mail, // ItemType will be set by caller if calendar access is granted

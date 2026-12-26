@@ -45,6 +45,15 @@ public interface IIntelligenceMessageContextResolver
         string messageId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The message of a mail file in the account, every folder copy merged, with whether a later mail of its thread was
+    /// sent. Null when no copy is left.
+    /// </summary>
+    Task<IntelligenceMessageCandidate?> FindCandidateByFileAsync(
+        Guid localAccountId,
+        Guid fileId,
+        CancellationToken cancellationToken = default);
+
     Task<SemanticMailContent> GetContentAsync(
         Guid localAccountId,
         IntelligenceMessageCandidate candidate,

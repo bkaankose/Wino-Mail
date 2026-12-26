@@ -55,6 +55,12 @@ public enum WinoIntelligenceAction
     Translate,
     CancelTranslation,
     FindSimilarMail,
+
+    /// <summary>Show the translation in the selected languages, translating again when they changed; never the original.</summary>
+    TranslateSelected,
+
+    /// <summary>Show the original and forget the translation.</summary>
+    RemoveTranslation,
 }
 
 public sealed partial record WinoIntelligenceLanguageOption(string Code, string Label);

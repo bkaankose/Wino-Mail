@@ -15,7 +15,7 @@ using Wino.Services.Models.MailItem;
 
 namespace Wino.Mail.ViewModels.Common.Attachments;
 
-/// <summary>Opens and saves a received attachment, for the reader and for the person hub.</summary>
+/// <summary>Opens, copies and saves a received attachment, for the reader and for the person hub.</summary>
 public sealed class MailAttachmentActions(
     IAttachmentFileService files,
     IMailDialogService dialogs,
@@ -24,7 +24,8 @@ public sealed class MailAttachmentActions(
     IMailService mailService,
     ISynchronizationManager synchronizationManager,
     IMailAttachmentIndexService attachmentIndex,
-    IExternalLauncher launcher)
+    IExternalLauncher launcher,
+    IClipboardService clipboard)
 {
     public async Task OpenAsync(MailAttachmentViewModel attachment, string workingFolderPath)
     {
@@ -66,6 +67,37 @@ public sealed class MailAttachmentActions(
             Log.Error(ex, "Failed to open attachment.");
 
             ShowOpenFailed();
+        }
+        finally
+        {
+            attachment.IsBusy = false;
+        }
+    }
+
+    /// <summary>Puts the attachment on the clipboard as a file.</summary>
+    public async Task CopyAsync(MailAttachmentViewModel attachment, string workingFolderPath)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+
+        try
+        {
+            attachment.IsBusy = true;
+
+            var result = await files.MaterializeAsync(attachment.CreateFileSource(AttachmentFileOrigin.Received), workingFolderPath);
+
+            if (result.Status == AttachmentFileOperationStatus.Cancelled)
+                return;
+
+            if (!result.IsSuccess || result.FilePath is not { } filePath)
+                throw new IOException(result.ErrorMessage);
+
+            (await clipboard.CopyFilesAsync([filePath])).ThrowIfNotSucceeded();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to copy attachment.");
+
+            dialogs.InfoBarMessage(Translator.Info_AttachmentCopyFailedTitle, Translator.Info_AttachmentCopyFailedMessage, InfoBarMessageType.Error);
         }
         finally
         {

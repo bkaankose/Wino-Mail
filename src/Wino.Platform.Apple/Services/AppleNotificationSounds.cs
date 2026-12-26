@@ -22,6 +22,9 @@ public sealed class AppleNotificationSounds : INotificationSoundProvider
     public const string DefaultSound = NotificationSoundChoice.DefaultId;
     public const string NoSound = NotificationSoundChoice.NoneId;
 
+    /// <summary>Starts the file name of a converted sound of the user in <see cref="ContainerSoundsFolder"/>.</summary>
+    internal const string CustomCopyPrefix = "wino-custom-";
+
     // The key names predate the iOS app; the Mac app's stored choices depend on them.
     private const string KeyPrefix = "MacNotificationSound.";
     private const string AccountKeyPrefix = KeyPrefix + "Account.";
@@ -30,7 +33,7 @@ public sealed class AppleNotificationSounds : INotificationSoundProvider
     private readonly IPreferencesService _preferences;
     private readonly INotificationSoundCatalog _catalog;
     private readonly object _copyLock = new();
-    private readonly HashSet<string> _copying = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Task> _copies = new(StringComparer.OrdinalIgnoreCase);
     private List<NotificationSoundChoice>? _choices;
 
     public AppleNotificationSounds(IConfigurationService configuration, IPreferencesService preferences, INotificationSoundCatalog catalog)
@@ -203,6 +206,7 @@ public sealed class AppleNotificationSounds : INotificationSoundProvider
     public UNNotificationSound? CreateNotificationSound(string sound)
     {
         if (string.Equals(sound, NoSound, StringComparison.OrdinalIgnoreCase)) return null;
+        if (sound.StartsWith(CustomCopyPrefix, StringComparison.Ordinal)) return UNNotificationSound.GetSound(sound);
         if (!IsSystemSound(sound)) return UNNotificationSound.Default;
         try
         {
@@ -218,36 +222,34 @@ public sealed class AppleNotificationSounds : INotificationSoundProvider
     }
 
     /// <summary>Copies a catalog sound into the container in the background, once.</summary>
-    public void Prepare(string? sound)
+    public void Prepare(string? sound) => _ = PrepareAsync(sound);
+
+    /// <summary>Completes when the container has the copy of a catalog sound, or the copy failed.</summary>
+    public Task PrepareAsync(string? sound)
     {
-        if (!IsSystemSound(sound)) return;
+        if (!IsSystemSound(sound)) return Task.CompletedTask;
         var name = sound;
-        if (_catalog.GetSourcePath(name) is not { } source) return;
+        if (_catalog.GetSourcePath(name) is not { } source) return Task.CompletedTask;
         var target = Path.Combine(ContainerSoundsFolder, name + Path.GetExtension(source));
-        if (File.Exists(target)) return;
         lock (_copyLock)
         {
-            if (!_copying.Add(name)) return;
+            if (_copies.TryGetValue(name, out var running) && !running.IsCompleted) return running;
+            if (File.Exists(target)) return Task.CompletedTask;
+            return _copies[name] = Task.Run(() =>
+            {
+                try
+                {
+                    EnsureContainerSoundsFolder();
+                    var temporary = target + ".tmp";
+                    File.Copy(source, temporary, overwrite: true);
+                    File.Move(temporary, target, overwrite: true);
+                }
+                catch (Exception error)
+                {
+                    Serilog.Log.Warning(error, "Could not prepare notification sound {Sound}.", name);
+                }
+            });
         }
-
-        _ = Task.Run(() =>
-        {
-            try
-            {
-                EnsureContainerSoundsFolder();
-                var temporary = target + ".tmp";
-                File.Copy(source, temporary, overwrite: true);
-                File.Move(temporary, target, overwrite: true);
-            }
-            catch (Exception error)
-            {
-                Serilog.Log.Warning(error, "Could not prepare notification sound {Sound}.", name);
-            }
-            finally
-            {
-                lock (_copyLock) _copying.Remove(name);
-            }
-        });
     }
 
     /// <summary>
@@ -255,7 +257,7 @@ public sealed class AppleNotificationSounds : INotificationSoundProvider
     /// does not let the app write, so every copy failed. The link is replaced by a real folder; Directory.Delete
     /// removes only the link, never the user's folder it points to.
     /// </summary>
-    private static void EnsureContainerSoundsFolder()
+    internal static void EnsureContainerSoundsFolder()
     {
         var folder = new DirectoryInfo(ContainerSoundsFolder);
         if (folder.LinkTarget is not null) folder.Delete();

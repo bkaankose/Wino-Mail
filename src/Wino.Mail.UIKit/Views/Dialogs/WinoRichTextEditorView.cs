@@ -5,6 +5,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Wino.Mail.Rendering;
 using Wino.Mail.UIKit.Views.Mail.Compose;
 using EngineMailView = Wino.Tuval.UIKit.MailView;
@@ -61,7 +62,10 @@ internal sealed class WinoRichTextEditorView : UIView
         buttons.AddArrangedSubview(Toggle(WinoIconGlyph.TextNumberList, Translator.Composer_OrderedList, EditorCommand.ToggleOrderedList, state => state.IsOrderedList));
         buttons.AddArrangedSubview(Divider());
         buttons.AddArrangedSubview(Button(WinoIconGlyph.Link, Translator.Composer_InsertLink, ShowLinkDialog));
+        buttons.AddArrangedSubview(Toggle(WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter, state => state.IsFormatPainterArmed));
         buttons.AddArrangedSubview(Button(WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, () => Run(EditorCommand.ClearFormatting())));
+        buttons.AddArrangedSubview(Divider());
+        buttons.AddArrangedSubview(Toggle(WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource, state => state.IsSourceVisible));
 
         // The row scrolls sideways when the sheet is narrower than the toolbar (iPhone with large text).
         var scroller = new UIScrollView { ShowsHorizontalScrollIndicator = false, AlwaysBounceHorizontal = false, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -93,7 +97,9 @@ internal sealed class WinoRichTextEditorView : UIView
             StrokeWidth = 1,
             TranslatesAutoresizingMaskIntoConstraints = false
         };
-        WinoLayout.Fill(_webView, EditorSurface, 6, 8, 6, 8);
+        var sourceView = new EditorSourceView(_webView);
+        sourceView.Attach(_editor.Engine);
+        WinoLayout.Fill(sourceView, EditorSurface, 6, 8, 6, 8);
 
         AddSubview(toolbar);
         AddSubview(EditorSurface);
@@ -116,6 +122,8 @@ internal sealed class WinoRichTextEditorView : UIView
 
     /// <summary>The rounded editor surface below the toolbar; the caller sets or constrains its height.</summary>
     public WinoSurfaceView EditorSurface { get; }
+
+    public IComposeTemplateEditor TemplateEditor => _editor.Engine;
 
     /// <summary>True once <see cref="LoadAsync"/> rendered the initial HTML.</summary>
     public bool IsReady { get; private set; }

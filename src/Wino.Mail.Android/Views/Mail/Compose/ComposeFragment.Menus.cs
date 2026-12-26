@@ -1,5 +1,6 @@
 using Android.Views;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
 using Wino.Mail.Android.Rendering;
@@ -55,9 +56,21 @@ public sealed partial class ComposeFragment
         {
             rows.Add(null);
             rows.Add(new EngineMenuEntry(Translator.Composer_OpenLink, () => OpenLink(linkUrl), AutomationId: "EditorContextOpenLink"));
+            rows.Add(new EngineMenuEntry(LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink,
+                () => Observe(editor.CopyLinkAsync(linkUrl)), AutomationId: "EditorContextCopyLink"));
             if (request.IsEditable && !string.IsNullOrWhiteSpace(view.EditState?.LinkUrl))
                 rows.Add(new EngineMenuEntry(Translator.Composer_RemoveLink,
                     () => Observe(editor.ExecuteCommandAsync(EditorCommand.RemoveLink())), AutomationId: "EditorContextRemoveLink"));
+        }
+
+        if (request.IsEditable && view.CanExecute(EditCommandKind.TableDelete))
+        {
+            rows.Add(null);
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableAddRow, () => view.Execute(EditCommandKind.TableAddRow), AutomationId: "EditorContextTableAddRow"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableRemoveRow, () => view.Execute(EditCommandKind.TableRemoveRow), AutomationId: "EditorContextTableRemoveRow"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableAddColumn, () => view.Execute(EditCommandKind.TableAddColumn), AutomationId: "EditorContextTableAddColumn"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableRemoveColumn, () => view.Execute(EditCommandKind.TableRemoveColumn), AutomationId: "EditorContextTableRemoveColumn"));
+            rows.Add(new EngineMenuEntry(Translator.Composer_TableDelete, () => view.Execute(EditCommandKind.TableDelete), AutomationId: "EditorContextTableDelete"));
         }
 
         if (view.CanExecute(EditCommandKind.MakeIslandEditable))

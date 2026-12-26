@@ -133,6 +133,10 @@ public sealed class MailAttachmentIndexService : BaseDatabaseService, IMailAttac
                 transaction.InsertAll(rows, typeof(MailAttachment), runInTransaction: false);
 
             transaction.InsertOrReplace(state, typeof(MailAttachmentIndexState));
+
+            // The stored flag follows the index once a message is parsed, so filters can read the column alone.
+            var hasFiles = state.AttachmentCount > 0;
+            transaction.Execute("UPDATE MailCopy SET HasAttachments = ? WHERE FileId = ? AND HasAttachments <> ?", hasFiles, fileId, hasFiles);
         });
     }
 

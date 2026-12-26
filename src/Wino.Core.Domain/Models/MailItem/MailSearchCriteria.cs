@@ -62,6 +62,9 @@ public sealed record MailSearchFilters(
         false,
         false);
 
+    /// <summary>Part of an attachment's file name. Matched against the attachments of downloaded MIME.</summary>
+    public string FileName { get; init; } = string.Empty;
+
     public bool HasDateFilter => DateRange != MailSearchDateRange.AnyTime &&
                                  (DateRange != MailSearchDateRange.Custom || CustomStartDate is not null || CustomEndDate is not null);
 
@@ -71,6 +74,7 @@ public sealed record MailSearchFilters(
         (HasDateFilter ? 1 : 0) +
         (ReadStatus == MailReadStatusFilter.All ? 0 : 1) +
         (HasAttachments ? 1 : 0) +
+        (string.IsNullOrWhiteSpace(FileName) ? 0 : 1) +
         (IsFlagged ? 1 : 0);
 
     public (DateTimeOffset? AfterUtc, DateTimeOffset? BeforeUtc) ResolveUtcRange(DateTime localNow)
@@ -112,6 +116,9 @@ public sealed record MailSearchCriteria(
     /// <summary>Only mails from this kind of sender; the assistant's "automated mails" and "newsletters".</summary>
     public MailSenderKind SenderKind { get; init; }
 
+    /// <summary>Part of an attachment's file name; empty when the search has no file name filter.</summary>
+    public string AttachmentFileName { get; init; } = string.Empty;
+
     public static MailSearchCriteria Empty { get; } = new(
         string.Empty,
         SearchMode.Local,
@@ -133,6 +140,7 @@ public sealed record MailSearchCriteria(
         ReceivedAfterUtc is not null ||
         ReceivedBeforeUtc is not null ||
         HasAttachments ||
+        !string.IsNullOrWhiteSpace(AttachmentFileName) ||
         ReadStatus != MailReadStatusFilter.All ||
         IsFlagged;
 
@@ -148,7 +156,11 @@ public sealed record RemoteMailSearchCriteria(
     DateTimeOffset? ReceivedBeforeUtc,
     bool HasAttachments,
     MailReadStatusFilter ReadStatus,
-    bool IsFlagged);
+    bool IsFlagged)
+{
+    /// <summary>Part of an attachment's file name, for servers that can search attachment names.</summary>
+    public string AttachmentFileName { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// Applies the shared search filters to a stored mail. Local search uses the same rules in SQL,
@@ -164,9 +176,14 @@ public static class MailSearchFilterMatcher
         DateTimeOffset? receivedBeforeUtc,
         MailReadStatusFilter readStatus,
         bool hasAttachments,
-        bool isFlagged)
+        bool isFlagged,
+        bool hasAttachmentFileName = false)
     {
         if (mail is null)
+            return false;
+
+        // The attachment names are not on MailCopy; the caller matches them against MailAttachment.
+        if (hasAttachmentFileName && !mail.HasAttachments)
             return false;
 
         if (!string.IsNullOrWhiteSpace(sender) &&

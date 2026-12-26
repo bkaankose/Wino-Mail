@@ -43,6 +43,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
     private readonly IWinoLogger _logger;
     private readonly IMailContentProjector _contentProjector;
     private readonly IWinoAccountIntelligenceSnapshotService? _accountSnapshotService;
+    private readonly IMailFlowProcessor? _mailFlow;
     private readonly ConcurrentDictionary<Guid, PendingRequest> _requests = new();
 
     public WinoIntelligenceCoordinator(
@@ -60,7 +61,8 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         IWinoLogger logger,
         IMailContentProjector contentProjector,
         IMessenger messenger,
-        IWinoAccountIntelligenceSnapshotService? accountSnapshotService = null)
+        IWinoAccountIntelligenceSnapshotService? accountSnapshotService = null,
+        IMailFlowProcessor? mailFlow = null)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
         _profileService = profileService;
@@ -77,6 +79,7 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         _logger = logger;
         _contentProjector = contentProjector;
         _accountSnapshotService = accountSnapshotService;
+        _mailFlow = mailFlow;
 
         _messenger.Register<WinoIntelligenceAccessChanged>(this, static (recipient, _) =>
             ((WinoIntelligenceCoordinator)recipient).InvalidateAccess());
@@ -170,6 +173,9 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         var snapshot = await GetSnapshotAsync(context, cancellationToken).ConfigureAwait(false);
         if (!snapshot.IsProcessingAvailable)
             throw new InvalidOperationException(WinoAccountApiErrorTranslator.IntelligenceConsentRequiredCode);
+        if (_mailFlow is not null && await _mailFlow.RequestAsync(context.LocalAccountId, context.MailUniqueId, cancellationToken).ConfigureAwait(false))
+            return;
+
         await _mailIntelligenceCoordinator.ProcessMessageAsync(context.LocalAccountId, context.MessageId, cancellationToken).ConfigureAwait(false);
     }
 

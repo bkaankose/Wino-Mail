@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Wino.Core.Domain;
-using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Shared;
+using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 
 namespace Wino.Mail.ViewModels.Calendar;
@@ -22,10 +22,13 @@ public static class CalendarCapabilityPresenter
     /// What a calendar can do before the capability service answered: the fixed provider sets,
     /// and the conservative CalDAV defaults. Matches <c>CalendarCapabilityService</c>.
     /// </summary>
-    public static CalendarCapabilities GetFallback(MailAccount? account, AccountCalendar? calendar)
+    public static CalendarCapabilities GetFallback(MailAccount? account, IAccountCalendar? calendar)
     {
         if (account == null)
             return CalendarCapabilities.None;
+
+        if (calendar?.IsAdded == true)
+            return CalendarCapabilities.Local with { IsReadOnly = calendar.IsReadOnly };
 
         var capabilities = CalendarCapabilities.ForSource(CalendarCapabilities.ResolveSource(account));
 

@@ -17,13 +17,23 @@ with them even if it was seeded before.
 .PARAMETER NoAccounts
 Sandbox only: start Wino with no accounts, for example to work on the welcome window. The guest's Wino database and
 credentials are removed and its lab lease is released, so the next launch without this switch seeds new lab accounts.
+.PARAMETER RendererRoot
+Build against this Wino-Tuval checkout instead of the renderer packages (passes -p:WinoRendererRoot), for testing a
+branch only. Applies to both targets.
+.PARAMETER AiRoot
+Build against this Wino-AI checkout instead of the Wino.AI packages (passes -p:WinoAiRoot), for testing a branch only.
+Applies to both targets. A run with a checkout (either parameter, or WINO_RENDERER_ROOT) always builds, because the
+saved state does not cover the checkout's files; its saved state names the checkouts, so a later run without them
+builds again.
 #>
 [CmdletBinding()]
 param(
     [switch]$ForceBuild,
     [ValidateSet('local', 'sandbox')][string]$Target = 'local',
     [switch]$Reseed,
-    [switch]$NoAccounts
+    [switch]$NoAccounts,
+    [string]$RendererRoot,
+    [string]$AiRoot
 )
 
 Set-StrictMode -Version Latest
@@ -61,6 +71,30 @@ function Get-WinoInputHash([string]$Root, [string]$ToolVersions) {
         $records.Add("$([IO.Path]::GetRelativePath($Root, $file))|$hash")
     }
     [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes(($records -join "`n"))))
+}
+
+function Get-WinoCheckoutProperties([string]$RendererRoot, [string]$AiRoot) {
+    $checkouts = @(
+        @{ Property = 'WinoRendererRoot'; Path = $RendererRoot; Project = 'src/Wino.Tuval/Wino.Tuval.csproj'; Name = 'Wino-Tuval' }
+        @{ Property = 'WinoAiRoot'; Path = $AiRoot; Project = 'src/Wino.AI/Wino.AI.csproj'; Name = 'Wino-AI' }
+    )
+    foreach ($checkout in $checkouts) {
+        if ([string]::IsNullOrWhiteSpace($checkout.Path)) { continue }
+        $full = [IO.Path]::GetFullPath($checkout.Path, (Get-Location).ProviderPath).TrimEnd('\', '/')
+        if (-not (Test-Path -LiteralPath (Join-Path $full $checkout.Project) -PathType Leaf)) {
+            throw "$full is not a $($checkout.Name) checkout: $($checkout.Project) is missing."
+        }
+        "$($checkout.Property)=$full"
+    }
+}
+
+function Get-WinoRunArguments([string]$Project, [string]$Target, [bool]$Reuse, [string[]]$BuildProperties) {
+    # Sandbox registers without launching, so WebView2 and the accounts are in place before Wino first starts.
+    $runArgs = @('run', $Project, '-c', 'Debug', '--arch', 'x64')
+    $runArgs += if ($Target -eq 'sandbox') { @('--on', 'sandbox', '--no-launch') } else { @('--detach') }
+    foreach ($property in $BuildProperties) { $runArgs += @('-p', $property) }
+    if ($Reuse) { $runArgs += '--no-build' }
+    $runArgs
 }
 
 function Get-WinoOutputHash([string]$Output) {
@@ -189,7 +223,7 @@ function Get-SandboxAccountsFile([string]$Holder, [string]$Manifest) {
     }
 }
 
-function Initialize-SandboxAccounts([string]$Root, [string]$PackageName, [switch]$Reseed) {
+function Initialize-SandboxAccounts([string]$Root, [string]$PackageName, [switch]$Reseed, [string[]]$BuildProperties = @()) {
     # The guest starts empty, so the lab accounts are generated inside it once per Sandbox. Credentials are DPAPI
     # items bound to the guest user, which is why the generator runs there and not on the host.
     $holder = Import-LabClient $Root
@@ -219,7 +253,8 @@ function Initialize-SandboxAccounts([string]$Root, [string]$PackageName, [switch
     Write-Host 'Wino F5: generating the lab accounts inside Sandbox.'
     $generator = Join-Path $Root 'artifacts/sandbox/generator'
     $project = Join-Path $Root 'tools/lab/DatabaseGenerator/DatabaseGenerator.csproj'
-    & dotnet publish $project -c Debug -p:Platform=x64 -r win-x64 --self-contained true -o $generator -v:q -nologo
+    $checkoutArgs = @($BuildProperties | ForEach-Object { "-p:$_" })
+    & dotnet publish $project -c Debug -p:Platform=x64 -r win-x64 --self-contained true -o $generator -v:q -nologo @checkoutArgs
     if ($LASTEXITCODE) { throw "Publishing the lab database generator failed with exit code $LASTEXITCODE." }
 
     & winapp target push sandbox $generator 'wino-lab/generator' -q
@@ -294,9 +329,12 @@ function Start-SandboxWino([string]$PackageName) {
     if (Invoke-SandboxScript $launch @{ Name = $PackageName }) { throw 'Wino did not start in Sandbox within 60 seconds.' }
 }
 
-function Start-Wino([string]$Root, [switch]$ForceBuild, [ValidateSet('local', 'sandbox')][string]$Target = 'local', [switch]$Reseed, [switch]$NoAccounts) {
+function Start-Wino([string]$Root, [switch]$ForceBuild, [ValidateSet('local', 'sandbox')][string]$Target = 'local', [switch]$Reseed, [switch]$NoAccounts, [string]$RendererRoot, [string]$AiRoot) {
     if ($Reseed -and $NoAccounts) { throw '-Reseed and -NoAccounts cannot be combined.' }
     if (($Reseed -or $NoAccounts) -and $Target -ne 'sandbox') { throw '-Reseed and -NoAccounts apply only to -Target sandbox.' }
+    $buildProperties = @(Get-WinoCheckoutProperties -RendererRoot $RendererRoot -AiRoot $AiRoot)
+    # The build also honours WINO_RENDERER_ROOT, so a renderer checkout named there counts as one.
+    $checkouts = @($buildProperties) + @(if (-not $RendererRoot -and $env:WINO_RENDERER_ROOT) { "WINO_RENDERER_ROOT=$env:WINO_RENDERER_ROOT" })
     $app = Join-Path $Root 'src/Wino.Mail.WinUI'
     $project = Join-Path $app 'Wino.Mail.WinUI.csproj'
     $framework = ([xml](Get-Content -LiteralPath $project -Raw)).SelectSingleNode('/Project/PropertyGroup/TargetFramework').InnerText
@@ -312,14 +350,14 @@ function Start-Wino([string]$Root, [switch]$ForceBuild, [ValidateSet('local', 's
         if ($LASTEXITCODE) { throw 'Cannot determine the .NET SDK version.' }
         $winappVersion = & winapp --version
         if ($LASTEXITCODE) { throw 'Cannot determine the WinApp CLI version.' }
-        $versions = "$sdk|$winappVersion"
+        $versions = "$sdk|$winappVersion|$($checkouts -join '|')"
         $inputs = Get-WinoInputHash $Root $versions
         $outputs = Get-WinoOutputHash $output
         $saved = $null
         if (Test-Path -LiteralPath $statePath) {
             try { $saved = Get-Content -LiteralPath $statePath -Raw | ConvertFrom-Json -AsHashtable } catch { }
         }
-        $reuse = -not $ForceBuild -and $saved -is [Collections.IDictionary] -and
+        $reuse = -not $ForceBuild -and $checkouts.Count -eq 0 -and $saved -is [Collections.IDictionary] -and
             $saved['Inputs'] -eq $inputs -and $outputs -ne '' -and $saved['Outputs'] -eq $outputs
 
         $profilePath = Join-Path $app 'release-profile.Debug.json'
@@ -332,12 +370,11 @@ function Start-Wino([string]$Root, [switch]$ForceBuild, [ValidateSet('local', 's
         }
         # Invalidate before starting: build or deployment failure must force the next run to build.
         [IO.File]::WriteAllText($statePath, '{}')
-        # Sandbox registers without launching, so WebView2 and the accounts are in place before Wino first starts.
-        $runArgs = @('run', $project, '-c', 'Debug', '--arch', 'x64')
-        $runArgs += if ($Target -eq 'sandbox') { @('--on', 'sandbox', '--no-launch') } else { @('--detach') }
+        $runArgs = Get-WinoRunArguments -Project $project -Target $Target -Reuse $reuse -BuildProperties $buildProperties
         if ($reuse) {
             Write-Host 'Wino F5: inputs and output are unchanged; deploying with --no-build.'
-            $runArgs += '--no-build'
+        } elseif ($checkouts.Count) {
+            Write-Host "Wino F5: building against $($checkouts -join ', ') before deployment."
         } else {
             Write-Host 'Wino F5: inputs, tools, or output changed (or no saved build); building before deployment.'
         }
@@ -345,7 +382,7 @@ function Start-Wino([string]$Root, [switch]$ForceBuild, [ValidateSet('local', 's
         if ($LASTEXITCODE) { throw "WinApp failed with exit code $LASTEXITCODE. Build state was not saved." }
         if ($Target -eq 'sandbox') {
             if ($NoAccounts) { Clear-SandboxAccounts -Root $Root -PackageName $packageName }
-            else { Initialize-SandboxAccounts -Root $Root -PackageName $packageName -Reseed:$Reseed }
+            else { Initialize-SandboxAccounts -Root $Root -PackageName $packageName -Reseed:$Reseed -BuildProperties $buildProperties }
             Start-SandboxWino -PackageName $packageName
         }
 
@@ -364,5 +401,5 @@ function Start-Wino([string]$Root, [switch]$ForceBuild, [ValidateSet('local', 's
 
 if ($MyInvocation.InvocationName -ne '.') {
     if (-not $IsWindows) { throw 'The Wino F5 helper deploys the Windows MSIX package and requires Windows.' }
-    Start-Wino -Root ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))) -ForceBuild:$ForceBuild -Target $Target -Reseed:$Reseed -NoAccounts:$NoAccounts
+    Start-Wino -Root ([IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../../..'))) -ForceBuild:$ForceBuild -Target $Target -Reseed:$Reseed -NoAccounts:$NoAccounts -RendererRoot $RendererRoot -AiRoot $AiRoot
 }

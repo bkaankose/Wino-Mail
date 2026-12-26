@@ -71,7 +71,6 @@ public partial class AccountSetupPageViewModel
         AccountSetupStep.Address when IsLocalOnlyMode => Translator.AccountSetup_Subtitle_Local,
         AccountSetupStep.Address when IsImporting => ImportedAccountSubtitle,
         AccountSetupStep.Discovery when Phase != AccountSetupPhase.NotFound => Translator.AccountSetup_Subtitle_Discovery,
-        AccountSetupStep.Review when !IsLocalOnlyMode => Translator.AccountSetup_Review_Subtitle,
         _ => string.Empty
     };
 

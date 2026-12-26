@@ -22,6 +22,7 @@ public static partial class UIKitViewRegistration
         services.AddTransient<AboutPageViewController>();
         services.AddTransient<AccountDetailsPageViewController>();
         services.AddTransient<AccountUnreadBadgePageViewController>();
+        services.AddTransient<AddCalendarPageViewController>();
         services.AddTransient<AliasManagementPageViewController>();
         services.AddTransient<SharedMailboxesPageViewController>();
         services.AddTransient<AppPreferencesPageViewController>();
@@ -35,7 +36,6 @@ public static partial class UIKitViewRegistration
         services.AddTransient<CreateEmailTemplatePageViewController>();
         services.AddTransient<EmailTemplatesPageViewController>();
         services.AddTransient<FolderCustomizationPageViewController>();
-        services.AddTransient<IntelligenceCoveragePageViewController>();
         services.AddTransient<KeyboardShortcutsPageViewController>();
         services.AddTransient<MailCategoryManagementPageViewController>();
         services.AddTransient<MailClassificationPageViewController>();

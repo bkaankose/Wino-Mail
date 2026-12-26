@@ -177,7 +177,15 @@ public sealed class UIKitNavigationService : INavigationService, INavigationHost
     /// <summary>The Wino Intelligence page is always listed and explains the subscription; only its sub-pages need access.</summary>
     private bool CanOpen(WinoPage page)
         => !IsIntelligenceSubPage(page)
+#if DEBUG
+           || DebugIntelligenceAccess
+#endif
            || _services.GetService<IWinoAccountIntelligenceSnapshotService>()?.CurrentEntitlement?.CanAccessSurfaces == true;
+
+#if DEBUG
+    /// <summary>Bridge command <c>intelaccess on|off</c>: opens the Intelligence sub-pages without a subscription.</summary>
+    internal static bool DebugIntelligenceAccess { get; set; }
+#endif
 
     #region INavigationHost
 

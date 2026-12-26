@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using AppKit;
 using CoreGraphics;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
 using Wino.Mail.ViewModels;
@@ -92,8 +93,20 @@ public sealed partial class MacEngineEditor
             if (Uri.TryCreate(linkUrl, UriKind.Absolute, out var uri))
                 menu.AddItem(MenuItem(Translator.Composer_OpenLink, () => _ = OpenLinkAsync(uri)));
 
+            menu.AddItem(MenuItem(LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => _ = Engine.CopyLinkAsync(linkUrl)));
+
             if (request.IsEditable && !string.IsNullOrWhiteSpace(_view.EditState?.LinkUrl))
                 menu.AddItem(MenuItem(Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync()));
+        }
+
+        if (request.IsEditable && _view.CanExecute(EditCommandKind.TableDelete))
+        {
+            menu.AddItem(NSMenuItem.SeparatorItem);
+            menu.AddItem(MenuItem(Translator.Composer_TableAddRow, () => _view.Execute(EditCommandKind.TableAddRow)));
+            menu.AddItem(MenuItem(Translator.Composer_TableRemoveRow, () => _view.Execute(EditCommandKind.TableRemoveRow)));
+            menu.AddItem(MenuItem(Translator.Composer_TableAddColumn, () => _view.Execute(EditCommandKind.TableAddColumn)));
+            menu.AddItem(MenuItem(Translator.Composer_TableRemoveColumn, () => _view.Execute(EditCommandKind.TableRemoveColumn)));
+            menu.AddItem(MenuItem(Translator.Composer_TableDelete, () => _view.Execute(EditCommandKind.TableDelete)));
         }
 
         if (_view.CanExecute(EditCommandKind.MakeIslandEditable))

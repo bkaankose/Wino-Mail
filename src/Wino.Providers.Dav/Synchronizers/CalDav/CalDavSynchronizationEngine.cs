@@ -1211,7 +1211,51 @@ public sealed partial class CalDavSynchronizationEngine : ICalDavSynchronization
             throw new InvalidOperationException("Cannot delete CalDAV event because remote event ID is missing.");
 
         using var calendarLock = await CalDavConnection.LockCalendarAsync(item.CalendarId, cancellationToken).ConfigureAwait(false);
-        var snapshot = await RequireResourceSnapshotAsync(account, item).ConfigureAwait(false);
+        var snapshot = await RequireStoredResourceAsync(account, item).ConfigureAwait(false);
+
+        // Without a strong ETag the server cannot tell whether the stored copy is current, so it is compared first.
+        var isCurrentCopy = !HasStrongETag(snapshot);
+        if (isCurrentCopy)
+        {
+            var current = await ReadCurrentForDeleteAsync(account, item, connection, calendar, snapshot, cancellationToken).ConfigureAwait(false);
+            if (current == null)
+            {
+                await DeleteLocalEventAsync(item).ConfigureAwait(false);
+                return;
+            }
+
+            snapshot = current;
+        }
+
+        try
+        {
+            await DeleteEventOnServerAsync(account, item, connection, calendar, snapshot, cancellationToken).ConfigureAwait(false);
+        }
+        catch (DavRequestException ex) when (ex.StatusCode == 412 && !isCurrentCopy)
+        {
+            Logger.Information("CalDAV event {Href} changed on the server since it was stored; checking the current copy before deleting it", snapshot.ExactHref);
+            var current = await ReadCurrentForDeleteAsync(account, item, connection, calendar, snapshot, cancellationToken).ConfigureAwait(false);
+            if (current != null)
+                await DeleteEventOnServerAsync(account, item, connection, calendar, current, cancellationToken).ConfigureAwait(false);
+        }
+
+        await DeleteLocalEventAsync(item).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Deletes the resource, or writes the series back without the occurrence, on condition that the
+    /// server still has <paramref name="snapshot"/>. A copy without a strong ETag was just compared
+    /// with the server's, so any existing version is accepted ("If-Match: *", RFC 9110 section 13.1.1).
+    /// </summary>
+    private async Task DeleteEventOnServerAsync(
+        MailAccount account,
+        CalendarItem item,
+        CalDavConnectionSettings connection,
+        CalDavCalendar calendar,
+        CalDavResourceSnapshot snapshot,
+        CancellationToken cancellationToken)
+    {
+        var condition = HasStrongETag(snapshot) ? snapshot.ETag : "*";
 
         if (item.IsRecurringChild)
         {
@@ -1224,21 +1268,104 @@ public sealed partial class CalDavSynchronizationEngine : ICalDavSynchronization
                 {
                     RemoteEventId = item.RemoteEventId.GetProviderRemoteEventId(),
                     ExactHref = snapshot.ExactHref,
-                    ETag = snapshot.ETag,
+                    ETag = condition,
                     IcsContent = icsContent
                 },
                 cancellationToken).ConfigureAwait(false);
 
             var written = await ReadBackWriteAsync(connection, result, icsContent, cancellationToken).ConfigureAwait(false);
             await SaveSeriesSnapshotAsync(account, item, written.ExactHref, written.ETag, written.IcsContent).ConfigureAwait(false);
-            await _changeProcessor.DeleteCalendarItemAsync(item.Id).ConfigureAwait(false);
             return;
         }
 
         await _client
-            .DeleteCalendarEventAsync(connection, snapshot.ExactHref, snapshot.ETag, cancellationToken)
+            .DeleteCalendarEventAsync(connection, snapshot.ExactHref, condition, cancellationToken)
             .ConfigureAwait(false);
+    }
 
+    /// <summary>
+    /// The server's current copy of an event to delete, or null when the server no longer has it.
+    /// When another client changed what the event says, its new version is stored and shown and a 412
+    /// <see cref="DavRequestException"/> is thrown, so the user decides again with the new version
+    /// in view. Changes the server or an attendee's reply made do not stop the delete.
+    /// </summary>
+    private async Task<CalDavResourceSnapshot?> ReadCurrentForDeleteAsync(
+        MailAccount account,
+        CalendarItem item,
+        CalDavConnectionSettings connection,
+        CalDavCalendar calendar,
+        CalDavResourceSnapshot snapshot,
+        CancellationToken cancellationToken)
+    {
+        var resource = await ReadCurrentResourceAsync(connection, calendar, snapshot.ExactHref, cancellationToken).ConfigureAwait(false);
+        if (resource == null || resource.IsDeleted)
+        {
+            Logger.Information("CalDAV event {Href} is already gone from the server", snapshot.ExactHref);
+            return null;
+        }
+
+        var current = new CalDavResourceSnapshot
+        {
+            ExactHref = snapshot.ExactHref,
+            ETag = resource.ETag ?? string.Empty,
+            IcsContent = resource.IcsContent
+        };
+
+        var changed = DeleteRelevantFields
+            .Where(field => !CalDavIcsMutator.ReadFieldLines(snapshot.IcsContent, item.RemoteEventId, field)
+                .SequenceEqual(CalDavIcsMutator.ReadFieldLines(current.IcsContent, item.RemoteEventId, field), StringComparer.Ordinal))
+            .ToList();
+        if (changed.Count == 0)
+            return current;
+
+        Logger.Information("CalDAV event {Href}: another client changed {Fields}; keeping the event and showing the server version", snapshot.ExactHref, string.Join(", ", changed));
+        await RefreshFromServerAsync(account, item, current, cancellationToken).ConfigureAwait(false);
+        throw new DavRequestException(412, Translator.DavError_Conflict);
+    }
+
+    /// <summary>
+    /// One resource through calendar-multiget, whose getetag is the stored one; a proxy that
+    /// compresses the answer to a GET can change the ETag header. GET is used when the server
+    /// refuses the REPORT or answers it without data.
+    /// </summary>
+    private async Task<CalDavResource?> ReadCurrentResourceAsync(
+        CalDavConnectionSettings connection,
+        CalDavCalendar calendar,
+        string exactHref,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var answers = await _client.MultiGetEventsAsync(connection, calendar, new[] { exactHref }, cancellationToken).ConfigureAwait(false);
+            var answer = answers?.FirstOrDefault(value => ResourceKey(value.ExactHref) == ResourceKey(exactHref));
+            if (answer != null && (answer.IsDeleted || !string.IsNullOrWhiteSpace(answer.IcsContent)))
+                return answer;
+        }
+        catch (DavRequestException ex) when (ex.IsUnsupportedRequest)
+        {
+            Logger.Information("CalDAV server refused calendar-multiget ({StatusCode}); using GET", ex.StatusCode);
+        }
+
+        return await _client.GetEventResourceAsync(connection, exactHref, cancellationToken).ConfigureAwait(false);
+    }
+
+    private static readonly string[] DeleteRelevantFields =
+    [
+        CalDavEventFields.Summary,
+        CalDavEventFields.Description,
+        CalDavEventFields.Location,
+        CalDavEventFields.Status,
+        CalDavEventFields.Start,
+        CalDavEventFields.End,
+        CalDavEventFields.Recurrence
+    ];
+
+    /// <summary>A weak ETag never matches If-Match, which uses the strong comparison (RFC 9110 section 13.1.1).</summary>
+    private static bool HasStrongETag(CalDavResourceSnapshot snapshot)
+        => CalDavTaskSynchronizationEngine.StrongETag(snapshot.ETag).Length > 0;
+
+    private async Task DeleteLocalEventAsync(CalendarItem item)
+    {
         // The whole resource is gone, so every occurrence row and its ICS shadow goes with the master.
         if (item.IsRecurringParent)
         {
@@ -1407,13 +1534,26 @@ public sealed partial class CalDavSynchronizationEngine : ICalDavSynchronization
         }
     }
 
-    private async Task<CalDavResourceSnapshot> RequireResourceSnapshotAsync(MailAccount account, CalendarItem item)
+    /// <summary>The stored copy of an event, which may have no ETag.</summary>
+    private async Task<CalDavResourceSnapshot> RequireStoredResourceAsync(MailAccount account, CalendarItem item)
     {
         var snapshot = await _changeProcessor
             .GetCalendarItemIcsAsync(account.Id, item.CalendarId, item.Id)
             .ConfigureAwait(false);
 
-        if (snapshot == null || string.IsNullOrWhiteSpace(snapshot.ExactHref) || string.IsNullOrWhiteSpace(snapshot.ETag))
+        if (snapshot == null || string.IsNullOrWhiteSpace(snapshot.ExactHref))
+        {
+            throw new InvalidOperationException(
+                "Cannot safely modify the CalDAV event because its exact resource href is unavailable. Synchronize the calendar and retry.");
+        }
+
+        return snapshot;
+    }
+
+    private async Task<CalDavResourceSnapshot> RequireResourceSnapshotAsync(MailAccount account, CalendarItem item)
+    {
+        var snapshot = await RequireStoredResourceAsync(account, item).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(snapshot.ETag))
         {
             throw new InvalidOperationException(
                 "Cannot safely modify the CalDAV event because its exact resource href or ETag is unavailable. Synchronize the calendar and retry.");

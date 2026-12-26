@@ -159,7 +159,8 @@ public sealed partial class MailRenderingPageViewController
     {
         if (_receiptActions is null || _receiptDisposed || _receiptCompact == compact) return;
         _receiptCompact = compact;
-        _receiptHeaderRow.RemoveArrangedSubview(_receiptActions);
+        // Only the wide layout arranges the actions in the header row; NSStackView throws when removing a view it does not arrange.
+        if (_receiptActions.Superview == _receiptHeaderRow) _receiptHeaderRow.RemoveArrangedSubview(_receiptActions);
         _receiptActions.RemoveFromSuperview();
         if (compact)
         {

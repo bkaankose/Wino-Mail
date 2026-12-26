@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -9,7 +9,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
-using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
@@ -23,6 +22,7 @@ using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Launch;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Core.SearchBar;
+using Wino.Mail.Controls.HotKeyInput;
 using Wino.Mail.Controls.ModeSwitcher;
 using Wino.Mail.WinUI.Activation;
 using Wino.Mail.WinUI.Extensions;
@@ -115,6 +115,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         HomeMode = startingMode;
         DisplayedMode = startingMode;
         InitializeComponent();
+        if (PersistenceId is { Length: > 0 } persistenceId) WindowPlacementKeeper.AdaptToCurrentDisplays(persistenceId);
         RegisterModeAccelerators();
         ShellPreferences.SeparateModeWindowsChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateSeparateModeChrome);
         UpdateSeparateModeChrome();
@@ -148,8 +149,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         _ = RefreshDailyBriefingStateAsync();
         _ = RefreshWhatsNewButtonAsync();
-        if (!_isAppLocked)
-            _ = ShowRelayIntroductionTipIfPendingAsync();
         AttachRelayFallbackIndicator();
         _ = EntitlementService.RefreshEntitlementAsync();
 
@@ -159,6 +158,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         // Use the AppWindow.Closing event to handle the close request
         AppWindow.Closing += OnAppWindowClosing;
+        AppWindow.Changed += OnAppWindowChanged;
 
         // Register global mouse button listener for back button
         RegisterMouseBackButtonListener();
@@ -370,6 +370,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     public bool IsAppLocked => _isAppLocked;
 
+    private bool _focusListOnNextActivation;
+
     public Task RunWhenUnlockedAsync(Action continuation)
     {
         if (!_isAppLocked)
@@ -421,10 +423,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         // The side pane manages its own visibility; it stays closed because nothing can open it while locked.
         if (_isAppLocked)
-        {
             SidePaneHost.Close();
-            RelayIntroductionTip.IsOpen = false;
-        }
 
         UpdateShellTitles();
         RefreshBackButtonVisibility();
@@ -481,8 +480,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         if (!ShellInfoBar.IsOpen && _pendingInfoBarMessages.TryDequeue(out var infoBarMessage))
             ShowInfoBarMessage(infoBarMessage);
-
-        _ = ShowRelayIntroductionTipIfPendingAsync();
 
         if (_isWhatsNewPending)
         {
@@ -690,73 +687,19 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     public void Receive(WhatsNewOpened message)
         => DispatcherQueue.TryEnqueue(() => WhatsNewButton.Visibility = Visibility.Collapsed);
 
-    /// <summary>
-    /// An install that already had accounts when instant push arrived gets one teaching tip, anchored to the Wino Account
-    /// button. The service keeps such installs on timer-based sync until the user turns instant push on; fresh installs
-    /// start on it and never see the tip.
-    /// </summary>
-    private async Task ShowRelayIntroductionTipIfPendingAsync()
+    // A restored window puts focus back on the element that had it after Activated is raised, so the list waits for that.
+    private async void FocusMainListAfterRestore()
     {
-        try
-        {
-            var introduction = WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>();
-            if (!await introduction.IsIntroductionPendingAsync().ConfigureAwait(false))
-                return;
-
-            DispatcherQueue.TryEnqueue(OpenRelayIntroductionTip);
-        }
-        catch (Exception exception)
-        {
-            Serilog.Log.Error(exception, "The instant push introduction check failed.");
-        }
+        await Task.Delay(150);
+        if (MainShellFrame.Content is WinoAppShell restoredShell)
+            restoredShell.FocusMainListForAccessibility();
     }
 
-    private void OpenRelayIntroductionTip()
+    // "Start in the main list" applies when the window comes back from the tray or from minimized, not on Alt+Tab.
+    private void OnAppWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
     {
-        if (_isAppLocked)
-            return;
-
-        // Anchored to the account button when it is shown; otherwise the tip opens in the top right corner of the window.
-        if (WinoAccountButton.Visibility == Visibility.Visible)
-        {
-            RelayIntroductionTip.Target = WinoAccountButton;
-        }
-        else
-        {
-            RelayIntroductionTip.Target = null;
-            RelayIntroductionTip.PreferredPlacement = TeachingTipPlacementMode.TopRight;
-        }
-
-        // The colorful style's Flash glyph (amber accent), whatever icon style the user picked.
-        var isDark = ShellRoot.ActualTheme == ElementTheme.Dark;
-        RelayIntroductionTip.IconSource = new FontIconSource
-        {
-            FontFamily = new Microsoft.UI.Xaml.Media.FontFamily(isDark
-                ? "ms-appx:///Assets/WinoIconsColor-Dark.ttf#WinoIconsColorDark"
-                : "ms-appx:///Assets/WinoIconsColor-Light.ttf#WinoIconsColorLight"),
-            Glyph = WinoIconGlyphs.GetGlyph(WinoIconGlyph.Flash)
-        };
-
-        RelayIntroductionTip.IsOpen = true;
-
-        // The tip does not take focus, so screen readers would not notice it without a notification.
-        var peer = FrameworkElementAutomationPeer.FromElement(RelayIntroductionTip)
-            ?? FrameworkElementAutomationPeer.CreatePeerForElement(RelayIntroductionTip);
-        peer?.RaiseNotificationEvent(
-            AutomationNotificationKind.Other,
-            AutomationNotificationProcessing.ImportantMostRecent,
-            $"{Translator.RelayIntroduction_TipTitle}. {Translator.RelayIntroduction_TipSubtitle}",
-            "ShellRelayIntroductionTip");
-    }
-
-    private void RelayIntroductionTipEscapeInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
-    {
-        if (!RelayIntroductionTip.IsOpen)
-            return;
-
-        RelayIntroductionTip.IsOpen = false;
-        WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
-        args.Handled = true;
+        if (!sender.IsVisible || sender.Presenter is Microsoft.UI.Windowing.OverlappedPresenter { State: Microsoft.UI.Windowing.OverlappedPresenterState.Minimized })
+            _focusListOnNextActivation = true;
     }
 
     /// <summary>
@@ -767,6 +710,15 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         if (args.WindowActivationState == Microsoft.UI.Xaml.WindowActivationState.Deactivated)
             return;
+
+        if (_focusListOnNextActivation)
+        {
+            _focusListOnNextActivation = false;
+            _ = RunWhenUnlockedAsync(FocusMainListAfterRestore);
+        }
+
+        if (!_isAppLocked && MainShellFrame.Content is WinoAppShell shell)
+            shell.AnnounceProductHuntLaunch();
 
         WinoApplication.Current.Services.GetService<ISyncCoordinator>()?.RequestRelayRetry(Wino.Core.Domain.Enums.RelayRetryTrigger.Foreground);
 
@@ -796,21 +748,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void UpdateRelayFallbackIndicator()
         => RelayFallbackIndicator.Visibility = RelayHealth?.IsFallbackActive == true ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>Closing the tip ends the introduction; the Notifications page keeps the setting reachable.</summary>
-    private void RelayIntroductionTipCloseClicked(TeachingTip sender, object args)
-        => WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
-
-    private void RelayIntroductionTipActionClicked(TeachingTip sender, object args)
-    {
-        sender.IsOpen = false;
-        WinoApplication.Current.Services.GetRequiredService<IRelayIntroductionService>().DismissIntroduction();
-
-        // Settings > Notifications, which turns instant push on and shows the privacy policy when it is not accepted.
-        WinoApplication.Current.Services.GetRequiredService<INavigationService>().Navigate(
-            WinoPage.SettingsPage,
-            new SettingsPageActivationContext(WinoPage.NotificationSettingsPage, new NotificationSettingsNavigationContext(OfferInstantPush: true)));
-    }
 
     /// <summary>The button stays until the window has been opened once for the running version.</summary>
     private async Task RefreshWhatsNewButtonAsync()
@@ -901,9 +838,10 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             var eligible = hasAccess
                 ? await LocalIntelligenceService.GetEligibleAccountsAsync().ConfigureAwait(false)
                 : [];
-            var unseen = eligible.Count > 0
-                ? await LocalIntelligenceService.GetUnseenStateAsync().ConfigureAwait(false)
-                : new DailyBriefingUnseenState(false, null);
+            var unseen = eligible.Count == 0
+                ? new DailyBriefingUnseenState(false, null)
+                : new DailyBriefingUnseenState(
+                    await WinoApplication.Current.Services.GetRequiredService<IBriefingOpenItemsService>().HasUnseenAsync().ConfigureAwait(false), null);
             DispatcherQueue.TryEnqueue(() =>
             {
                 _hasDailyBriefingAccess = hasAccess;
@@ -1285,6 +1223,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         _allowClose = true;
 
         AppWindow.Closing -= OnAppWindowClosing;
+        AppWindow.Changed -= OnAppWindowChanged;
         StatePersistanceService.StatePropertyChanged -= StatePersistenceServiceChanged;
         PreferencesService.PreferenceChanged -= PreferencesServiceChanged;
         AppLockService.StateChanged -= AppLockServiceStateChanged;
@@ -1404,7 +1343,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         ShellSynchronizationButton.IsIndeterminate = state.IsIndeterminate;
         ShellSynchronizationButton.Progress = state.ProgressPercentage;
         ShellSynchronizationButton.Description = provider.SynchronizationDescription ?? string.Empty;
-        ShellSynchronizationButton.IdleToolTip = provider.SynchronizationToolTip ?? string.Empty;
+        ShellSynchronizationButton.IdleToolTip = ShortcutToolTip.Format(provider.SynchronizationToolTip ?? string.Empty, SynchronizeShortcutText);
 
         // A running synchronization leaves the button looking enabled - the click handler
         // is what refuses to restart it - because the disabled visual state dims the glyph,
@@ -1423,6 +1362,25 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             state.IsSynchronizing
                 ? provider.SynchronizationDescription ?? string.Empty
                 : provider.SynchronizationToolTip ?? string.Empty);
+    }
+
+    private const string SynchronizeShortcutText = "F5";
+
+    [DynamicWindowsRuntimeCast(typeof(WinoHotKeyInput))]
+    private void SynchronizeAcceleratorInvoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        // A shortcut recorder that is listening takes the key itself.
+        if (Content?.XamlRoot is { } xamlRoot && FocusManager.GetFocusedElement(xamlRoot) is WinoHotKeyInput { IsCapturing: true })
+            return;
+
+        var provider = _activeSynchronizationProvider;
+        if (provider?.IsSynchronizationSupported != true)
+            return;
+
+        args.Handled = true;
+
+        if (provider.CanSynchronize && !provider.SynchronizationState.IsSynchronizing)
+            ShellSynchronizationButtonClicked(ShellSynchronizationButton, new RoutedEventArgs());
     }
 
     private async void ShellSynchronizationButtonClicked(object sender, RoutedEventArgs e)
@@ -1531,6 +1489,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         Closed -= OnWindowClosed;
         AppWindow.Closing -= OnAppWindowClosing;
+        AppWindow.Changed -= OnAppWindowChanged;
         if (RelayHealth is not null)
             RelayHealth.Changed -= RelayHealthChanged;
 

@@ -1469,6 +1469,36 @@ public class FolderService : BaseDatabaseService, IFolderService
         await DeleteFolderAsync(folder).ConfigureAwait(false);
     }
 
+    public async Task RekeyMovedFolderAsync(Guid accountId, string oldRemoteFolderId, string newRemoteFolderId, char separator, string newParentRemoteFolderId)
+    {
+        if (string.IsNullOrEmpty(oldRemoteFolderId) || string.IsNullOrEmpty(newRemoteFolderId))
+            return;
+
+        var folders = await GetFoldersAsync(accountId).ConfigureAwait(false);
+        var oldPrefix = oldRemoteFolderId + separator;
+        var newPrefix = newRemoteFolderId + separator;
+
+        string Rekey(string remoteFolderId)
+            => remoteFolderId == oldRemoteFolderId ? newRemoteFolderId
+                : remoteFolderId != null && remoteFolderId.StartsWith(oldPrefix, StringComparison.Ordinal) ? newPrefix + remoteFolderId[oldPrefix.Length..]
+                : remoteFolderId;
+
+        foreach (var folder in folders)
+        {
+            var isMovedFolder = folder.RemoteFolderId == oldRemoteFolderId;
+
+            if (!isMovedFolder && folder.RemoteFolderId?.StartsWith(oldPrefix, StringComparison.Ordinal) != true)
+                continue;
+
+            folder.RemoteFolderId = Rekey(folder.RemoteFolderId);
+            folder.ParentRemoteFolderId = isMovedFolder ? newParentRemoteFolderId ?? string.Empty : Rekey(folder.ParentRemoteFolderId);
+
+            await Connection.UpdateAsync(folder, typeof(MailItemFolder)).ConfigureAwait(false);
+        }
+
+        ReportUIChange(new AccountFolderConfigurationUpdated(accountId));
+    }
+
     public async Task ChangeFolderShowUnreadCountStateAsync(Guid folderId, bool showUnreadCount)
     {
         var localFolder = await GetFolderAsync(folderId);

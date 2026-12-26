@@ -6,7 +6,6 @@ namespace Wino.Services;
 
 public class ApplicationConfiguration : IApplicationConfiguration
 {
-    public const string SharedFolderName = "WinoShared";
     public const string OfflineDemoMarkerFileName = "wino-offline-demo";
 
     private string _applicationDataFolderPath;
@@ -29,9 +28,7 @@ public class ApplicationConfiguration : IApplicationConfiguration
     public string MimeStorageFolderPath => _mimeStorageFolderPath ??= EnsureSubfolder("Mime");
 
     public string CalendarAttachmentsFolderPath => _calendarAttachmentsFolderPath ??= EnsureSubfolder("CalendarAttachments");
-    public bool AllowLegacyDataMigration { get; set; }
     public string ApplicationDisplayName { get; set; } = "Wino Mail";
-    public string PublisherSharedFolderPath { get; set; }
     public string ApplicationTempFolderPath { get; set; }
 
     public string SentryDNS => "https://81365d32d74c6f223a0674a2fb7bade5@o4509722249134080.ingest.de.sentry.io/4509722259095632";

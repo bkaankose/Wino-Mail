@@ -1,4 +1,4 @@
-﻿using AppKit;
+using AppKit;
 using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -76,10 +76,8 @@ internal static class Composition
         services.AddPortablePlatformServices(new ApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             ApplicationDisplayName = "Wino Mail",
-            AllowLegacyDataMigration = false,
         }, secureStore, protector, new HostAppMetadataService(BundleString("CFBundleShortVersionString"), identity.Value,
 #if DEBUG
             true
@@ -98,7 +96,10 @@ internal static class Composition
             identity, () => owner() != null, provider.GetRequiredService<IWinoAccountBrowserAuthBroker>()));
         services.AddSingleton<IExternalLauncher, MacExternalLauncher>();
         services.AddSingleton<IClipboardService, MacClipboardService>();
+        services.AddSingleton<IReadAloudService, MacReadAloudService>();
         services.AddSingleton<IShortcutPlatformService, MacShortcutPlatformService>();
+        services.AddSingleton<IScreenReaderDetector, MacScreenReaderDetector>();
+        services.AddSingleton<IScreenReaderAnnouncer, MacScreenReaderAnnouncer>();
         services.AddSingleton<IAttachmentPlatformService, MacAttachmentPlatformService>();
         services.AddSingleton<IReaderRuntimeService, AppleReaderRuntimeService>();
         // The native mail renderer: one engine per process over Core Text and Core Graphics, with the Mac's spell
@@ -120,6 +121,7 @@ internal static class Composition
         services.AddSingleton<IApplicationBadgePresenter, MacDockBadgePresenter>();
         services.AddSingleton<AppleNotificationSounds>();
         services.AddSingleton<INotificationSoundProvider>(provider => provider.GetRequiredService<AppleNotificationSounds>());
+        services.AddSingleton<AppleCustomNotificationSounds>();
         services.AddSingleton<INotificationBuilder, AppleNotificationBuilder>();
         services.AddSingleton<MacCalendarReminderScheduler>();
         services.AddSingleton<AppleMailSnoozeScheduler>();
@@ -138,7 +140,11 @@ internal static class Composition
 #if WINO_APPSTORE
             isAppStoreBuild: true));
         // StoreKit purchases; WinoAppStorePurchaseService links them to the Wino Account.
+#if DEBUG
+        services.AddSingleton<IAppStoreClient>(new SimulatedAppStoreClient(new AppleAppStoreClient()));
+#else
         services.AddSingleton<IAppStoreClient, AppleAppStoreClient>();
+#endif
 #else
             isAppStoreBuild: false));
 #endif
@@ -159,9 +165,14 @@ internal static class Composition
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
             MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
-            LocalSearch: true, CommandPalette: true,
+            LocalSearch: true, CommandPalette: true, SingleLineMailList: true,
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
+            LocalAiMailInsights: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,
+            // Accessibility mode (#1306): the AppKit views act on every option; see WinoAppShellViewController.Accessibility.
+            AccessibilityMode: true,
+            // Accounts are set up for Wino Intelligence (the setup sheet) and their mail goes through the mail flow.
+            IntelligenceAccountSetup: true,
 #if WINO_APPSTORE
             AppleAppStore: true
 #else

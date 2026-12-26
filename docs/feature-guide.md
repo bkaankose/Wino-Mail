@@ -55,7 +55,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS: a notarized DMG that updates itself with Sparkle (app menu > "Check for Updates…"). A Mac App Store package is also built, but the website says the store listing is coming soon.
   - iPhone and iPad: App Store (release status unverified).
   - Android: Google Play is the target. Not published yet; the app is tested from local APKs.
-  - Linux (beta, amd64 only): `.deb`, an Arch Linux package and the AUR package `wino-mail-bin`, and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
+  - Linux (beta, amd64 only): `.deb`, an Arch Linux package and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
 - **Needs:** Nothing. The app is free.
 - **Code:** `docs/releases.md`, `docs/releases-linux.md`, `docs/releases-android.md`
 
@@ -72,7 +72,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - All platforms: Welcome screen > "Get started by adding an account", or Settings > Manage Accounts > "Add Account". On Android the Add Account action is the “+” button in the Manage Accounts app bar.
   - The address-first page ("Where is your mailbox?") has "Choose the provider", "Set up manually" and "Advanced setup".
-  - The review step ("Choose what this account is used for") opens with the account name as its headline: a large field with the placeholder "Name this account" and the line "Only you see this name. It tells your accounts apart in Wino.", with the color button beside it. There is no default name. The Continue or "Sign in with …" button stays enabled; pressing it without a name (or with a name another account already has) shakes the field and shows it in red with the reason ("Enter a name for this account." or "An account with the same name already exists.") until the name is changed.
+  - The review step ("Choose what this account is used for") opens with the account name as its headline: a large field with the placeholder "Name this account" (on macOS, iOS, Android and Linux also the line "Only you see this name. It tells your accounts apart in Wino."), with the color button beside it. There is no default name. The Continue or "Sign in with …" button stays enabled; pressing it without a name (or with a name another account already has) shakes the field and shows it in red with the reason ("Enter a name for this account." or "An account with the same name already exists.") until the name is changed.
 - **Needs:** More mail accounts than the free limit need a plan (see Free vs paid).
 - **Code:** `src/Wino.Mail.WinUI/Views/Account/AccountSetupPage.xaml`, `src/Wino.Mail.ViewModels/Data/AccountSetupNavigation.cs`, `src/Wino.Core.Domain/Constants.cs` (`FreeAccountLimit = 3`)
 
@@ -108,6 +108,22 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad, Android: not available.
 - **Needs:** The other app must be installed on the same computer.
 - **Code:** `src/Wino.Core/Services/MailClientImport/MailClientAccountImportService.cs`, `src/Wino.Mail.WinUI/Dialogs/MailClientImportDialog.xaml`
+
+### Import mail from an Outlook data file
+- **What:** Reads an Outlook data file (.pst or .ost) and uploads its mail to an account you pick. The folders of the file are created below one new folder, with the original dates, read state, flags and attachments. Contacts, calendars, tasks and notes in the file are not imported.
+- **Where:**
+  - Windows, macOS, Linux: Settings > General > Backup and restore > "Import mail" > "Choose file". The dialog shows "Account", "New folder for the imported mail" and "Folders to import". Progress and "Cancel" stay on the page, and the import continues when you leave it.
+  - iPhone, iPad, Android: not available.
+- **Needs:**
+  - An Outlook, Gmail, IMAP or Exchange (EWS or MAPI) account. POP3 and Exchange ActiveSync accounts cannot receive imported mail.
+  - An Outlook account asks for one more permission the first time, the same one as moving mail from another account.
+  - Close Outlook first when it has the file open.
+- **Good to know:**
+  - The mail uses the storage of the account's server.
+  - Importing the same file into the same folder again skips the mail that is already there, so a cancelled import continues.
+  - Mail older than the account's synchronization range is uploaded but not shown in Wino; the dialog says so.
+  - "Deleted Items" of the file is not picked at first.
+- **Code:** `src/Wino.Core/Services/MailFileImport/MailFileImportService.cs`, `src/Wino.Core/Services/MailFileImport/Pst/`, `src/Wino.Mail.WinUI/Dialogs/MailFileImportDialog.xaml`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.MailFileImport.cs`, `src/Wino.Mail.Linux/Views/Dialogs/MailFileImportDialog.cs`
 
 ### Restore a backup
 - **What:** Restores your accounts and settings from a backup file or from your Wino Account.
@@ -153,15 +169,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoAccountManagementPage.xaml`
 
 ### Free vs paid
-- **What:** Wino Mail is free with Mail, Calendar, Contacts and To Do, up to the free mail account limit. Optional plans: **Wino Plus**, **Wino Pro**, the **Wino Pro Upgrade** (offered instead of Pro to Plus owners) and the **Wino Intelligence** subscription. More mail accounts need Plus or Pro; the [AI Features](#ai-features) need Pro. The earlier Unlimited Accounts add-on is no longer sold in this version; an existing purchase gives unlimited mail accounts, like Plus. Plans bought with a Wino Account follow you to every device where you sign in. A store purchase works without a Wino Account and belongs to the store account until it is redeemed.
-- **Where:** Settings > Wino Account > "Plan and add-ons": the plan line ("Free · 2 of 3 mail accounts", "Wino Plus" or "Wino Pro"), Wino Plus ("Get Plus" with the account usage meter, or "Unlocked"), Wino Pro ("Get Pro", "Upgrade to Pro" for Plus owners, or "Unlocked") and Wino Intelligence. A store purchase that is not in the Wino Account yet shows "Microsoft Store purchase found" or "App Store purchase found", naming what was found, with "Redeem". "Refresh purchases" ("Restore Purchases" in App Store builds) reads the plan again. Adding a mail account past the free limit shows "Account Limit Reached" with "Get Plus" and "Get Pro". Settings > Manage Accounts shows "Upgrade" until Wino Pro is owned (on Windows, macOS and Linux a Plus owner sees it without the free account usage meter; on iOS it goes once the account limit is lifted). On Windows, macOS and Linux it opens "Upgrade Wino Mail" with Wino Plus ("Get Plus") and Wino Pro ("Get Pro", marked "Includes everything in Wino Plus"); when Plus is already owned, Plus shows "Unlocked" and Pro offers "Upgrade to Pro". On iOS "Upgrade" buys Wino Plus directly. Settings > General > "AI Features" says "The AI features are part of Wino Pro." with "See plans" when the plan has no Pro. Per platform:
-  - Windows: Plus and Pro cards, also while signed out, above "What you get with a Wino Account" (store purchases need no Wino Account). "Choose where to buy" offers the Microsoft Store or Wino Account web checkout. A Store purchase can be redeemed into the Wino Account. Checkout answers "already owned", "use the upgrade", "upgrade not available" (redeem the store Plus first) and "no longer sold" with their own messages.
-  - macOS: Plus and Pro cards, also while signed out. "Choose where to buy": App Store builds offer the Apple App Store and show its price beside the button; there is also Wino Account checkout. "App Store purchase found" > "Redeem".
-  - iPhone and iPad: a "Plan and add-ons" group with the plan row and Wino Plus and Wino Pro rows that open their pages, also while signed out. Apple App Store or "Stripe with Wino Account"; "App Store purchase found" > "Redeem".
+- **What:** Wino Mail is free with Mail, Calendar, Contacts and To Do, up to the free mail account limit. Optional plans: **Wino Plus**, **Wino Pro**, the **Wino Pro Upgrade** (offered instead of Pro to Plus owners) and the **Wino Intelligence** subscription. More mail accounts need Plus or Pro; the [AI Features](#ai-features) need Pro. The earlier Unlimited Accounts add-on is no longer sold in this version; an existing purchase counts as Pro. Plans bought with a Wino Account follow you to every device where you sign in. A store purchase works without a Wino Account and belongs to the store account until it is redeemed.
+- **Where:** Settings > Wino Account > "Plan and add-ons": the plan line ("Free · 2 of 3 mail accounts", "Wino Plus" or "Wino Pro"), Wino Plus ("Get Plus" with the account usage meter, or "Unlocked"), Wino Pro ("Get Pro", "Upgrade to Pro" for Plus owners, or "Unlocked") and Wino Intelligence. A store purchase that is not in the Wino Account yet shows "Microsoft Store purchase found" or "App Store purchase found", naming what was found, with "Redeem". "Refresh purchases" ("Restore Purchases" in App Store builds) reads the plan again. Adding a mail account past the free limit opens "Add more accounts" with Wino Plus, its price and "Compare with Wino Pro". Settings > Manage Accounts shows "Upgrade" with the free account usage meter on the Free plan only; Plus and Pro owners do not see it. It opens "Upgrade Wino Mail": Wino Plus and Wino Pro as two cards with one selection (stacked on iPhone) and their prices; a Plus owner gets "Upgrade to Wino Pro" for the difference. "Get Plus", "Get Pro" and "Upgrade to Pro" on the Wino Account page open the same window with that one product. "Pay with" lists the channels when there is more than one; choosing a channel changes the price. Store prices come from the store; the Stripe price is the website's list price, with "Your local price and taxes show at checkout.". The buttons are "Buy for {price}" (without a price "Buy") and "Not now", or "Sign in to buy" when Stripe is selected and no Wino Account is signed in. After a store purchase from Manage Accounts, "The account limit is gone" offers "Add account", and Wino Pro shows "You have Wino Pro". Settings > General > "AI Features" says "The AI features are part of Wino Pro." with "See plans" when the plan has no Pro. Per platform:
+  - Windows: Plus and Pro cards, also while signed out, above "What you get with a Wino Account" (store purchases need no Wino Account). "Pay with" offers the Microsoft Store first, then "Stripe with Wino Account". A Store purchase can be redeemed into the Wino Account. Checkout answers "already owned", "use the upgrade", "upgrade not available" (redeem the store Plus first) and "no longer sold" with their own messages.
+  - macOS: Plus and Pro cards, also while signed out. App Store builds sell through the Apple App Store. "Pay with" adds "Stripe with Wino Account" only when the App Store storefront is the United States; in every other or unknown storefront the window names no other payment. The version from the website sells through Stripe only. "App Store purchase found" > "Redeem".
+  - iPhone and iPad: a "Plan and add-ons" group with the plan row and Wino Plus and Wino Pro rows that open their pages, also while signed out. Apple App Store; "Stripe with Wino Account" as well only in the United States storefront. "App Store purchase found" > "Redeem".
   - Android: nothing is sold (no Google Play Billing yet). The Plan, Wino Plus and Wino Pro rows show "Unlocked" or "Not owned", with a footer that says where Plus and Pro are sold; the account limit message says the same. "Refresh purchases" works.
-  - Linux: Wino Account web checkout only, while signed in. "Plan and add-ons" shows the plan line, the Wino Plus and Wino Pro rows and Wino Intelligence. There is no redeem row (no store).
+  - Linux: "Paid with Stripe through your Wino Account" only. "Plan and add-ons" shows the plan line, the Wino Plus and Wino Pro rows and Wino Intelligence. There is no redeem row (no store).
 - **Needs:** Website purchases need a free Wino Account. Store purchases belong to the store account until redeemed.
-- **Code:** `src/Wino.Core.Domain/Models/Accounts/WinoPlanRules.cs`, `src/Wino.Core.Domain/WinoLaunch.cs`, `src/Wino.Services/WinoBillingService.cs` (`GetPlanAsync`, `HasProAsync`), `src/Wino.Services/WinoStorePurchaseRedeemService.cs`, `src/Wino.Services/WinoAppStorePurchaseService.cs`, `src/Wino.Mail.ViewModels/Common/WinoPlanPurchase.cs`, `src/Wino.Core.Domain/Models/Accounts/WinoUpgradeOffer.cs` and `AccountManagementViewModel.UpgradeCommand` (the Upgrade dialog: `UpgradeDialog` on Windows and Linux, `UpgradeSheet` on macOS), `src/Wino.Mail.ViewModels/Common/WinoAccountManagementPageViewModel.cs`, `src/Wino.Mail.ViewModels/AccountManagementViewModel.cs`, `src/Wino.Platform.Windows/Services/MicrosoftStoreService.cs`, `src/Wino.Mail.WinUI/Views/Settings/WinoAccountManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/AccountLimitDialog.xaml`, `src/Wino.Mail.WinUI/Dialogs/UnlimitedAccountsPurchaseChannelDialog.xaml`, `src/Wino.Mail.MacOS/Views/Settings/WinoAccountSettings/WinoAccountManagementPageViewController.AddOns.cs`, `src/Wino.Mail.UIKit/Views/Settings/WinoAccountSettings/WinoAccountManagementPageViewController.AddOns.cs`, `src/Wino.Mail.Android/Views/Settings/WinoAccountSettings/WinoAccountManagementPageFragment.Plan.cs`, `src/Wino.Mail.Linux/Views/Settings/WinoAccount/WinoAccountPage.AddOns.cs`, `src/Wino.Mail.Linux/Infrastructure/GtkDialogService.Purchases.cs`
+- **Code:** `src/Wino.Core.Domain/Models/Accounts/WinoPlanRules.cs`, `src/Wino.Core.Domain/WinoLaunch.cs`, `src/Wino.Services/WinoBillingService.cs` (`GetPlanAsync`, `HasProAsync`), `src/Wino.Services/WinoStorePurchaseRedeemService.cs`, `src/Wino.Services/WinoAppStorePurchaseService.cs`, `src/Wino.Mail.ViewModels/Common/WinoPlanPurchase.cs`, `src/Wino.Core.Domain/Models/Accounts/WinoPurchaseOffer.cs`, `src/Wino.Mail.ViewModels/Common/WinoPurchaseViewModel.cs` (the purchase window on every platform), `src/Wino.Mail.ViewModels/Common/WinoAccountManagementPageViewModel.cs`, `src/Wino.Mail.ViewModels/AccountManagementViewModel.cs`, `src/Wino.Platform.Windows/Services/MicrosoftStoreService.cs`, `src/Wino.Mail.WinUI/Views/Settings/WinoAccountManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/PurchaseDialog.xaml`, `src/Wino.Mail.WinUI/Dialogs/PurchaseCompletedDialog.xaml`, `src/Wino.Mail.MacOS/Views/Settings/WinoAccountSettings/WinoAccountManagementPageViewController.AddOns.cs`, `src/Wino.Mail.UIKit/Views/Settings/WinoAccountSettings/WinoAccountManagementPageViewController.AddOns.cs`, `src/Wino.Mail.Android/Views/Settings/WinoAccountSettings/WinoAccountManagementPageFragment.Plan.cs`, `src/Wino.Mail.Linux/Views/Settings/WinoAccount/WinoAccountPage.AddOns.cs`, `src/Wino.Mail.Linux/Infrastructure/GtkDialogService.Purchases.cs`
 
 ### Move to a new device
 - **What:** One click sends your whole Wino setup to your Wino Account; one click brings it back on the next device ("Move to a new PC in one click").
@@ -267,6 +283,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Renaming and deleting work only on folders that are not system folders.
 - **Code:** `src/Wino.Services/ContextMenuItemService.cs`, `src/Wino.Mail.ViewModels/MenuItems/FolderMenuItem.cs`
 
+### Move folders by drag
+- **What:** Drag a folder in the navigation pane onto another folder of the same account to make it a subfolder there; its mail and its own subfolders move with it. Drop it on the account's row to move it to the top level. The folder under the pointer is highlighted when the drop is allowed, and the drag shows "Move to (folder)"; a row that cannot take the drop is not highlighted. Holding the drag over a collapsed folder or account expands it, and holding it near the top or bottom edge scrolls the list. The same highlight, expanding and scrolling apply when messages are dragged onto folders. The folder list changes after the server confirms the move.
+- **Where:**
+  - Windows: drag a folder row in the navigation pane with the mouse or pen.
+  - macOS: drag a folder row in the sidebar with the mouse or trackpad.
+  - Linux: drag a folder row in the sidebar with the mouse; the drag card shows "Move to (folder)" or "Can't move here".
+- **Needs:** System folders (Inbox, Sent, Drafts and the like) cannot be dragged and cannot receive a folder. Folders move only inside their own mailbox. Outlook, Gmail (labels are renamed), IMAP and Exchange accounts; not POP3.
+- **Code:** `src/Wino.Core.Domain/Models/Folders/FolderMoveRules.cs`, `src/Wino.Mail.ViewModels/MailAppShellViewModel.FolderMove.cs`, `src/Wino.Core/Requests/Folder/MoveFolderRequest.cs`, `src/Wino.Mail.WinUI/Styles/ShellMenu/ShellMenuTemplates.xaml.cs`, `src/Wino.Mail.WinUI/Styles/ShellMenu/ShellDropFeedback.cs`, `src/Wino.Mail.MacOS/Views/Shell/ShellSidebarViewController.FolderDrag.cs`, `src/Wino.Mail.MacOS/Views/Shell/ShellSidebarViewController.Drop.cs`, `src/Wino.Mail.Linux/Views/Shell/ShellSidebarView.FolderDrag.cs`, `src/Wino.Mail.Linux/Views/Shell/FolderDragPayload.cs`
+
 ### Pinned folders
 - **What:** Pinned folders appear at the top of the account in the navigation pane.
 - **Where:** All platforms: folder menu > "Pin". You can also manage them in the account's Mail page > "Customize folder list".
@@ -291,13 +316,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Virtual folders
 - **What:** A virtual folder shows mail from the folders you choose that matches your conditions. Nothing is moved or copied, and nothing changes on the server. Every platform.
-  - Sources: "All accounts" or chosen accounts (a wrapping set of account tiles with avatar, name and address, "All accounts" first), and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default.
+  - Sources: "All accounts" or chosen accounts (a wrapping set of account tiles with avatar, name and address, "All accounts" first), and the Inbox, Sent, Archive, "All folders", "Folders named…" (exact name, upper and lower case ignored, optionally with subfolders; a "?" button lists the folders found) or "Pick folders…". "Include Junk, Deleted and Drafts" is off by default; "All folders" and "Folders named…" then also leave out Gmail mail in Trash, Spam or Drafts that still has other labels.
   - Conditions: "Match" "All conditions" or "Any condition", with the mail filter fields plus unread, flagged and received (Today, Last 7, 30 or 90 days, This year). No conditions shows all mail in the sources.
   - "Start from" offers All inboxes, All unread, Flagged everywhere, From a person, Combine folders by name and Recent attachments.
   - "Icon and colors" picks one of the account group icons and an optional text and background color, each with its own "Reset".
-  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, Move up, Move down, "Show in this account's folder list", "Move back" and "Hide in this account". Mail cannot be dropped on a virtual folder.
+  - In the folder list virtual folders sit above More (one account at a time) or above the accounts (tree), in one shared order. Right-click one for Edit, "Mark all as read", "Archive all", "Delete all", Move up and Move down; placing it in an account's folder list or hiding it there is done in "Customize folder list". Mail cannot be dropped on a virtual folder.
+  - "Mark all as read", "Archive all" and "Delete all" act on every mail the virtual folder shows, in all of its accounts and folders. "Archive all" and "Delete all" ask first and give the number of mails; "Delete all" moves mail to the Trash of its account, and mail already in Trash is deleted permanently (the question says how many). Each account is changed on its own, so an account without an Archive or Trash folder does not stop the others. Code: `MailAppShellViewModel.VirtualFolders.cs` (`RunVirtualFolderMailOperationAsync`).
   - Opening one lists its mail like any folder, with no strip above it. Rows carry their account and real folder. Synchronize syncs the source folders. Search looks only in its results on this device. A message that stops matching stays until you leave the folder. A deleted or renamed picked folder shows "A source folder is missing.".
-  - The unread count on a virtual folder never counts toward the taskbar badge, tiles or notifications.
+  - The unread count counts a Gmail mail with several labels once. The unread count on a virtual folder never counts toward the taskbar badge, tiles or notifications.
 - **Where:**
   - Windows: Settings > Mail > "Virtual folders" (list, reorder, "New virtual folder"); (account) > Mail > "Folders and organization" > "Customize folder list" has a "Virtual folders" section between Pinned and More, where the pin places a folder in that account's list. Every row there also has Move up and Move down, and Alt+Up and Alt+Down move the focused row.
   - macOS: Settings > Mail > "Virtual folders" (list with Move up and Move down, "New virtual folder"); (account) > "Customize folder list" has the same "Virtual folders" section, and every row there has Move up and Move down. Right-click a virtual folder in the sidebar for its actions.
@@ -317,19 +343,20 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Resize the list (Windows: "Resize message list").
   - Open the date jump list (Windows).
   - See where a message of an expanded conversation lives: a message from another folder (Sent, Archive, Deleted) shows that folder's name next to its time (all platforms).
+  - See who sent mail and drafts went to: their rows show the recipients' names ("Anna, Ben") instead of your own name (all platforms). The To line is stored with each message (`MailCopy.ToDisplay`) when it is synchronized or its content is downloaded; older messages get it the first time they are listed, from the search index or the content on the device, never from the server.
 - **Where:** All platforms: Mail.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailListPage.xaml`, `src/Wino.Mail.ViewModels/MailListPageViewModel.cs`
 
 ### Message list settings
 - **What:** These are all on the Message List page:
-  - Mail density ("Mail Spacing": Compact, Medium, Spacious).
+  - Mail density ("Mail Spacing": Single Line Mode on Windows, macOS and Linux, then Compact, Medium, Spacious). Single Line Mode puts the sender, subject, preview and date on one line with a small sender picture; calendar mail in it leaves out the event date line (`IPlatformCapabilities.SingleLineMailList`).
   - "Show Sender Avatars", with "Gravatar" and "Domain icons (Favicons)", and "Clear cached avatars". Senders with a verified brand logo show it instead ([Brand logos (BIMI)](#brand-logos-bimi)).
   - "Show Preview Text" and "Clock format".
   - "Show account name in combined account groups".
   - "Hover Actions" (left, center, right).
   - "Swipe Actions" ("Left Swipe", "Right Swipe").
-  - "Show group headers" and "Date grouping type". With group headers off, each message shows its date instead of only the time on Windows: the time for today, the weekday within the last week, then the date. macOS, iOS, Android and Linux always show it this way. With group headers on, a message of an expanded conversation from an earlier day than its header shows that date before the time (Windows).
+  - "Show group headers" and "Date grouping type". With group headers off, each message shows its date instead of only the time on Windows: the time for today, the weekday within the last week, then the date. macOS, iOS, Android and Linux always show it this way. With group headers on, a message of an expanded conversation from an earlier day than its header shows that date before the time (Windows). A message under a header that does not name one day (search results, Pinned, Last week, sender letters) also shows its date (Windows).
   - "Enable conversation threading" and "Thread item sorting".
   - "Other inbox notice".
   - "Mark as read when moved to Trash".
@@ -419,7 +446,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Search
 - **What:** Search mail. Options:
   - Scope: "Current folder", "Subfolders", "All folders".
-  - "Filters": "From", "Subject", "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "Filters": "From", "Subject", "File name" (on Android a chip that takes the typed text), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
+  - "File name" matches part of an attachment's name in mail whose content is on the device (`MailAttachment`). Online search sends it to Gmail (`filename:`) and Outlook (`attachment:`); other servers return mail with any attachment.
   - Local search first, then online search on the server on request ("Try online search.").
 - **Where:**
   - Windows: the search box above the message list.
@@ -433,10 +461,10 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Full-content search
 - **What:** Always on, with no setting. After an account's first synchronization, Wino downloads the full content of its synchronized mail in the background and indexes it on the device, so the local search finds the words of the whole message, the people in it and attachment names, in any language, and a name finds every address that person uses. Index results come first, best match first; the keyword search then adds what the index does not have. Chips under the search box show the people and words it searched for ("Burak", "invoice"); removing a chip searches again without that part. Gmail-style operators narrow the search, in any language: `from:`, `to:`, `cc:` and `bcc:` take a name or an address (`from:burak`, `to:"Burak Kaan"`, `cc:ayse@example.com`), `has:attachment` keeps mail with attached files, and `filename:` matches attachment names and types (`filename:pdf`). Each operator shows as its own chip ("From: Burak Kaan Köse", "Has attachment", "File: pdf"); the keyword search runs for the other words, with `from:` and `has:attachment` applied as its sender and attachment filters. Unknown keys are searched as plain words. No AI and nothing leaves the device.
   - The download takes one message at a time: Inbox first, then Sent, Archive, the other folders and shared mailboxes last, newest first in each. Junk, deleted mail, drafts and folders that are not synchronized are skipped, and so is mail older than the account's synchronization range or older than content the user deleted on the Storage page. It waits while the account synchronizes or while an opened message is downloading, while the device has no network, and while the account needs attention (for example a new sign-in); it stops when less than 2 GB is free, and slows down on its own when the provider limits it. Messages of every size are downloaded; one the server reports as larger than 10 MB waits until the smaller ones are done. A message that fails is tried again later (after 1 hour, 6 hours, then daily) behind the others. POP3 accounts are left out.
-  - Once a day, while nothing downloads, the downloaded content of mail older than three months that was not opened for a week is removed from the device, if the message is already searchable. It stays in search results, and opening it downloads it again. Flagged, pinned and draft mail is kept.
-  - There is no button to delete the search data. Deleting downloaded content on the Storage page removes it from the index too; removing an account removes its entries, and removing the last account deletes the search data.
+  - Downloaded content stays on the device. Wino never removes it on its own.
+  - There is no button to delete the search data; "Rebuild index" on the Storage page deletes the index and builds it again from the downloaded mail. Mail whose downloaded content is deleted on the Storage page stays in search results, and opening it downloads it again. Removing an account removes its entries, and removing the last account deletes the search data. An app update that changes the search index keeps every entry.
 - **Where:**
-  - Windows: the mail list search box; the chips appear under it. There is no settings page.
+  - Windows: the mail list search box; the chips appear under it. There is no settings page; Settings > Mail > Storage shows the download and index state and "Rebuild index".
   - macOS: the toolbar search field; the chips appear in the search bar under it. There is no settings page.
   - Linux: the header search; the chips are removable tokens in the search scope bar at the top of the mail list. There is no settings page.
   - Not on iPhone, iPad or Android.
@@ -446,14 +474,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
   - Sender and recipients ("You" for mail sent to any of your aliases). Clicking a name opens the person hub (see "Person hub").
-  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder".
+  - Attachments, with "Show all attachments" and "Save all attachments". Forwarded messages show as `.eml` attachments; images used inside the message do not. "Save" and "Save all attachments" ask for a folder, or use the folder set in "Save attachments to" (Windows, macOS and Linux); then the attachment menu also has "Save as…" for another folder, and the saved info bar has "Open folder". "Copy" in the attachment menu (long-press on iPhone, iPad and Android) puts the attachment on the clipboard as a file, to paste into a folder or another app.
   - "Unsubscribe".
   - A Junk banner ("This message is in Junk.").
   - Light or dark message view ("Dark" / "Light").
+  - Zoom. The message wraps again to the reading pane at the new size, so text, tables and images stay inside it instead of scrolling sideways. Windows and Linux: Ctrl+plus, Ctrl+minus, Ctrl+mouse wheel, and Ctrl+0 to reset. macOS, and iPad with a keyboard: Cmd+plus and Cmd+minus. A pinch zooms on every platform with a touch screen or trackpad.
   - Pop out into a window: Windows, macOS, Linux, and iPad (iPad unverified).
 - **Where:** All platforms: open a message.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.cs`, `src/Wino.Mail.ViewModels/Common/Attachments/MailAttachmentActions.cs`
 
 ### Person hub
 - **What:** Everything with one person, gathered when you open it, never while a message is shown. Three tabs:
@@ -484,6 +513,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Linux: Ctrl+F.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.Find.cs`
+
+### Read aloud
+- **What:** Speaks the open message with the operating system's default voice and speed: the subject, the sender, then the text without quoted earlier messages and the signature. It stops when another message opens, the reader closes or the app lock engages.
+- **Where:**
+  - Windows and macOS: the open message's More menu > "Read aloud"; the same entry is "Stop reading" while it speaks.
+  - Linux: the same entry in the open message's More menu. It uses Speech Dispatcher; without the `speech-dispatcher` package the entry does not appear.
+  - iPhone, iPad, Android: the same entry in the open message's More menu. On iPhone and iPad it also speaks when the ring switch is on silent, and it lowers other audio. Android uses the system's text-to-speech engine.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.ReadAloud.cs`, `src/Wino.Platform.iOS/Services/IOSReadAloudService.cs`, `src/Wino.Platform.Android/Services/AndroidReadAloudService.cs`, `src/Wino.Platform.Windows/Services/WindowsReadAloudService.cs`, `src/Wino.Platform.MacOS/Services/MacReadAloudService.cs`
 
 ### Print and save a message
 - **What:** "Print" a message. "Save As" saves it as a PDF ("Export to PDF") or an .eml file. "View message source" shows the raw message.
@@ -527,7 +565,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Smart content in messages
 - **What:** In messages you get:
   - "Booking and order cards" with action buttons (for example Check in or Track package).
-  - "Copy code" for verification codes: the Wino Intelligence header's Copy code button, shown when the local model is sure (90% or more) of a one-time code in the message, from the code stored with the mail's local labels or from the reader's own read of the message.
+  - "Copy code" for verification codes: on Windows the "Code" suggestion of the reader card (its button reads "Copy" and the code), on the other platforms the Wino Intelligence header's Copy code button, shown when the local model is sure (90% or more) of a one-time code in the message, from the code stored with the mail's local labels or from the reader's own read of the message.
   - Underlined "Dates in messages", which you can add to Calendar or To Do. Dates come from the local model (see [Dates found in messages](#dates-found-in-messages)); without it, on iPhone, iPad and Android, no dates are underlined.
   - "Make web addresses clickable".
   - Copy menus for links, images and tables (tables also as CSV on Mac).
@@ -544,7 +582,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Hide earlier messages in replies" and "Fold each earlier message separately".
   - "Save attachments to" (Windows, macOS and Linux, under Reading): "Ask every time" or "This folder" with "Browse". The folder is kept on this device only: it is not synced or backed up. A folder that is gone (a removed drive) asks again.
   - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
-  - Windows, macOS and Linux: "Spellchecking languages" is a drop-down with a check box per language the system can check (Windows lists the languages added in Settings > Time & language > Language & region; macOS and Linux list their installed dictionaries), and the composer's spell check menu checks several too. A word is marked only when none of the checked languages knows it, so mail in two languages (Hebrew and English, Turkish and English) is checked in both; text in another alphabet is rejected by the other dictionaries, so each word is checked by its own language. Auto-correct uses the first checked language and leaves words another checked language knows. iPhone, iPad and Android pick one language; picking one there replaces the list.
+  - Windows, macOS and Linux: "Spellchecking languages" is a drop-down with a check box per language the system can check (Windows lists the languages added in Settings > Time & language > Language & region; macOS and Linux list their installed dictionaries), and the composer's spell check menu checks several too. Each word is judged by the checked languages written in its alphabet (all checked languages when none is): a Hebrew word by Hebrew, a Latin word by English and Turkish together, and it is marked only when none of those languages knows it, so mail in two languages (Hebrew and English, Turkish and English) is checked in both; its suggestions come from the language that marked it. Auto-correct follows the same rule: it uses the first checked language of the word's alphabet and leaves words another of them knows. iPhone, iPad and Android pick one language; picking one there replaces the list.
   - "Check before sending".
 - **Where:**
   - All platforms: Settings > Mail > Rendering.
@@ -569,12 +607,16 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** Write a new message, reply or forward. The composer has:
   - "From" (aliases), "To", "Cc & Bcc", "Subject".
   - Formatting toolbar with links, pictures, tables and emoji.
+  - "Format painter" (the brush in the format toolbar): select text, click the brush, then select other text to give it the same formatting. Click the brush again to cancel. The signature, template and event notes editors have it too (`EditorCommandKind.ToggleFormatPainter`).
+  - "HTML source" (the code button in the format toolbar): shows the HTML of your own text beside the message, or below it in a narrow window. Edits go both ways after a short pause. The quoted original is not in it. The signature, template and event notes editors have it too (`src/Wino.Mail.Rendering/EngineMailEditorSession.Source.cs`; the pane is `EngineMailEditorView.Source.cs` on Windows, `EditorSourcePane.cs` on Linux, `EditorSourceView.cs` on macOS, iPhone and iPad, `EditorSourceLayout.cs` on Android).
+  - Tables: the context menu inside a table (right-click; touch and hold on iPhone, iPad and Android) has "Add row", "Remove row", "Add column", "Remove column" and "Delete table"; Linux also has them in the Insert toolbar. A selection that covers the whole table deletes it with Backspace or Delete, and Backspace right after a table or Delete right before it selects the table first. Enter at the start of a message that begins with a table opens a line above it.
   - "Attach files", drag and drop on desktop.
   - "Importance".
   - "Request read receipt".
   - "Remind me" if nobody replies (see Follow-up reminder).
   - @mentions ("People to mention"): Windows, macOS and Linux.
   - Recipient suggestions ("Don't suggest this address").
+  - Paste a list of recipients into "To", "Cc" or "Bcc": commas, semicolons, line breaks and tabs separate them, so a column or block of cells copied from a spreadsheet becomes one recipient per address, and a row of a name cell and an address cell becomes "Name <address>". Entries that are not addresses stay in the field to fix. On Windows, macOS and Linux a field shows about four rows of recipients and scrolls inside after that (`ComposeRecipientRules.ParseList`; Windows `RecipientTokenBox.RecipientListPasted`, macOS `ComposePageViewController.RecipientPaste.cs`, Linux `WinoRecipientTokenBox.ListPasted`).
   - Find and replace.
   - Spell check.
   - Drafts autosave; "Discard".
@@ -585,7 +627,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/`
 
 ### Text direction
-- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. The direction goes out with the message. There is no default-direction setting.
+- **What:** Write a paragraph left to right or right to left, for example Arabic, Hebrew or Persian. Two toggle buttons, "Left-to-right text" and "Right-to-left text", set the direction of the paragraphs in the selection; the button that matches the paragraph at the caret is checked, like the alignment buttons. An empty paragraph takes the direction of its first letter, typed or pasted; a direction chosen with a button on an empty paragraph stays. Lists, indents and new tables follow the direction, and the Left and Right arrow keys move the caret to that side on the screen. A reply to a right-to-left message starts right to left, and its quote bar stands on the right. The direction goes out with the message. There is no default-direction setting.
 - **Where:**
   - Windows: the composer's Format tab, right after the alignment buttons. Ctrl+Left Shift makes the paragraph left to right, Ctrl+Right Shift right to left; the tooltips show the shortcuts.
   - macOS: the format toolbar, right after the alignment buttons.
@@ -597,7 +639,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `controls/Wino.Editor.Abstractions/EditorCommanding.cs` (`EditorCommand.SetTextDirection`, `EditorState.TextDirection`), `src/Wino.Mail.Rendering/EngineMailEditorSession.Commands.cs`, `src/Wino.Mail.WinUI/Controls/EditorTabbedCommandBarControl.xaml`
 
 ### Drag recipients between fields
-- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons or lines) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
+- **What:** Drag a recipient from "To", "Cc" or "Bcc" to another of these fields to move it there; hold the copy key while dropping to keep it in both. Dropping inside the same field reorders it. A field that already has the address does not get it twice (a move then only removes it from the first field). An address dragged in from another app (or text such as "Name <address>", several separated by commas, semicolons, lines or tabs) becomes recipients. To drop into "Cc" or "Bcc", open them first with "Cc & Bcc".
 - **Where:**
   - Windows: drag a recipient token; hold Ctrl to copy. The field under the pointer is highlighted and the drag shows "Move here", "Copy here" or "Add as recipient". Several selected tokens move together.
   - macOS: click a token to select it, then drag it; hold Option to copy. The field shows its insertion point while dragging. Pasting addresses works the same way.
@@ -627,6 +669,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
 
+### Reply-all check
+- **What:** When you select Send on a reply with more than 10 recipients (To, Cc and Bcc together), the "Before you send" dialog lists "You are replying to many people". "Send anyway" sends. Off by default.
+- **Where:** Windows, macOS and Linux: Settings > Mail > Rendering > "Check before sending" > "Reply all to many people". iPhone, iPad and Android: Settings > Rendering > "Check before sending" > the same switch.
+- **Needs:** "Check before sending" on.
+- **Code:** `src/Wino.Mail.ViewModels/ComposePageViewModel.DraftChecks.cs`, `src/Wino.Mail.WinUI/Views/Settings/ReadComposePanePage.xaml`
+
 ### Reply style
 - **What:** How the original message appears in replies: "Header block (Outlook style)" or "Quoted (On … wrote:)". Forwards always show the full header.
 - **Where:** All platforms: Settings > Mail > Rendering > "Reply style".
@@ -642,12 +690,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureManagementPage.xaml`, `src/Wino.Mail.MacOS/Views/Dialogs/SignatureEditorSheet.cs`
 
 ### Email templates
-- **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker.
+- **What:** Save reusable messages ("New template") and insert one from the composer's "Template" picker. The template replaces your own text and keeps the quoted original. It can also hold "To" recipients, a "Subject" and a "Signature" (the account default, no signature, or one saved signature). To is filled only when a new message has no recipients, and the subject only when it is empty. A deleted signature, or one of another account, falls back to the account default. The Wino Account backup includes templates.
+  - Placeholders in the subject and the body are filled in when the template is inserted. "Insert placeholder" on the template page lists them: `{{ accountName }}`, `{{ accountAddress }}`, `{{ senderName }}`, `{{ recipients }}`, `{{ subject }}` (body only), `{{ date }}`, `{{ weekStart }}` and `{{ weekEnd }}`. The last three take a .NET date format, for example `{{ date("dd/MM/yyyy") }}`. A template with an incorrect placeholder cannot be saved. When one cannot be filled in, its text stays and the composer shows a warning with "Try Again".
 - **Where:**
   - All platforms: Settings > Mail > Email Templates.
   - The composer picker shows only when templates exist.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/EmailTemplatesPage.xaml`, `src/Wino.Mail.WinUI/Views/Settings/CreateEmailTemplatePage.xaml`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Templates.cs`, `src/Wino.Core.Domain/Helpers/TemplatePlaceholders.cs`
 
 ### Aliases
 - **What:** Send from other addresses of the same mailbox. You can add, sync, copy, set a primary address and delete aliases. "Sender Display Name" is set per account.
@@ -658,6 +707,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - The address of each shared mailbox added to an Outlook account is listed as an alias. It can't be deleted or made primary here; removing the shared mailbox removes it.
   - Windows: an alias the server sends from your main address instead shows "Sent from your main address".
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AliasManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/CreateAccountAliasDialog.xaml`
+
+### Send from a typed address
+- **What:** Type any address into the composer's "From" box and press Enter to send this message from it, for example a catch-all address of your own domain. The address is not added as an alias; a draft keeps it when opened again. An invalid address shows "Invalid Address" and the previous sender stays selected.
+- **Where:**
+  - Windows: the composer's "From" box.
+  - macOS, Linux, iPhone, iPad and Android: "Other address…" at the end of the composer's "From" menu opens "Send from another address", where you type the address and choose "OK". The "From" menu is shown for every account, also one without aliases.
+- **Needs:** A server that accepts the sender. IMAP servers usually do for addresses of your own domain; Gmail replaces senders it has not verified with your main address, and Outlook refuses them ("Send As" denied).
+- **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.MacOS/Views/Mail/ComposePageViewController.cs`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Fields.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.cs` (`TrySelectFromAddress`, `PromptFromAddressAsync`)
 
 ### Shared mailboxes
 - **What:** Read and send mail from mailboxes your organization shares with you, such as a team or support address. You add a mailbox by its email address, with an optional name; Wino checks access before adding it. Its folders appear under the account in the folder list, and mail moves only within the same mailbox. "Rename" changes the name shown in the folder list and as the sender name. "Remove" removes the mailbox, its folders and its mail from this device only. The mailbox's node in the folder list is pinned by default, below the pinned folders; "Unpin" moves it with its folders into "More", and "Pin" brings it back. Right-click the node for "Pin" / "Unpin", "Rename" (the local name only), "Create folder" (a top-level folder in that mailbox), "Mark all as read" (its Inbox) and "Shared mailbox settings".
@@ -727,10 +784,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Services/ContextMenuItemService.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Tasks.cs`
 
 ### Storage
-- **What:** "Scan local data folder", then "Delete all MIME content" or "Delete old MIME content" (older than 1 month, 3 months, 6 months or 1 year).
+- **What:** "Delete all MIME content" or "Delete old MIME content" (older than 1 month, 3 months, 6 months or 1 year) per account.
+  - Windows, macOS and Linux also show the state of the background download and the search index, with no counts or sizes. A top card gives the overall state ("Everything is up to date", "Your mail is being downloaded and indexed", "Download is paused", "Rebuilding the search index", "Some accounts need your attention"). Each account shows a state ("Downloading", "Paused", "Sign-in needed", "Low disk space", "Waiting", "Up to date") with a short reason and a "Sign in" button when it needs one. "Search index" shows "Indexing", "Rebuilding" or "Up to date"; "Rebuild index" deletes the search index and builds it again from the downloaded mail, after a confirmation. The page updates while it is open.
+  - iPhone, iPad and Android: "Scan local data folder" shows each account's downloaded size.
 - **Where:** All platforms: Settings > Mail > Storage.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/StoragePage.xaml`
+- **Code:** `src/Wino.Mail.ViewModels/StoragePageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/StoragePage.xaml`, `src/Wino.Mail.Linux/Views/Settings/StoragePage.cs`, `src/Wino.Mail.MacOS/Views/Settings/StoragePageViewController.cs`
 
 ### Unread badges
 - **What:** Choose which accounts and folders count toward the app icon badge ("Include in app icon badge", "Configure"). "Open unread badge location on launch" opens the counted folder when you launch the app.
@@ -773,8 +832,9 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - iPhone, iPad: the Calendar tab, with Day, Week, Month and Year, plus Work week on iPad, and "Show as list" (agenda).
   - Android: Day, Week, Month and Year with an agenda toggle on phones; tablets add Work week.
   - Week number: an option, "Week number" in Calendar Preferences, off by default. When on, Windows shows the calendar week ("CW 49") next to the date range in Day, Week and Work week; a range that crosses weeks shows "CW 52–1", and Month shows none. It follows the region's week rule and "First day of week". macOS shows "CW 49" after the date range in the calendar toolbar, iPad after the date in the calendar title, Android after the range title (phones) or in the period header (tablets), in Day, Week and Work week; Month and Year show none. Linux shows it after the date range in the calendar toolbar in Day, Week and Work week. iPhone shows "Week 49" in the date panel, whether or not the option is on.
+  - Event dots: the mini month shows a small dot under the number of each day that has an event in a shown calendar, or an open task due that day while "Show tasks on the calendar" is on. Windows, macOS and Linux: the mini month in the sidebar. iPhone and iPad: the date selector. Android: the month grid in the tablet pane and in the phone date sheet. The dots follow event changes, synchronization and the calendar check boxes.
 - **Needs:** An account with Calendar.
-- **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPage.xaml`, `src/Wino.Core.Domain/Enums/CalendarDisplayType.cs`, event dots `src/Wino.Mail.ViewModels/Calendar/CalendarEventDays.cs`
 
 ### Create and edit events
 - **What:** A quick event popup ("Event name", "All day", "Location", "More details") or the full editor. The full editor has:
@@ -785,6 +845,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - All platforms: Calendar > New event, or click an empty slot.
   - New event starts at the next half hour on the day shown: Day view uses its day; Week and Work week use today when the week shows it, otherwise the week's first day; Month and Year use today. The shared view model decides, so every platform's New event follows it.
   - Windows: clicking an empty spot of the all-day strip in Day, Week and Work week opens the quick event popup as an all-day event (the strip shows only while the days have all-day events), like a month day. Double-clicking a day header or all-day strip day in Week and Work week opens that day in Day view, like a month day. The event editor's date pickers start the week on Calendar settings > "First day of week", like the mini month.
+  - iPhone, iPad: a tap on an empty spot of the all-day strip in Day, Week and Work week opens the quick event as an all-day event.
   - Edit an existing event: event details > "Edit" ("Edit occurrence" for one occurrence of a series) or "Edit Series" on all platforms, for events you organize on a calendar you can write to. On iPhone and iPad they are in the action row at the top of the details; on Android in the details' top app bar (Edit Series moves to the overflow menu when the bar is full). The editor's title says "Edit event", "Edit occurrence" or "Edit series".
   - Drag to move or resize: Windows, macOS, Linux.
   - Android has no drag and no custom recurrence editor.
@@ -799,16 +860,34 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Location and notes are filled only while empty (or still holding an earlier pick); people you added stay.
   - Matches rank by how the title matches (whole title, start, start of a word, anywhere), then events from the selected calendar, then its account, then how often and how recently the title was used. Case, accents and width are ignored in the app's language.
   - The "Location" box suggests past event locations the same way.
-- **Where:** Windows: Calendar > New event (or a time slot > "More details"), type at least two letters of the title or location. Not on editing an existing event.
+- **Where:** Windows: Calendar > New event (or a time slot > "More details"), type at least two letters of the title or location. Not on editing an existing event. iPhone, iPad and Android: the same in the event editor; the suggestions open under the title and the location field.
 - **Needs:** Events already synchronized on the device; nothing is sent anywhere.
 - **Code:** `src/Wino.Core.Domain/Models/Calendar/CalendarEventSuggestionIndex.cs`, `src/Wino.Services/CalendarService.Suggestions.cs`, `src/Wino.Mail.ViewModels/Calendar/CalendarEventComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarEventComposePage.xaml`
+
+### Scheduling assistant
+- **What:** "Find a time" beside the start and end fields of the event editor opens a section with free times. A line below the time fields says who is busy at the chosen time, or that everyone is free, and names people without availability.
+  - Up to four suggestions, "Earliest" and "Also free", with the length of the event. The event's own start date comes first, then the next days, two weeks at most. When no time suits everyone, the times with the fewest conflicts are shown. Picking one sets the start and end and keeps the list; changing the date by hand calculates it again.
+  - A day timeline with a row for "Everyone" (common free time), you, each attendee and each shared calendar that is turned on. A click, or Left and Right, moves the event in steps of 15 minutes. The chosen time is red when a required person is busy.
+  - Busy required people and your own busy events block a time; optional people do not, and the suggestion names them. Free and working-elsewhere events do not block. A person without data shows "No availability information" and does not block.
+  - "Shared with you" in the side pane lists the calendars of other people that are already in your calendar list. A check box shows one in the timeline, for this event only. Titles show only for these calendars; everything else shows "Busy" or "Tentative".
+  - Suggestions stay in the working hours and days of Calendar settings.
+- **Where:** Windows, macOS and Linux: Calendar > New event (or "More details", or "Edit") > "Find a time". On macOS the button is under the time fields.
+  - iPhone, iPad: the event editor > the "Find a time" row in the time card, with the busy line under it. It opens a page with the days, the suggestions, the timeline (tap to move the event, swipe sideways for other hours) and "Shared with you" with a switch per calendar.
+  - Android: the event editor > "Find a time" opens the same section in the editor.
+- **Needs:** Availability of other people, asked from the server each time and never stored:
+  - Outlook: a work or school account. Personal Microsoft accounts have none.
+  - Gmail: people whose free/busy the account may see.
+  - Exchange: EWS.
+  - CalDAV: a server with a scheduling outbox (RFC 6638) that answers for the person.
+  - POP3 and local calendars: only the calendars on the device.
+- **Code:** `src/Wino.Core.Domain/Models/Calendar/Scheduling/FreeSlotCalculator.cs`, `src/Wino.Core/Services/CalendarAvailabilityService.cs`, `src/Wino.Mail.ViewModels/Calendar/SchedulingAssistantViewModel.cs`, `src/Wino.Mail.WinUI/Controls/SchedulingAssistantView.xaml`, `src/Wino.Mail.MacOS/Views/Calendar/SchedulingAssistantView.cs`, `src/Wino.Mail.Linux/Views/Calendar/SchedulingAssistantView.cs`
 
 ### Event details and responses
 - **What:** Event details show the title, date and time, location, repeat rule, description, people and attachments, with "Join Online", "Accept", "Tentative" and "Decline", "Show as", "Reminder" ("Customize reminders..."), "Edit", "Edit Series", "Add follow-up task", "Print" and "Delete".
 - **Where:**
   - All platforms: open an event.
   - It opens in a separate window on Windows, macOS, Linux and iPad (iPad unverified).
-- **Needs:** Nothing.
+- **Needs:** Nothing. A response needs a calendar that you can change; on Windows the response button is hidden on a read-only calendar.
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/EventDetailsPage.xaml`
 
 ### Print the calendar
@@ -835,6 +914,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Per calendar: (account) > Calendar (Account details on mobile).
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Calendar/CalendarPreferenceSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Calendar/CalendarRenderingSettingsPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/AccountCalendarSettingsPage.xaml`
+
+### Additional calendars
+- **What:** Adds a calendar to an account that exists only in Wino. Nothing is sent to the account's server.
+  - "Import a calendar file": copies every event of an ICS file once. A dialog asks for the "Calendar name" and has the switch "Allow changes" (off by default, which makes the calendar read-only). With it on, events can be created, edited, moved and deleted.
+  - "Public holidays": a list of countries with "Search for a country" and an "Add" or "Remove" button for each. The calendars come from Google Calendar in the app's language when Google has it, otherwise in English. The events are all-day, show as Free and have no reminder. Wino updates them about once a day.
+  - An added calendar is in the account's calendar list with its color and "Remove calendar". It has no sync switch and cannot be the primary calendar. It stays when the calendar source of the account changes, and goes when Calendar is turned off or the account is removed.
+- **Where:** Windows: (account) > Calendar > "Add additional calendar". macOS, Linux: Settings > the account > Calendar > "Add additional calendar"; "Remove calendar" is with the added calendar in the calendar list. iPhone, iPad, Android: Settings > the account > Calendar > "Add additional calendar"; "Remove calendar" is on the page of the added calendar.
+  - On macOS, Linux, iPhone, iPad and Android an added or removed calendar shows in the open calendar at once.
+  - Events of an added calendar have no Accept, Tentative or Decline on any platform, because there is nobody to answer.
+- **Needs:** Calendar on for the account. An internet connection for public holidays.
+- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AccountPages/AddCalendarPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Accounts/AddCalendarPage.cs`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
 
 ### Calendar sources
 - **What:** Calendars come from:
@@ -893,9 +983,20 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS: from Finder.
   - Linux: opens .vcf files.
   - Windows: no .vcf association.
-  - There is no vCard import or export command on any platform (unverified).
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.MacOS/AppDelegate.Activation.cs`
+
+### Share contacts as vCard
+- **What:** The "vCard" menu of a contact. Several selected contacts go into one vCard 3.0 file.
+  - "Export" saves a .vcf file.
+  - "Copy" puts the vCard text on the clipboard.
+  - "Send" starts a new mail with the .vcf file attached.
+- **Where:**
+  - Windows and macOS: People mode, right-click a contact > "vCard".
+  - Linux: People mode, the context menu of a contact > "vCard".
+  - iPhone, iPad, Android: People, long-press a contact > "vCard" > "Share" (the system share sheet, which also saves and copies the file) or "Send". For several contacts, "Select Multiple" (iPhone, iPad: in the long-press menu; Android: in the overflow menu), then the selection bar.
+- **Needs:** "Send" needs a mail account.
+- **Code:** `src/Wino.Mail.WinUI/Controls/ContactCardMenuFlyout.cs`, `src/Wino.Mail.ViewModels/ContactsPageViewModel.VCard.cs`, `src/Wino.Services/CardDav/ContactVCardExporter.cs`
 
 ---
 
@@ -988,19 +1089,18 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ## Wino Intelligence
 
 ### Wino Intelligence overview
-- **What:** An optional monthly subscription. It covers the daily briefing, smart labels and priority, summaries, translations, rewrites, and Wino Assistant. Allowances as the app states them:
-  - 2,500 indexed messages a month (smart labels and the briefing).
-  - 200 summaries a month.
-  - 300 translations a month.
-  - 150 rewrites a month.
-  - Wino Assistant: 200 requests a month, 50 of them spoken.
-  - Usage shows as "Usage - {used}/{limit} used"; "This month's allowance … is used up" when one runs out.
+- **What:** An optional monthly subscription. It covers the daily briefing, smart labels and priority, summaries, translations, rewrites, and Wino Assistant. Every feature spends one monthly allowance; the app shows it only as a percentage, never as money, tokens or per-feature counts.
+  - Windows, macOS and Linux (subscribed): one header card with "Wino Intelligence", "Monthly subscription · Renews {date}", "Manage subscription" and a Refresh icon button; under it "Monthly allowance" with "38% used", one bar and "Resets on {date}". From 90% the bar takes the warning colour. When the allowance is used up the bar takes the error colour, the right text reads "Used up" and the line reads "Wino Intelligence is paused until {date}. New mail waits and is processed after that." The percentage is rounded up but never shows 100% before the allowance is really empty. Without allowance data from the server only the subscription line shows. Then "Features": "Wino Assistant" ("Ask by voice or text to find mail and get things done"), "Smart labels and daily briefing" ("Choose accounts and folders") and "Summaries, translations and rewrites" ("Languages and writing options"), and "Privacy" (see below).
+  - Windows, macOS and Linux (not subscribed): a header card with "Wino Intelligence", "One monthly allowance for all features below" and "Subscribe" (signed out: "Get Wino Intelligence" and "Create account"), then "Included" with the same three features. macOS shows "Learn more" below the card, and App Store builds the StoreKit price beside "Subscribe".
+  - Linux: the card is a libadwaita boxed list; in a narrow Settings window "Manage subscription" and Refresh move under the title, and "Summaries, translations and rewrites" opens inline with the two language pickers.
+  - iPhone, iPad, Android (subscribed): the first group has "Monthly allowance" with "38% used", one bar in the same colours and "Resets on {date}", or the paused line when the allowance is used up, then "Manage subscription"; the subscription line is the group's footer. Refresh is a button in the navigation bar on iPhone and iPad and a row on Android. "Smart Labels and Daily Briefing", the languages and "Privacy" follow.
+  - Quota messages elsewhere (Wino Assistant, a refused batch) read "This month's Wino Intelligence allowance is used up."
 - **Where:** All platforms: Settings > Wino Intelligence ("Get Wino Intelligence", "Subscribe", "Manage subscription").
 - **Needs:** A Wino Account and the subscription. The page also explains the subscription to signed-out users. Android offers sign-in and "Learn more" but no checkout.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoIntelligencePage.xaml`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceOfferCatalog.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/WinoIntelligencePage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/WinoIntelligencePageViewController.cs`, `src/Wino.Mail.ViewModels/Common/WinoAccountManagementPageViewModel.cs`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceAllowance.cs`, `src/Wino.Core.Domain/Models/Intelligence/IntelligenceOfferCatalog.cs`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/WinoIntelligencePage.Panels.cs`
 
 ### AI provider access (consent)
-- **What:** Nothing is processed until you allow "AI provider access" ("Allowed" / "Not allowed") and turn on indexing for at least one mailbox. You can withdraw the permission at any time ("Review privacy policy").
+- **What:** Nothing is processed until you allow "AI provider access" ("Wino Intelligence can send mail to its AI provider", "Allowed" / "Not allowed"; on Windows, macOS and Linux "Review privacy policy" shows only while consent is missing or for an older policy) and set up at least one mail account ("Setup" in "Smart Labels and Daily Briefing"). You can withdraw the permission at any time ("Review privacy policy").
 - **Where:**
   - All platforms: Settings > Wino Intelligence > "Privacy".
   - A consent sheet opens the first time.
@@ -1010,11 +1110,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Smart Labels
 - **What:** Labels and priority on incoming mail ("Labels in the mail list", "Needs reply").
 - **Where:**
-  - Per mailbox: "Index this account's mail", "What gets indexed" ("Pick folders", "Choose what to index"), "New mail" ("Automatic" or "On-demand"), "Cancel indexing", "Include in daily briefing", and "Indexed data on this device" ("Delete").
-  - Path: Settings > Wino Intelligence > "Smart Labels and Daily Briefing" > (account), or (account) > Mail > "Smart Labels".
+  - Windows, macOS: Settings > Wino Intelligence > "Smart Labels and Daily Briefing" ("Choose the mail accounts that use Wino Intelligence.") lists the mail accounts under "Mail accounts". Each row shows its status ("Not set up", "Available when the first sync is done", "On", "Processing 120 of 640") and a "Setup" or "Disconnect" button.
+  - Windows, macOS, "Setup": a two-step dialog (a sheet on macOS, with Back, Cancel and Next or Start). "Choose folders" ("Wino processes new mail in these folders.") lists the folders with a "Smart labels" and a "Briefing" box; Inbox has both on and Sent has "Briefing" on by default. Without Inbox and Sent it warns "Missing Inbox and Sent may affect the quality of the briefing." "Choose where to start" ("Wino can also process mail you already have.") offers "Only new mail", "1 week" (default), "2 weeks", "1 month", "3 months" or "Custom date", with an estimate ("About N messages", a quota bar, "Uses about X% of your monthly quota. You have Y% left."; the server's average cost of one mail and the AI pool left, from `GET api/v3/ai/flow/estimate`). When the estimate is more than the quota left, "Start" is disabled and the dialog names the longest period that fits, or says "Choose Only new mail.". "Setup" is disabled until the account's first sync is done.
+  - Windows, macOS, "Disconnect": "Disconnect this account?" (an alert sheet on macOS, its check box below the message) stops Wino processing the account and takes its items out of the briefing; "Also delete its Intelligence data from this device" deletes its Wino Intelligence labels, priority and briefing items too; on-device AI results stay. The folder list leaves out Exchange system folders such as Sync Issues, Conflicts, Local Failures, Server Failures and Outbox. Pay, Track and Check in show only with a verified https link from a sender that passed DMARC; without one the card only opens the mail.
+  - Windows, macOS, a set-up account (select its row): the status, "Change folders" (the folder step only; a folder added there is processed from new mail on, not its older mail), "Shown in Wino" > "Labels in the mail list", and "Data on this device" > "Intelligence data" ("Delete", confirmed by "Delete Intelligence data?").
+  - Windows, macOS: each mail of a set-up account is processed once, new mail first, then the older mail from the start date, oldest to newest. The mails go to the server in batches of up to 100; related mails (one conversation, or the same people) form a chain that the server processes in order, and chains run at the same time. Each mail's labels, note and briefing items show as soon as its result arrives, and the status counts up ("Processing 40 of 169"). Its labels show only for a folder ticked for "Smart labels", sent mail included; "Action required" is shown when the server returns it. Accounts that are not set up are not processed automatically on any platform.
+  - Linux: the same setup as Windows. Each account row of "Smart Labels and Daily Briefing" shows its status as the subtitle and a "Setup" or "Disconnect" button; a set-up account's row opens its details page (status, "Change folders", "Shown in Wino" > "Labels in the mail list" with a switch per label, "Data on this device" > "Intelligence data" > "Delete"). "Setup" opens a dialog with the same two steps, labels, defaults, estimate and limits as Windows ("Custom date" opens a date picker); "Disconnect" asks "Disconnect this account?" with "Also delete its Intelligence data from this device" (Cancel is the default). Mail is processed through the same mail flow as on Windows.
+  - iPhone, iPad: the same setup and mail flow. Each account row shows its status under the address and "Setup" at the trailing edge; a set-up account opens its page ("Wino Intelligence" status, "Change folders", "Labels in the mail list", "Delete Intelligence data"). "Setup" is a two-step sheet ("Choose folders", "Next", then "Choose where to start" with the estimate and "Start"); "Disconnect" is at the end of the account's page and on a long press of the row, and asks in a sheet.
+  - Android: the same setup and mail flow. Each account row has its status and a "Setup" or "Disconnect" button. "Setup" is a bottom sheet with the same two steps; a set-up account's row opens its page ("Status", "Change folders", "Labels in the mail list", "Data on this device" > "Delete").
   - A single message can be indexed from the reader ("Index message").
 - **Needs:** Wino Intelligence and AI provider access. The website says up to 10 mailboxes; the app's limit is unverified. With AI Features (Pro), mail the on-device model reads that Intelligence will classify automatically keeps no local labels (see [Smart labels on this device](#smart-labels-on-this-device)); the two work together, Intelligence adding better labels and priority on top.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailClassificationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/WinoIntelligenceManagementPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/IntelligenceCoveragePage.xaml`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailClassificationPage.xaml`, `src/Wino.Mail.WinUI/Views/Account/WinoIntelligenceManagementPage.xaml`, `src/Wino.Mail.WinUI/Dialogs/IntelligenceSetupDialog.xaml`, `src/Wino.Mail.WinUI/Dialogs/IntelligenceDisconnectDialog.xaml`, `src/Wino.Mail.MacOS/Views/Settings/IntelligenceSubPages.cs`, `src/Wino.Mail.MacOS/Views/Settings/WinoIntelligenceManagementPageViewController.cs`, `src/Wino.Mail.MacOS/Views/Dialogs/IntelligenceSetupSheet.cs`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.Intelligence.cs`, `src/Wino.Mail.Linux/Views/Dialogs/IntelligenceSetupDialog.cs`, `src/Wino.Mail.Linux/Views/Dialogs/IntelligenceDisconnectDialog.cs`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/IntelligenceAccountPage.cs`, `src/Wino.Mail.UIKit/Views/Dialogs/IntelligenceSetupSheet.cs`, `src/Wino.Mail.UIKit/Views/Settings/WinoIntelligenceManagementPageViewController.cs`, `src/Wino.Mail.Android/Views/Settings/WinoAccountSettings/IntelligenceSetupSheet.cs`, `src/Wino.Services/IntelligenceSetupService.cs` (`IIntelligenceSetupService`)
 
 ### Daily briefing
 - **What:** Every day Wino picks the messages that matter and sums each one up, with the next step ready (for example Pay invoice or Track shipment).
@@ -1025,16 +1131,19 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Android: the app bar action in Mail, Calendar, People and To Do; a bottom sheet on phones, a side sheet on tablets.
   - Linux: the header button, in Mail, Calendar, People and To Do.
   - All platforms: also from Settings > Wino Intelligence > "Smart Labels and Daily Briefing" > "Open daily briefing".
-- **Needs:** Wino Intelligence, with Smart Labels indexing on.
-- **Code:** `src/Wino.Mail.MacOS/Views/Extras/DailyBriefingPanelViewController.cs`, `src/Wino.Mail.Linux/Views/Extras/DailyBriefingPanel.cs`, `src/Wino.Mail.Android/Views/Extras/AndroidDailyBriefingPresenter.cs`
+  - Windows, macOS, open items briefing: the categories To do, Waiting, Good to know and Done. To do, Waiting and Good to know get a dot when they have new items; Waiting shows the number of open items instead, in the accent colour while some are new. The title bar button shows its badge exactly when a category shows new items. Opening a category marks its items seen; this is kept after a restart. Narrator reads "new items" and the Waiting count with the category name. On macOS the categories are four tiles under the sign-in code card, each a radio button for VoiceOver (which reads "new items" and the Waiting count the same way), the toolbar's Daily briefing button carries the badge, each card has its action button ("Reply", "Pay", "Track shipment", "Check in", "Add to calendar") and a Done circle that is always visible, "Mark all as done" sits on each section header outside Done, and "Undo" shows in a bar at the foot of the panel. A click on a card opens the mail; right-click or Control-click a card for "Open mail", the action, "Mark as done" (or "Open again") and the values to copy.
+  - Linux, open items briefing: the same categories, dots, Waiting count, time sections, sign-in code card, "Mark all as done" with "Undo" and header badge as Windows. Each card is one row: the sender picture, the title, "sender · date", the action button ("Reply", "Pay", "Track shipment", "Check in", "Add to calendar"; Pay, Track and Check in only with a verified link) and the Done circle, always visible. A click or Enter on a card opens the mail, Ctrl+D marks it done, and its right-click menu has "Open", the action, "Mark as done" and the values to copy. There is no Ignore, no swipe and no selection. Screen readers read the category with "new items" or the Waiting count.
+  - iPhone, iPad, open items briefing: a sheet with the same categories, dots, Waiting count, sign-in code card, sections, "Mark all as done" and "Undo". Each card has its action button and the Done circle; a tap opens the mail and a long press has "Open mail", the action, "Mark as done" and the values to copy.
+  - Android, open items briefing: the same in the bottom sheet or side sheet. A card's action is an icon button, with its name for TalkBack and on a long press of the button.
+- **Needs:** Wino Intelligence, with at least one mail account set up and a folder ticked for "Briefing".
+- **Code:** `src/Wino.Mail.WinUI/Controls/BriefingOpenItemsPanel.xaml`, `src/Wino.Mail.MacOS/Views/Extras/BriefingOpenItemsPanelViewController.cs`, `src/Wino.Mail.MacOS/Views/Extras/BriefingOpenItemViews.cs`, `src/Wino.Mail.ViewModels/BriefingOpenItemsPanelViewModel.cs`, `src/Wino.Mail.Linux/Views/Extras/BriefingOpenItemsPanel.cs`, `src/Wino.Mail.UIKit/Views/Extras/BriefingOpenItemsPanelViewController.cs`, `src/Wino.Mail.Android/Views/Extras/BriefingOpenItemsPanelView.cs`, `src/Wino.Mail.Android/Views/Extras/AndroidDailyBriefingPresenter.cs`
 
 ### Summaries and translations
-- **What:** "Summarize" and "Translate" in the open message's Wino Intelligence header. Translate has "Source language", "Target language" and "Show original". "Default translation language" and "Summary language" are set on the Wino Intelligence page.
+- **What:** "Summarize" and "Translate" in the open message's Wino Intelligence header. Translate has "Source language", "Target language" and "Show original". On Windows, macOS, iPhone, iPad and Android both are icon buttons at the right of the reader's Wino Intelligence row (at the right end of the To line when the row has nothing to show) and work in place: Translate shows the two languages, "Translate" and close, then "Translating…" with "Cancel", then "Translated from" the language with "Show original" or "Show translation" and a button that removes the translation; Summarize shows "Summarizing…" with "Cancel", and the finished summary opens below the row with "Copy", "Regenerate" and close. Errors stay in the row with "Try again". "Default translation language" and "Summary language" are set on the Wino Intelligence page.
 - **Where:**
-  - Windows, macOS, iPhone, iPad, Linux: the reader.
-  - Android: summarize is in the reader; the reader's intelligence card is not built.
+  - All platforms: the reader. On iPhone, iPad and Android a tap on the Wino Intelligence card opens the full line and the other facts; the card shows only what Wino Intelligence stored.
 - **Needs:** Wino Intelligence; each use counts against the monthly allowance.
-- **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Mail/MailRenderingPage.Insights.cs`, `src/Wino.Mail.UIKit/Views/Mail/ReaderIntelligenceCard.cs`, `src/Wino.Mail.Android/Views/Mail/ReaderIntelligenceCard.cs`
 
 ### Rewrite
 - **What:** "Rewrite" a draft for tone and clarity, then "Keep" or "Regenerate".
@@ -1053,7 +1162,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Windows, macOS: Settings > Wino Intelligence > "Wino Assistant", plus the global shortcuts.
   - Linux: Settings > Wino Intelligence > "Wino Assistant". The desktop owns the keys (GlobalShortcuts portal): Wino proposes Ctrl+Alt+P to speak and Ctrl+Alt+A to type, the page shows the keys the desktop assigned, a switch per shortcut and "Change in system settings". Without the portal the same keys work while Wino Mail is in front. The microphone needs PulseAudio or PipeWire (libpulse).
   - iPhone, iPad, Android: not available.
-- **Needs:** Wino Intelligence. 200 requests a month, 50 spoken.
+- **Needs:** Wino Intelligence; each request counts against the monthly allowance.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceControlSettingsPage.xaml`, `src/Wino.Mail.MacOS/AppDelegate.Voice.cs`, `src/Wino.Mail.Linux/Infrastructure/Voice/`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceControlSettingsPage.cs`
 
 ### What Wino remembers
@@ -1074,11 +1183,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - macOS (Apple silicon): Settings > General > "AI Features". Intel Macs have no card.
   - iPhone and iPad: no switch; the device runs the attachment content check for Pro users.
   - Android: no.
-- **Needs:** Wino Pro (see [Free vs paid](#free-vs-paid)), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page starts the runtime once, so a device that cannot run it shows the message right away. Turning the switch off unloads the models; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
+- **Needs:** Wino Pro (see [Free vs paid](#free-vs-paid)), and a device that can run ONNX Runtime: Windows x64 or ARM64, macOS on Apple silicon, Linux x64, iPhone and iPad. The models ship inside the app (`Models/Nlu` for the text model, about 37 MB, and `Models/Magika`); Android ships neither. Opening the page checks the device without loading the runtime, so a device that cannot run it shows the message right away; a runtime that fails to load shows it after the first use. Turning the switch off stops a running analysis and unloads the models at once, and nothing loads them again until it is on; Windows also unloads them when it reports high memory use, and macOS when the system reports memory pressure.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AppPreferencesPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/AppPreferencesPage.cs`, `src/Wino.Mail.Rendering.Apple/MailEngineMemoryPressure.cs`, `src/Wino.Mail.ViewModels/AppPreferencesPageViewModel.cs`, `src/Wino.Services/LocalAi/WinoAiServices.cs`, `src/Wino.Services/LocalAi/LocalAiAvailability.cs`, `src/Wino.Services/LocalAi/WinoAiRuntimeState.cs`, `src/Wino.Services/LocalAi/LocalAiService.cs`, `src/Wino.Mail.WinUI/App.LocalAi.cs`, the Wino.AI packages (repository Wino-AI)
 
 ### Smart labels on this device
-- **What:** Wino's local model reads every mail whose content is downloaded, once, and stores what it found: the smart labels Finance, Newsletter, Receipt, Security, Shipping, Social and Travel, and the dates, times, people and places in the current message. The mail list shows the labels as the same chips Wino Intelligence uses; when Intelligence later processes a message, its labels replace the local ones. Mail Wino Intelligence is going to classify gets no local labels, only its dates, people and places: that is mail in a folder under "What gets indexed" of an account with Smart Labels indexing on and "New mail" set to "Automatic", while the subscription is active and its monthly allowance is not used up. On-demand accounts, other folders and users without Intelligence keep local labels; when indexing is turned off, a folder leaves the selection or the subscription or allowance ends, the next catch-up pass gives that mail its local labels. Mail already on the device is read by a catch-up pass a few minutes after the app starts (and once more after an app update brings a new model); new mail is read about 10 seconds after it is downloaded, in batches. The model is loaded only while a batch runs and is dropped when the batch ends; opening a mail that was read never loads it again. Important, priority and the daily briefing stay with Wino Intelligence. With a model that has the action heads (after pack-v13), mail the model says needs action (required, or required under a condition) gets the Action label, shown as a chip with the action as a short verb ("Sign", "Reply", "Verify"…; "Action required" when the model is unsure of the type and for pay, update details and approve, which misled on real mail; tooltip "Action required: Sign"), in warning colours when the action is required. A mail with a one-time code the model is sure of shows a "Copy code" chip (copy glyph) in place of the action chip, or first among its labels when it has no action; the chip only shows that there is a code (list chips cannot be clicked) and the reader header's Copy code button copies it. Mail the model thinks is spam, a scam or phishing shows only a "Potential junk" chip (shield glyph, warning colours) and no other chip. Both apply only to mail with local labels; Intelligence's labels show as before. Settings > (account) > Mail classification has a "Potential junk" switch beside the other indicators (on by default); turning it off hides the junk chip, and junk mail then shows no chips.
+- **What:** Wino's local model reads every mail whose content is downloaded, once, and stores what it found: the smart labels Finance, Newsletter, Receipt, Security, Shipping, Social and Travel, and the dates, times, people and places in the current message. The mail list shows the labels as the same chips Wino Intelligence uses; when Intelligence later processes a message, its labels replace the local ones. Mail Wino Intelligence is going to classify gets no local labels, only its dates, people and places: that is mail in a folder the account reads for "Smart labels" or "Briefing" (Windows setup) or under "What gets indexed" of an account with Smart Labels indexing on and "New mail" set to "Automatic" (other platforms), while the subscription is active and its monthly allowance is not used up. On-demand accounts, other folders and users without Intelligence keep local labels; when indexing is turned off, a folder leaves the selection or the subscription or allowance ends, the next catch-up pass gives that mail its local labels. Mail already on the device is read by a catch-up pass a few minutes after the app starts (and once more after an app update brings a new model); new mail is read about 10 seconds after it is downloaded, in batches. The model is loaded only while a batch runs and is dropped when the batch ends; opening a mail that was read never loads it again. Important, priority and the daily briefing stay with Wino Intelligence. With a model that has the action heads (after pack-v13), mail the model says needs action (required, or required under a condition) gets the Action label, shown as a chip with the action as a short verb ("Sign", "Reply", "Verify"…; "Action required" when the model is unsure of the type and for pay, update details and approve, which misled on real mail; tooltip "Action required: Sign"), in warning colours when the action is required. A mail with a one-time code the model is sure of shows a "Copy code" chip (copy glyph) in place of the action chip, or first among its labels when it has no action; the chip only shows that there is a code (list chips cannot be clicked) and the reader header's Copy code button copies it. Mail the model thinks is spam, a scam or phishing shows only a "Potential junk" chip (shield glyph, warning colours) and no other chip. Both apply only to mail with local labels; Intelligence's labels show as before. Settings > (account) > Mail classification has a "Potential junk" switch beside the other indicators (on by default); turning it off hides the junk chip, and junk mail then shows no chips.
 - **Where:**
   - Windows: the mail list rows.
   - macOS (Apple silicon) and Linux: the mail list rows (pending check).
@@ -1111,17 +1220,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Suggestion chips
 - **What:** One strip of chips above the body of a message or a draft, for what the local model found. The whole chip is the click target and the icon at its end says what a click does. Nothing is created, filled or set until you click.
-  - Reader: "Meeting" (a meeting request with a day and a time or place), "Deadline" (a deadline, or a day with by, before or until), "Follow up" (a request with a day and nothing to attend, such as "let me know in a week"), "Payment" (an amount with a day; the task is "Pay 49.00 EUR") and "Flight" (a flight number with a day) end in a chevron and open a menu with "Add to calendar" and "Create task" (Flight: "Add to calendar" only), then "Dismiss". "Add to calendar" opens the new event filled in; "Create task" opens the task dialog with the lists of the message's account. "Code", "Tracking" and "Order" end in a copy icon; a click copies the value and the icon is a check for two seconds.
+  - Reader: "Meeting" (a meeting request with a day and a time or place), "Deadline" (a deadline, or a day with by, before or until), "Follow up" (a request with a day and nothing to attend, such as "let me know in a week") and "Flight" (a flight number with a day) end in a chevron and open a menu with "Add to calendar" and "Create task" (Flight: "Add to calendar" only), then "Dismiss". "Add to calendar" opens the new event filled in; "Create task" opens the task dialog with the lists of the message's account. "Code", "Tracking" and "Order" end in a copy icon; a click copies the value and the icon is a check for two seconds.
   - Composer: read from your own text, one sentence at a time, about a second after you stop typing. "Meeting" ("Add to calendar after sending") and "You promised" ("Create task after sending") end in a chevron; picking an item only chooses it (the chip shows a check, picking it again clears it). When the server has taken the message, Wino creates the event in the default calendar and the task in the default list of the sending account, with the subject, the day and time and a place it found, no attendees, and no message. With Send later the event and the task are created when you schedule the message. A failed or undone send creates nothing. "Remind me if no reply by" ends in a bell: one click turns on the follow-up reminder for that day, a second click turns it off. "Attachment" ("Nothing is attached yet") opens the file picker.
   - Only the account of the message or the draft counts: without a task list in that account there is no "Create task", without a calendar it can write to no "Add to calendar", and a chip with nothing left is not shown.
   - At most three chips. Messages with an unsubscribe header get codes, numbers and flights only; a message with an invitation gets no meeting chip; days in the past offer nothing. "Dismiss" is the last menu item, and a right-click (or Shift+F10) on a chip without a menu; "Dismiss all" is at the end of the strip. A dismissed chip stays away for that message.
 - **Where:**
-  - Windows: the reading pane and pop-out reader, and the composer.
-  - macOS (Apple silicon): the reader, under the sender block, and the composer, above the body. The chip menus are pop-up menus; a right-click or Control-click on any chip shows its menu with "Dismiss".
-  - Linux: the reader, under the sender block, and the composer, above the body. A right-click, a long press, the Menu key or Shift+F10 on a chip shows its menu with "Dismiss".
+  - Windows: the reader and the pop-out reader show one Wino Intelligence row for Wino Intelligence and the suggestions: no box, no title, 32 px high, its text on the text edge of the mail header and body. From left to right: the lead action button, the summary sentence (without one, the first suggestion's kind and value, such as "Meeting  Thu, Jan 7, 3:00 PM"), the labels, then the Translate and Summarize icon buttons and the chevron at the far right. The lead action is a link with its icon (no fill at rest, accent text like a hyperlink) and runs its first action on one click ("Copy 482913", "Pay 84.20 EUR"; beside a summary a fact without a verb reads its kind and value, such as "Meeting  Thu 3:00 PM"; a reply the sender waits for reads "Reply" in accent text instead of an "Action required" label; after Create task it is the plain status "Task created"). Clicking anywhere else on the row, Enter or Space opens it; the row itself stays as it is, only its fill changes on hover and press. The opened part shows a cut summary in full, then one quiet row per fact (icon, kind, value and its actions such as "Add to calendar", "Create task" or "Copy", shown as links); the lead fact has a row only when it offers more than the lead button's action, and then shows its kind, value and those other actions. The reader card has no dismiss: no dismiss buttons, no "Dismiss all", and it shows suggestions dismissed earlier again. Right-click or Shift+F10 on a fact offers its actions. Every row of the card, opened or not, starts on the mail header's text edge, and its last button ends on the header's right edge. With nothing more to show the row has no chevron and does not open. With Wino Intelligence on and nothing found there is no row: Translate and Summarize sit at the right end of the To line. With neither, nothing is shown. Esc closes an open form first, then the row. A reader 540 px wide or narrower puts the summary (two lines at most) and the labels under the first line. Actions Wino Intelligence stored for the mail come first, with the briefing card's buttons (Copy code, Add to calendar, Reply, and Pay, Track or Check in only with a verified https link). One fact is one button: a Wino Intelligence reply and the device's follow-up are one Reply, events match by their start and due dates by their day, and a code the device verified replaces a chip that read the same digits as "Tracking". The suggestions work without Wino Intelligence and Wino Intelligence without them; Narrator calls the row "Wino Intelligence", or "Suggestions" when Wino Intelligence is off. The composer keeps the strip above the body.
+  - macOS (Apple silicon): the reader and the pop-out reader show the same one Wino Intelligence card as Windows, under the sender block: a grey monochrome sparkle, the lead action as a link ("Reply", "Copy 482913", "Create task", "Process" while the message is not processed), the summary sentence or the first suggestion's kind and value, the labels as plain text with a small icon (the same labels as the mail list, without "Action required" and "Copy code" while a lead button carries them), then the Translate and Summarize icon buttons, always visible, and the chevron at the far right. A click anywhere else on the row, or Space and Return when keyboard navigation is on, opens or closes it; VoiceOver reads the row as a disclosure. The opened part shows a cut line in full, one row per further fact with its actions as links (right-click or Control-click for the same actions), and the translation form (source and target language, "Translate", "Translating…" with "Cancel", "Translated from" the language with "Show original" or "Show translation" and "Remove translation") or the summary ("Summarizing…" with "Cancel", the summary with "Copy", "Regenerate" and "Close summary"). Failures stay in the card with "Try again". Nothing in the card can be dismissed, and suggestions dismissed earlier show again. A reader 540 pt wide or narrower puts the line (two lines at most) and the labels under the first line. With Wino Intelligence on and nothing to show there is no card: Translate and Summarize sit at the end of the To line. The composer keeps the strip above the body; its chip menus are pop-up menus and a right-click or Control-click on any chip shows its menu with "Dismiss".
+  - Linux: the reader shows one Wino Intelligence card like Windows: a quiet grey sparkle, the lead action as a link, the summary (without one, the first suggestion's kind and value), the same labels as the mail list, the Translate and Summarize icon buttons (always visible) and the chevron at the far right. A click anywhere on the row outside its buttons opens and closes the card; the opened card shows a cut summary in full, the deadline, the suggestions (kind, value and their actions as links) and the Translate or Summarize panel. Nothing can be dismissed. With Wino Intelligence on and nothing found there is no card and the two icon buttons sit at the end of the To line. The composer keeps the strip above the body; a right-click, a long press, the Menu key or Shift+F10 on a chip shows its menu with "Dismiss".
   - iPhone, iPad and Android: no.
 - **Needs:** AI Features on and available, and the local model on the device. Task items need To Do on with a list, and calendar items need Calendar on with a writable calendar, in the account of the message.
-- **Code:** `src/Wino.Mail.ViewModels/Suggestions/MailSuggestion.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestionBuilder.cs`, `src/Wino.Mail.ViewModels/Suggestions/SuggestionDismissals.cs`, `src/Wino.Mail.ViewModels/Suggestions/AfterSendSuggestionActions.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Controls/MailSuggestionPresenter.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailSuggestionStrip.cs`, `src/Wino.Mail.Linux/Views/Mail/MailSuggestionStrip.cs`
+- **Code:** `src/Wino.Mail.MacOS/Views/Mail/ReaderIntelligenceCard.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailRenderingPageViewController.Intelligence.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestion.cs`, `src/Wino.Mail.ViewModels/Suggestions/MailSuggestionBuilder.cs`, `src/Wino.Mail.ViewModels/Suggestions/SuggestionDismissals.cs`, `src/Wino.Mail.ViewModels/Suggestions/ReaderSuggestionMerger.cs`, `src/Wino.Mail.ViewModels/Suggestions/AfterSendSuggestionActions.cs`, `controls/Wino.Mail.Controls.WinUI/IntelligenceHeader/WinoIntelligenceHeader.Compact.cs`, `src/Wino.Mail.ViewModels/Links/ConnectedItemsCoordinator.Suggestions.cs`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.Suggestions.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.Suggestions.cs`, `src/Wino.Mail.WinUI/Controls/MailSuggestionPresenter.xaml`, `src/Wino.Mail.MacOS/Views/Mail/MailSuggestionStrip.cs`, `src/Wino.Mail.Linux/Views/Mail/MailSuggestionStrip.cs`, `controls/Wino.Mail.Controls.Linux/Intelligence/WinoIntelligenceHeader.cs`, `src/Wino.Mail.Linux/Views/Mail/MailReaderView.IntelligenceActions.cs`
 
 ### Checks when you send
 - **What:** In the mail composer the local model reads your own text (not the quoted message or the signature).
@@ -1150,6 +1259,16 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Android uses one notification channel per account, plus calendar and alert channels.
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/NotificationSettingsPage.xaml`, `src/Wino.Mail.ViewModels/Common/NotificationSettingsPageViewModel.cs`
+
+### Custom notification sounds
+- **What:** Rules that change the sound of a new-mail notification. A rule has one condition ("Sender": an address such as `anna@company.com` or a domain such as `@company.com`; or "Subject contains") and one sound: a built-in one or your own WAV or MP3 file ("Choose a file…"), which Wino copies. The first matching rule wins; drag a rule, or press Alt+Up or Alt+Down on it, to change the order. One list applies to all accounts.
+  - A rule never raises a notification on its own: quiet hours, snooze and "Notify for" work as before. A summary of several new messages keeps the normal sound, and so does a notification that shows neither sender nor subject ("Hide notification content", or "Show in the notification" set to "Nothing — “New message”").
+  - "Reset notification settings" also removes all rules and the copied sound files.
+  - The rules are part of the settings backup, but the sound files are not. A rule whose file is missing on a device plays the normal sound.
+- **Where:** Windows and macOS: Settings > General > Notifications > "New mail" > "Custom notifications". macOS: the sounds are the Mac's alert sounds; your own file cannot be chosen, because the Mac's notification center does not play a file from the app's own storage, and a rule from another device that has one plays the normal sound. The row menu has "Move up" and "Move down".
+  - Linux: the same place. Your own file is a WAV (8 or 16 bits) or Ogg Vorbis file; MP3 does not play, because the desktop's sound library cannot read it.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/CustomNotificationSoundsPage.xaml`, `src/Wino.Mail.ViewModels/Common/CustomNotificationSoundsPageViewModel.cs`, `src/Wino.Services/CustomNotificationSoundService.cs`, `src/Wino.Core.Domain/Models/Notifications/CustomNotificationSoundMatcher.cs`, `src/Wino.Mail.MacOS/Views/Settings/CustomNotificationSoundsPageViewController.cs`, `src/Wino.Platform.Apple/Services/AppleCustomNotificationSounds.cs`
 
 ### Snooze notifications and quiet hours
 - **What:** "Snooze all notifications" for 30 minutes, 1 hour, 2 hours, "Rest of the day", "Until tomorrow, 8:00" or "Until I turn it back on". "Quiet hours" set a daily window ("Quiet from", "to", "Repeat on"). "Snooze automatically while presenting" waits while you share your screen (Windows and macOS).
@@ -1314,13 +1433,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
     - Delete deletes
   - **Calendar, People, To Do defaults:** Ctrl+N new event / contact / task, Delete deletes.
   - **Fixed shortcuts:**
-    - Ctrl+F find in the open message.
+    - F5 synchronizes the current mode, like the title bar's synchronization button (Windows).
+    - Ctrl+F find in the open message; F3 and Shift+F3 find the next and previous match, Esc closes the find bar (Windows).
     - Ctrl+Shift+V pastes plain text in the composer (Windows).
     - Right and Left expand and collapse a conversation in the message list; Right on an expanded conversation moves to its first message, and Left on a message moves back to its conversation (Windows).
-    - Cmd+, opens Settings on macOS; Ctrl+comma on Linux.
+    - Cmd+, opens Settings on macOS (it cannot be given to a shortcut there); Ctrl+comma on Linux.
     - Cmd+1 to Cmd+4 switch modes on macOS.
     - Opt+Cmd+F searches on macOS.
   - **Global shortcuts** (Windows, macOS): the companion shortcut and the Wino Assistant voice and typing shortcuts. On Linux the Wino Assistant shortcuts (Ctrl+Alt+P, Ctrl+Alt+A) go through the desktop's GlobalShortcuts portal and also work as fixed keys while Wino Mail is in front.
+  - **Shortcuts in tooltips** (Windows, macOS and Linux): the tooltips of the reader's and the message list's action buttons, "New mail", "New event", "New contact", "Send", the title bar's synchronization button and the find bar name the shortcut, for example "Synchronize mail (F5)" or "Reply (Ctrl+R)". They follow the shortcuts set in Settings. On macOS they use the menu notation ("Reply (⌘R)", "Next match (⌘G)"), the toolbar's mail action buttons name them too. On macOS ⇧⌘N (File > "Synchronize") synchronizes the current mode, as F5 does on Windows, and the synchronization button names it. On Linux the find bar names its own keys there: Return, Shift+Return and Escape.
 - **Where:**
   - Windows, macOS, Linux, iPad: Settings > General > Keyboard Shortcuts.
   - iPhone, Android: not available.
@@ -1343,12 +1464,42 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** A hardware keyboard.
 - **Code:** `src/Wino.Mail.ViewModels/CommandPalette/`, `src/Wino.Services/CommandPaletteUsageService.cs`, `src/Wino.Core.Domain/Models/Settings/SettingsSearchEntry.cs` (`GetSearchEntries`)
 
+### Accessibility
+- **What:** The Accessibility page holds the interface scale and options that adapt focus, keyboard navigation and announcements for screen readers and keyboard-only use. There is no master switch: every option works on its own and is off by default, and with every default Wino behaves as it does without them.
+  - **Display:** "Interface scale" (80%, 90%, 100%, 110%, 125%, 150%) makes text and controls larger or smaller in every window, on top of the display's scale. On Windows it needs a Windows App SDK that allows it; otherwise the row is disabled and says so.
+  - **Focus:** "Start in the main list", "Go to the list after choosing a folder or list", "Stay in place after delete".
+  - **Navigation keys:** "Pane and item keys". Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period, Previous message Ctrl+comma; "Go to navigation pane", "Go to list" and "Go to open item" are not assigned. Each key is changed with "Change" and also appears in Keyboard Shortcuts. Pane keys work in every mode and while writing a message; in a pop-out window they move between the header and the text.
+  - **Announcements:** "Announce results" speaks the result of actions, empty folders and lists, and the new calendar period.
+  - **Reading mail:** "Arrow keys in the message list" ("Open the message", the default, or "Only move focus; Enter opens"; on Windows Space then opens the focused message and stays in the list), "Enter opens the message text", "Fewer Tab stops in the reading pane".
+  - When a screen reader is running (Narrator or any reader that sets the system screen reader flag) and every option still has its default, Wino asks once, at the first window or after the welcome page: "Turn on the screen reader options?" with "Turn on" and "Not now". "Turn on" turns every option on, with "Only move focus; Enter opens"; either answer is final.
+- **Where:** Windows, macOS and Linux: Settings > General > Accessibility. Other platforms: not available.
+  - **macOS:** the same options, with Mac keys and AppKit focus:
+    - Keys: Next pane F6, Previous pane ⇧F6 (sidebar, list, reading pane or composer, details), Switch to Mail / Calendar / Contacts / To Do ⌘1 to ⌘4 (the View menu keys; with "Pane and item keys" on they also put focus on the list), Next message ⌃] and Previous message ⌃[, the keys Outlook for Mac uses. ⌘, opens Settings and ⌘. cancels in dialogs, so neither is used, and ⌘, cannot be given to any shortcut. On most Mac keyboards F6 needs Fn unless "Use F1, F2, etc. keys as standard function keys" is on. The key recorder records function keys, comma, period and the other punctuation keys.
+    - "Start in the main list" applies at launch, when a mode is switched, and when the window comes back from the Dock or from the background.
+    - "Go to the list after choosing a folder or list" follows Return or Space on a sidebar row; arrow keys still open the row they reach and keep focus in the sidebar, and a click never moves focus.
+    - "Only move focus; Enter opens": AppKit lists have no focus apart from the selection, so arrow keys move a highlight that VoiceOver reads without opening the message; Return opens it, a click opens the clicked row, and mail actions (Delete, the Message menu, the toolbar) act on the highlighted rows.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the message's row.
+    - "Stay in place after delete": after a delete, archive or move the list highlights the row that took the removed one's place (Auto select next item still opens it); To Do and Contacts select the next task or contact. The calendar surface keeps focus by itself.
+    - "Fewer Tab stops in the reading pane" makes the reader's commands and its recipients one Tab stop each, walked with the arrow keys. Tab reaches buttons only while Full Keyboard Access (System Settings > Keyboard > Keyboard navigation) is on; without it nothing changes.
+    - In a popped-out reader or composer window the pane keys move between the header and the text.
+    - The one-time offer is a sheet on the main window, or on the welcome window after Get started, when VoiceOver is running.
+  - **Linux:** the same page in GNOME preferences style, with a "Change" button on each key:
+    - Keys: Next pane F6, Previous pane Shift+F6, Switch to Mail / Calendar / Contacts / To Do Ctrl+1 to Ctrl+4, Next message Ctrl+period. Previous message is not assigned, because Ctrl+comma opens Settings in GNOME apps and cannot be given to any shortcut; Alt+Up and Alt+Down always move to the previous and next message. A key may be changed to the fixed Linux key that already does the same thing (F6, Shift+F6, Ctrl+1 to Ctrl+4).
+    - "Start in the main list" applies at launch, when a mode is switched, when the window comes back from the background and after the app lock opens.
+    - "Go to the list after choosing a folder or list" follows Enter on a sidebar row: the list takes focus once it has loaded, and an empty folder is announced instead.
+    - "Only move focus; Enter opens": Up, Down, Page Up, Page Down, Home and End move focus without selecting; Space opens the focused message and stays in the list; mail keys act on the focused row.
+    - "Enter opens the message text" puts focus in the message text with the caret at the top; Escape goes back to the list. Next and Previous message keep focus in the text when it was there.
+    - "Fewer Tab stops in the reading pane" is not shown: GTK has no single Tab stop for a group of controls.
+    - The screen reader is detected through the AT-SPI status, GNOME's screen reader switch or a running Orca; announcements go to Orca through GTK. The one-time offer appears once the main window has loaded (after the app lock opens).
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Core.Domain/Models/Accessibility/AccessibilityBehavior.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityPageViewModel.cs`, `src/Wino.Mail.ViewModels/Common/AccessibilityModeOffer.cs`, `src/Wino.Mail.WinUI/Views/Settings/AccessibilityPage.xaml`, `src/Wino.Mail.WinUI/Views/WinoAppShell.Accessibility.cs`, `src/Wino.Mail.WinUI/Views/Mail/MailListPage.AccessibilityMode.cs`, `src/Wino.Mail.WinUI/UiScale/UiScaleController.cs`, `src/Wino.Mail.MacOS/Infrastructure/MacUiScaleController.cs`, `src/Wino.Mail.Linux/Infrastructure/LinuxUiScaleController.cs`, `src/Wino.Platform.Windows/Services/WindowsScreenReaderDetector.cs`, `src/Wino.Mail.MacOS/Views/Settings/AccessibilityPageViewController.cs`, `src/Wino.Platform.MacOS/Services/MacScreenReaderAnnouncer.cs`, `src/Wino.Mail.MacOS/Views/WinoAppShellViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Accessibility.cs`, `src/Wino.Mail.MacOS/Infrastructure/AccessibilityPanes.cs`, `src/Wino.Platform.MacOS/Services/MacShortcutPlatformService.cs`, `src/Wino.Mail.Linux/Views/Settings/AccessibilityPage.cs`, `src/Wino.Mail.Linux/Views/Shell/ShellView.Accessibility.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.Accessibility.cs`, `src/Wino.Platform.Linux/Services/LinuxScreenReader.cs`
+
 ---
 
 ## Troubleshooting
 
 ### Logs and diagnostics
-- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" and Privacy Policy.
+- **What:** "Enable Logs", then "Share" or "Upload Logs" to send them to support with your "Diagnostic ID". The About page also has "Email support" (opens a new mail to support@winomail.app) and links to Website, GitHub, Discord Channel, "Rate in Store", "Donate via PayPal" (not on Android or in the App Store apps) and Privacy Policy.
 - **Where:** All platforms: Settings > General > About > "Diagnostics".
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AboutPage.xaml`

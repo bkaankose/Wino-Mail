@@ -97,6 +97,7 @@
                     </Style>
 
                     <Style TargetType="coreControls:WinoNavigationViewItem">
+                        <Setter Property="CornerRadius" Value="{ThemeResource WinoNavigationViewItemCornerRadius}" />
                         <Setter Property="ContentTransitions">
                             <Setter.Value>
                                 <TransitionCollection>
@@ -145,6 +146,8 @@
                 <coreStyles:WinoExpanderStyle />
                 <ResourceDictionary Source="/Styles/WinoAppShellNavigationViewStyle.xaml" />
                 <ResourceDictionary Source="/Styles/CalendarViewStyles.xaml" />
+                <!--  After WinoListViewStyles.xaml, which merges the WinUI defaults again and would win over the flat values.  -->
+                <coreStyles:WinoLayoutResources />
                 <ResourceDictionary Source="AppThemes/Default.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>

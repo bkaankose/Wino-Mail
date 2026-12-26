@@ -52,12 +52,7 @@ public partial class MessageListPageViewModel : MailBaseViewModel,
         MailOperation.MoveToJunk
     ];
 
-    private readonly List<MailListDisplayMode> availableMailSpacingOptions =
-    [
-        MailListDisplayMode.Compact,
-        MailListDisplayMode.Medium,
-        MailListDisplayMode.Spacious
-    ];
+    private readonly List<MailListDisplayMode> availableMailSpacingOptions;
 
     private readonly List<TimeFormatPreference> timeFormatPreferenceOptions =
     [
@@ -164,12 +159,7 @@ public partial class MessageListPageViewModel : MailBaseViewModel,
     private static readonly Guid PreviewUrgentCategoryId = new("0F5C3B31-0F52-4E4E-9D45-1B7B3F4E5A04");
     private static readonly Guid PreviewClientCategoryId = new("0F5C3B31-0F52-4E4E-9D45-1B7B3F4E5A05");
 
-    public List<string> MailSpacingOptions { get; } =
-    [
-        Translator.SettingsPersonalizationMailDisplayCompactMode,
-        Translator.SettingsPersonalizationMailDisplayMediumMode,
-        Translator.SettingsPersonalizationMailDisplaySpaciousMode
-    ];
+    public List<string> MailSpacingOptions { get; }
 
     /// <summary>
     /// Single item list that feeds the preview row on top of the page. The preview is rendered by the
@@ -246,6 +236,14 @@ public partial class MessageListPageViewModel : MailBaseViewModel,
             }
         }
     }
+
+    private static string GetMailSpacingTitle(MailListDisplayMode mode) => mode switch
+    {
+        MailListDisplayMode.SingleLine => Translator.SettingsPersonalizationMailDisplaySingleLineMode,
+        MailListDisplayMode.Compact => Translator.SettingsPersonalizationMailDisplayCompactMode,
+        MailListDisplayMode.Medium => Translator.SettingsPersonalizationMailDisplayMediumMode,
+        _ => Translator.SettingsPersonalizationMailDisplaySpaciousMode
+    };
 
     private int selectedThreadItemSortingIndex;
     public int SelectedThreadItemSortingIndex
@@ -711,6 +709,10 @@ public partial class MessageListPageViewModel : MailBaseViewModel,
         _accountService = accountService;
         _statePersistenceService = statePersistenceService;
         _dialogService = dialogService;
+        availableMailSpacingOptions = platformCapabilities.SingleLineMailList
+            ? [MailListDisplayMode.SingleLine, MailListDisplayMode.Compact, MailListDisplayMode.Medium, MailListDisplayMode.Spacious]
+            : [MailListDisplayMode.Compact, MailListDisplayMode.Medium, MailListDisplayMode.Spacious];
+        MailSpacingOptions = [.. availableMailSpacingOptions.Select(GetMailSpacingTitle)];
         leftHoverActionIndex = availableHoverActions.IndexOf(PreferencesService.LeftHoverAction);
         centerHoverActionIndex = availableHoverActions.IndexOf(PreferencesService.CenterHoverAction);
         rightHoverActionIndex = availableHoverActions.IndexOf(PreferencesService.RightHoverAction);

@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Windows.Foundation;
+using WinRT;
 using Wino.Mail.Controls.AccountIcon;
 using Wino.Mail.Controls.Core.ContextFlyout;
 
@@ -16,6 +17,7 @@ namespace Wino.Mail.WinUI.Rendering;
 /// </summary>
 internal static class EngineContextMenu
 {
+    [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     public static void Show(FrameworkElement target, Point position, IReadOnlyList<ContextFlyoutMenuEntry> entries, ElementTheme theme)
     {
         var flyout = new MenuFlyout();
@@ -50,6 +52,13 @@ internal static class EngineContextMenu
 
         if (flyout.Items.Count == 0)
             return;
+
+        // A menu takes its flow direction from the element it opens on, and the mail view is always left to right.
+        if (target.Parent is FrameworkElement { FlowDirection: FlowDirection.RightToLeft } host)
+        {
+            position = target.TransformToVisual(host).TransformPoint(position);
+            target = host;
+        }
 
         flyout.ShowAt(target, new FlyoutShowOptions { Position = position, ShowMode = FlyoutShowMode.Standard });
     }

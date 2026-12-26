@@ -284,6 +284,7 @@ public partial class AccountCalendarStateService : ObservableRecipient,
                     existingCalendar.BackgroundColorHex = accountCalendar.BackgroundColorHex;
                     existingCalendar.IsExtended = accountCalendar.IsExtended;
                     existingCalendar.IsPrimary = accountCalendar.IsPrimary;
+                    existingCalendar.IsReadOnly = accountCalendar.IsReadOnly;
                     existingCalendar.IsSynchronizationEnabled = accountCalendar.IsSynchronizationEnabled;
                     existingCalendar.DefaultShowAs = accountCalendar.DefaultShowAs;
                 }
@@ -302,6 +303,7 @@ public partial class AccountCalendarStateService : ObservableRecipient,
                 existingCalendar.BackgroundColorHex = accountCalendar.BackgroundColorHex;
                 existingCalendar.IsExtended = accountCalendar.IsExtended;
                 existingCalendar.IsPrimary = accountCalendar.IsPrimary;
+                existingCalendar.IsReadOnly = accountCalendar.IsReadOnly;
                 existingCalendar.IsSynchronizationEnabled = accountCalendar.IsSynchronizationEnabled;
                 existingCalendar.DefaultShowAs = accountCalendar.DefaultShowAs;
             }

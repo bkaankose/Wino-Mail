@@ -8,6 +8,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models;
+using Wino.Core.Domain.Models.Accessibility;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.WinUI;
 using Wino.Mail.Controls.HotKeyInput;
@@ -83,11 +84,30 @@ public sealed partial class KeyboardShortcutDialog : ContentDialog
     {
         if (existingShortcut != null)
         {
-            _existingShortcutId = existingShortcut.Id;
+            _existingShortcutId = existingShortcut.Id == Guid.Empty ? null : existingShortcut.Id;
             SelectedMode = existingShortcut.Mode;
             _modifierKeys = existingShortcut.ModifierKeys;
             _key = existingShortcut.Key;
-            RefreshAvailableActions(existingShortcut.Action);
+
+            // An Accessibility mode key belongs to one action and works in every mode; only its key changes here.
+            if (AccessibilityShortcuts.IsAccessibilityAction(existingShortcut.Action))
+            {
+                SelectedMode = AccessibilityShortcuts.StorageMode;
+                AvailableActions = [new KeyboardShortcutActionViewModel(SelectedMode, existingShortcut.Action)];
+                ModePanel.Visibility = Microsoft.UI.Xaml.Visibility.Collapsed;
+                ActionComboBox.IsEnabled = false;
+                ApplyActions(AvailableActions[0]);
+
+                // The action list is disabled here and never takes focus, so the key field carries the action's name.
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(
+                    KeyInputTextBox,
+                    $"{AvailableActions[0].DisplayName}, {Translator.KeyboardShortcuts_KeyCombination}");
+            }
+            else
+            {
+                RefreshAvailableActions(existingShortcut.Action);
+            }
+
             KeyInputTextBox.Key = Enum.TryParse(_key, true, out VirtualKey key) ? key : VirtualKey.None;
             KeyInputTextBox.Modifiers = ToVirtualModifiers(_modifierKeys);
             Title = Translator.KeyboardShortcuts_EditTitle;
@@ -123,6 +143,13 @@ public sealed partial class KeyboardShortcutDialog : ContentDialog
                 ModifierKeys = _modifierKeys,
                 Action = SelectedAction.Action
             };
+            if (_keyboardShortcutService.IsReservedByPlatform(_key, _modifierKeys))
+            {
+                ShowError(Translator.KeyboardShortcuts_ReservedByWindows);
+                args.Cancel = true;
+                return;
+            }
+
             if (!_keyboardShortcutService.IsShortcutAllowed(candidate))
             {
                 ShowError(Translator.KeyboardShortcuts_InvalidShortcut);
@@ -134,7 +161,8 @@ public sealed partial class KeyboardShortcutDialog : ContentDialog
                     SelectedMode,
                     _key,
                     _modifierKeys,
-                    _existingShortcutId))
+                    _existingShortcutId,
+                    SelectedAction.Action))
             {
                 ShowError(Translator.KeyboardShortcuts_ShortcutInUse);
                 args.Cancel = true;
@@ -162,19 +190,48 @@ public sealed partial class KeyboardShortcutDialog : ContentDialog
         _key = e.Key.ToString();
         KeyInputTextBox.Key = e.Key;
         KeyInputTextBox.Modifiers = e.Modifiers;
+
+        if (_keyboardShortcutService.IsReservedByPlatform(_key, _modifierKeys))
+            ShowError(Translator.KeyboardShortcuts_ReservedByWindows);
     }
 
     private void RefreshAvailableActions(KeyboardShortcutAction selectedAction = KeyboardShortcutAction.None)
     {
         AvailableActions = GetAvailableActions(SelectedMode);
-        SelectedAction = AvailableActions.FirstOrDefault(x => x.Action == selectedAction) ?? AvailableActions.FirstOrDefault()!;
+        ApplyActions(AvailableActions.FirstOrDefault(x => x.Action == selectedAction) ?? AvailableActions.FirstOrDefault()!);
+    }
+
+    // Replacing the items clears the combo box selection, and the two-way binding writes that null back to
+    // SelectedAction before the selection binding runs, so the selection is applied again after the update.
+    private void ApplyActions(KeyboardShortcutActionViewModel selectedAction)
+    {
+        SelectedAction = selectedAction;
         Bindings.Update();
+        SelectedAction = selectedAction;
+        ActionComboBox.SelectedItem = selectedAction;
     }
 
     private void ShowError(string message)
     {
         ErrorTextBlock.Text = message;
         ErrorBorder.Visibility = Microsoft.UI.Xaml.Visibility.Visible;
+        AnnounceError(message);
+    }
+
+    // The error appears beside the focused field and never takes focus, so a screen reader is told about it directly.
+    [WinRT.DynamicWindowsRuntimeCast(typeof(Microsoft.UI.Xaml.UIElement))]
+    private void AnnounceError(string message)
+    {
+        var source = XamlRoot is { } root && Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(root) is Microsoft.UI.Xaml.UIElement focused
+            ? focused
+            : KeyInputTextBox;
+        var peer = Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.FromElement(source)
+                   ?? Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(source);
+        peer?.RaiseNotificationEvent(
+            Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationKind.Other,
+            Microsoft.UI.Xaml.Automation.Peers.AutomationNotificationProcessing.ImportantMostRecent,
+            message,
+            "KeyboardShortcutDialogError");
     }
 
     private static List<KeyboardShortcutActionViewModel> GetAvailableActions(WinoApplicationMode mode)

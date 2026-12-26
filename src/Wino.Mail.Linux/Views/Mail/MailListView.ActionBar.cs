@@ -73,7 +73,7 @@ internal sealed partial class MailListView
             if (string.IsNullOrEmpty(title)) continue;
             var captured = item;
             commands.Add(new MailReaderCommand(item.Operation.ToString(), MailOperationDisplay.GetGlyph(item.Operation), title, anchor => RunActionBarItem(captured, anchor),
-                item.IsEnabled && hasSelection, IsDestructive: item.Operation is MailOperation.SoftDelete or MailOperation.HardDelete));
+                item.IsEnabled && hasSelection, MailShortcutHints.Accelerator(_shortcuts, item.Operation), IsDestructive: item.Operation is MailOperation.SoftDelete or MailOperation.HardDelete));
         }
         if (commands.Count > 0 && commands[^1] is null) commands.RemoveAt(commands.Count - 1);
         bar.SetCommands([.. commands], null);

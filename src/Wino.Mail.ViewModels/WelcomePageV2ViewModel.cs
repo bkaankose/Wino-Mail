@@ -10,6 +10,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Settings;
 using Wino.Core.Domain.Messaging.Client.Navigation;
@@ -23,6 +24,7 @@ public partial class WelcomePageV2ViewModel : MailBaseViewModel
     private readonly IWinoAccountDataSyncService _syncService;
     private readonly AppearanceSnapshotService _appearance;
     private readonly IPlatformCapabilities _platformCapabilities;
+    private readonly AccessibilityModeOffer _accessibilityModeOffer;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(GetStartedCommand))]
@@ -40,8 +42,10 @@ public partial class WelcomePageV2ViewModel : MailBaseViewModel
     public WelcomePageV2ViewModel(IMessenger messenger, IMailDialogService dialogService,
                                   IWinoAccountDataSyncService syncService,
                                   AppearanceSnapshotService appearance,
-                                  IPlatformCapabilities platformCapabilities) : base(messenger)
+                                  IPlatformCapabilities platformCapabilities,
+                                  AccessibilityModeOffer accessibilityModeOffer) : base(messenger)
     {
+        _accessibilityModeOffer = accessibilityModeOffer;
         _dialogService = dialogService;
         _syncService = syncService;
         _appearance = appearance;
@@ -49,8 +53,10 @@ public partial class WelcomePageV2ViewModel : MailBaseViewModel
     }
 
     [RelayCommand(CanExecute = nameof(CanOpenWelcomeActions))]
-    private void GetStarted()
+    private async Task GetStartedAsync()
     {
+        await _accessibilityModeOffer.OfferIfNeededAsync();
+
         Messenger.Send(new BreadcrumbNavigationRequested(
             Translator.WelcomeWizard_Step2Title,
             AccountSetupNavigation.GetAddAccountPage(_platformCapabilities),
@@ -64,6 +70,8 @@ public partial class WelcomePageV2ViewModel : MailBaseViewModel
         var selected = await _dialogService.ShowMailClientImportDialogAsync();
         if (selected is not { Count: > 0 })
             return;
+
+        await _accessibilityModeOffer.OfferIfNeededAsync();
 
         Messenger.Send(new BreadcrumbNavigationRequested(
             Translator.MailClientImport_Title,
@@ -88,6 +96,7 @@ public partial class WelcomePageV2ViewModel : MailBaseViewModel
             await ExecuteUIThread(() => IsImportInProgress = true);
 
             var result = await _syncService.ImportAsync(new WinoAccountSyncSelection(), PromptSyncSecretAsync).ConfigureAwait(false);
+            await ExecuteUIThreadAsync(_accessibilityModeOffer.OfferIfNeededAsync).ConfigureAwait(false);
             if (result.ImportedMailboxCount > 0)
             {
                 ReportUIChange(new WelcomeImportCompletedMessage(result.ImportedMailboxCount, result.Appearance));
@@ -131,6 +140,7 @@ public partial class WelcomePageV2ViewModel : MailBaseViewModel
             await ExecuteUIThread(() => IsImportInProgress = true);
 
             var result = await _syncService.ImportFromFileAsync(fileContent, PromptSyncSecretAsync);
+            await ExecuteUIThreadAsync(_accessibilityModeOffer.OfferIfNeededAsync);
             if (result.ImportedMailboxCount > 0)
             {
                 ReportUIChange(new WelcomeImportCompletedMessage(result.ImportedMailboxCount, result.Appearance));

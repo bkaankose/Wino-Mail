@@ -23,7 +23,8 @@ public partial class ComposePageViewModel
     private readonly ISignatureService _signatureService;
 
     /// <summary>The signature HTML believed to be in the body, used to find a signature inserted without its wrapper.</summary>
-    private string _insertedSignatureHtml;
+    private string? _insertedSignatureHtml;
+    private Guid? _defaultSignatureId;
     private int _signatureGeneration;
 
     /// <summary>Signatures of <see cref="ComposingAccount"/>.</summary>
@@ -37,7 +38,7 @@ public partial class ComposePageViewModel
     /// <summary>The signature in the draft; null for none.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedSignaturePickerItem))]
-    public partial AccountSignature SelectedSignature { get; set; }
+    public partial AccountSignature? SelectedSignature { get; set; }
 
     public AccountSignature SelectedSignaturePickerItem => SelectedSignature ?? NoSignatureItem;
 
@@ -57,7 +58,6 @@ public partial class ComposePageViewModel
     {
         var generation = ++_signatureGeneration;
         var account = ComposingAccount;
-        var mime = CurrentMimeMessage;
         if (_signatureService == null || account == null)
         {
             await ExecuteUIThread(() =>
@@ -74,7 +74,7 @@ public partial class ComposePageViewModel
         try
         {
             var signatures = await _signatureService.GetSignaturesAsync(account.Id).ConfigureAwait(false);
-            var isFollowing = mime != null && (!string.IsNullOrEmpty(mime.InReplyTo) || mime.References.Count > 0);
+            var isFollowing = IsReply;
             var preferences = account.Preferences;
             var defaultId = preferences?.IsSignatureEnabled == true
                 ? (isFollowing ? preferences.SignatureIdForFollowingMessages : preferences.SignatureIdForNewMessages)
@@ -87,6 +87,7 @@ public partial class ComposePageViewModel
                 foreach (var signature in signatures.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase))
                     AvailableSignatures.Add(signature);
                 RebuildSignaturePickerItems();
+                _defaultSignatureId = defaultId;
                 if (keepSelection)
                 {
                     var currentId = SelectedSignature?.Id;
@@ -96,6 +97,7 @@ public partial class ComposePageViewModel
                 {
                     SelectedSignature = AvailableSignatures.FirstOrDefault(x => x.Id == defaultId);
                     _insertedSignatureHtml = SelectedSignature?.HtmlBody;
+                    _isTemplateSignature = false;
                 }
 
                 OnPropertyChanged(nameof(SelectedSignaturePickerItem));
@@ -115,20 +117,6 @@ public partial class ComposePageViewModel
             SignaturePickerItems.Add(signature);
     }
 
-    /// <summary>
-    /// Fills the subject from an applied template only while the draft has none, so a reply, a forward or a subject
-    /// the user typed keeps its own.
-    /// </summary>
-    public void ApplyTemplateSubject(EmailTemplate template)
-    {
-        if (template == null || string.IsNullOrWhiteSpace(template.Subject) || !string.IsNullOrWhiteSpace(Subject)) return;
-
-        Subject = template.Subject;
-    }
-
-    /// <summary>Reloads <see cref="AvailableEmailTemplates"/>, for example before showing the picker.</summary>
-    public Task RefreshEmailTemplatesAsync() => LoadEmailTemplatesAsync();
-
     /// <summary>Swaps the signature in the body; null or <see cref="NoSignatureItem"/> removes it.</summary>
     [RelayCommand]
     private async Task ApplySignatureAsync(AccountSignature signature)
@@ -138,15 +126,7 @@ public partial class ComposePageViewModel
 
         await ApplySignatureHtmlFunc(signature?.HtmlBody ?? string.Empty, _insertedSignatureHtml);
         _insertedSignatureHtml = signature?.HtmlBody;
+        _isTemplateSignature = false;
         SelectedSignature = signature;
-    }
-
-    /// <summary>Inserts the selected signature again after the body was replaced, for example by a template.</summary>
-    public async Task ReapplySignatureAsync()
-    {
-        if (ApplySignatureHtmlFunc == null || SelectedSignature?.HtmlBody is not { Length: > 0 } html) return;
-
-        await ApplySignatureHtmlFunc(html, null);
-        _insertedSignatureHtml = html;
     }
 }

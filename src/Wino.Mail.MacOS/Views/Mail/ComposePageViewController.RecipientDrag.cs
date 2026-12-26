@@ -14,7 +14,6 @@ namespace Wino.Mail.MacOS.Views.Mail;
 public sealed partial class ComposePageViewController
 {
     private const string RecipientDragType = "app.winomail.compose-recipients";
-    private static readonly char[] RecipientTextSeparators = [',', ';', '\n', '\r'];
     private static readonly TimeSpan RecipientDragSettleDelay = TimeSpan.FromMilliseconds(150);
     private static readonly TimeSpan RecipientDragPollDelay = TimeSpan.FromMilliseconds(500);
     private PendingRecipientDrop? _pendingRecipientDrop;
@@ -94,6 +93,7 @@ public sealed partial class ComposePageViewController
     private NSObject[] ReadRecipientDrop(NSTokenField tokenField, NSPasteboard pboard)
     {
         _pendingRecipientDrop = null;
+        _pendingRecipientPaste = null;
 
         // A copied token keeps the private type on the general pasteboard; only a drag moves it.
         if (IsDragPasteboard(pboard) && _recipientDrag is { Dropped: false } drag
@@ -105,15 +105,18 @@ public sealed partial class ComposePageViewController
         }
 
         var text = pboard.GetStringForType(NSPasteboardType.String.GetConstant()!) ?? string.Empty;
-        var addresses = new List<string>();
-        foreach (var part in text.Split(RecipientTextSeparators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        if (!IsDragPasteboard(pboard) && ComposeRecipientRules.IsList(text))
         {
-            var candidate = part.StartsWith("mailto:", StringComparison.OrdinalIgnoreCase) ? part[7..] : part;
-            if (ComposeRecipientRules.TryParseTyped(candidate, out var address, out var name))
-            {
-                if (name is not null) _recipientNames[address] = name;
-                addresses.Add(address);
-            }
+            _pendingRecipientPaste = new PendingRecipientPaste(tokenField, text);
+            return [new NSString(text)];
+        }
+
+        var addresses = new List<string>();
+        foreach (var entry in ComposeRecipientRules.ParseList(text))
+        {
+            if (!entry.IsValid || addresses.Contains(entry.Address, StringComparer.OrdinalIgnoreCase)) continue;
+            if (entry.Name is not null) _recipientNames[entry.Address] = entry.Name;
+            addresses.Add(entry.Address);
         }
 
         if (addresses.Count == 0) return [new NSString(text.Trim())];

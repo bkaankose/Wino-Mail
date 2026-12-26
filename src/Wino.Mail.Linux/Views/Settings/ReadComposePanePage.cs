@@ -104,7 +104,9 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
                 Settings.Switch(p, Translator.SettingsRendering_DraftCheckReadableText, null, WinoIconGlyph.None,
                     nameof(p.IsDraftReadableTextCheckEnabled), static s => s.IsDraftReadableTextCheckEnabled, static (s, v) => s.IsDraftReadableTextCheckEnabled = v),
                 Settings.Switch(p, Translator.SettingsRendering_DraftCheckSize, null, WinoIconGlyph.None,
-                    nameof(p.IsDraftMessageSizeCheckEnabled), static s => s.IsDraftMessageSizeCheckEnabled, static (s, v) => s.IsDraftMessageSizeCheckEnabled = v)));
+                    nameof(p.IsDraftMessageSizeCheckEnabled), static s => s.IsDraftMessageSizeCheckEnabled, static (s, v) => s.IsDraftMessageSizeCheckEnabled = v),
+                Settings.Switch(p, Translator.SettingsRendering_DraftCheckReplyAll, null, WinoIconGlyph.None,
+                    nameof(p.IsDraftReplyAllCheckEnabled), static s => s.IsDraftReplyAllCheckEnabled, static (s, v) => s.IsDraftReplyAllCheckEnabled = v)));
 
         AddGroup(Translator.SettingsRendering_RelatedHeader,
             Settings.Command(Translator.PrivacySecurity_Title, Translator.SettingsRendering_RelatedPrivacy_Description, WinoIconGlyph.Shield, vm.OpenPrivacySettingsCommand),

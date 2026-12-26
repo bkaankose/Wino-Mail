@@ -79,21 +79,21 @@ public class ContextMenuItemService(
             FolderOperationMenuItem.Create(FolderOperation.EditVirtualFolder)
         };
 
+        var mailGroup = new List<FolderOperationMenuItem>
+        {
+            FolderOperationMenuItem.Create(FolderOperation.MarkAllAsRead),
+            FolderOperationMenuItem.Create(FolderOperation.ArchiveAllMail),
+            FolderOperationMenuItem.Create(FolderOperation.DeleteAllMail)
+        };
+
         var orderGroup = new List<FolderOperationMenuItem>
         {
             FolderOperationMenuItem.Create(FolderOperation.MoveVirtualFolderUp, canMoveUp && !isInAccountList),
             FolderOperationMenuItem.Create(FolderOperation.MoveVirtualFolderDown, canMoveDown && !isInAccountList)
         };
 
-        var accountGroup = new List<FolderOperationMenuItem>();
-
-        if (hasAccount)
-        {
-            accountGroup.Add(FolderOperationMenuItem.Create(isInAccountList ? FolderOperation.MoveVirtualFolderBack : FolderOperation.ShowVirtualFolderInAccountList));
-            accountGroup.Add(FolderOperationMenuItem.Create(FolderOperation.HideVirtualFolderInAccount));
-        }
-
-        return JoinGroups(editGroup, orderGroup, accountGroup);
+        // The account placement actions (show in the account's list, move back, hide) live only in Customize folder list.
+        return JoinGroups(editGroup, mailGroup, orderGroup);
     }
 
     /// <summary>The groups in order with one separator between non-empty groups, never at either end.</summary>

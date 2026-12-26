@@ -360,6 +360,11 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                     insights[fileId] = analysis;
                 }
             }
+            else if (inputs.Count > 0 && AnalysesStoredMail && _availability.State != LocalAiState.Available)
+            {
+                // Turned off during the call: the next sweep offers these mails again.
+                MarkMissed(accountId);
+            }
 
             if (writes.Count == 0)
                 return insights;
@@ -553,6 +558,9 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
                 await Task.Delay(pageClock.Elapsed, _lifetime.Token).ConfigureAwait(false);
         }
 
+        if (_availability.State != LocalAiState.Available)
+            return false;
+
         _logger.Information("Local mail analysis: sweep finished for account {AccountId}, {Count} mails in {Seconds:0} s.",
             accountId, pending.Count, clock.Elapsed.TotalSeconds);
         return true;
@@ -615,9 +623,11 @@ public sealed class LocalMailAnalysisService : ILocalMailAnalysisService, IStart
         if (preferences is null)
             return string.Empty;
 
-        var folders = preferences.IsIntelligenceFolderSelectionInitialized
-            ? string.Join('\u001f', preferences.SelectedIntelligenceFolderIds.Order(StringComparer.Ordinal))
-            : "inbox";
+        var folders = preferences.IsIntelligenceSetUp
+            ? "setup\u001f" + preferences.IntelligenceFolderChoicesStorage
+            : preferences.IsIntelligenceFolderSelectionInitialized
+                ? string.Join('\u001f', preferences.SelectedIntelligenceFolderIds.Order(StringComparer.Ordinal))
+                : "inbox";
         return $"{account.IsMailAccessGranted}|{preferences.IsSemanticIndexingEnabled}|{preferences.AutomaticallyIndexNewMessages}|{folders}";
     }
 

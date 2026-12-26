@@ -96,7 +96,7 @@ internal sealed partial class WinoAccountPage
         var vm = ViewModel;
         var addOn = vm.ProAddOn;
         var upgrade = vm.ProUpgradeAddOn;
-        var row = WinoSettingsRows.Action(Translator.WinoAddOn_PRO_Name, null, WinoIconGlyph.Sparkle);
+        var row = WinoSettingsRows.Action(Translator.WinoAddOn_PRO_Name, null, WinoIconGlyph.WinoPro);
         Settings.Subtitle(row, vm, nameof(vm.ProSubtitleText), static s => s.ProSubtitleText);
 
         var loading = Settings.Visible(Adw.Spinner.New(), addOn, nameof(addOn.IsLoading), static a => a.IsLoading);

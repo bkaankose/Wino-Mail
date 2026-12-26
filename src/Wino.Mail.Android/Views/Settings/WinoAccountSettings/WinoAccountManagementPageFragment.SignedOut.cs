@@ -28,7 +28,7 @@ public sealed partial class WinoAccountManagementPageFragment
             var command = vm.SelectedBenefit?.CtaCommand;
             if (command?.CanExecute(null) == true) command.Execute(null);
         });
-        Bind.Bind(vm, nameof(vm.SelectedBenefit), s => s.SelectedBenefit, benefit => detail.Show(benefit));
+        Bind.Bind(vm, nameof(vm.SelectedBenefit), s => s.SelectedBenefit, benefit => detail.Show(benefit, SellsAddOns, vm.SignInCommand));
         return panel;
     }
 

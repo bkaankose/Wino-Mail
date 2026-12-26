@@ -25,6 +25,8 @@ public sealed class CalendarMonthPickerView : UIView
     private const double TodayCircle = 36;
     private const double BandHeight = 36;
     private const double BandRadius = BandHeight / 2;
+    private const double EventDotSize = 4;
+    private const double EventDotBottomGap = 5;
     private const int Rows = WinoMiniCalendarGrid.Rows;
     private const int Columns = WinoMiniCalendarGrid.Columns;
 
@@ -35,6 +37,7 @@ public sealed class CalendarMonthPickerView : UIView
     private DateOnly _displayMonth = WinoMiniCalendarGrid.MonthStart(DateOnly.FromDateTime(DateTime.Today));
     private IReadOnlySet<DateOnly> _selected = new HashSet<DateOnly>();
     private DateOnly? _circleDate;
+    private Func<DateOnly, bool>? _hasEvents;
     private DayOfWeek _firstDayOfWeek = CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
     private int _pendingShift;
     private nfloat _laidOutWidth = -1;
@@ -139,6 +142,20 @@ public sealed class CalendarMonthPickerView : UIView
         }
     }
 
+    /// <summary>Answers whether a day has events; such a day gets a dot under its number.</summary>
+    public Func<DateOnly, bool>? HasEvents
+    {
+        get => _hasEvents;
+        set
+        {
+            _hasEvents = value;
+            Refresh();
+        }
+    }
+
+    /// <summary>Redraws the event dots after the days with events change.</summary>
+    public void RefreshEventDots() => Refresh();
+
     public DayOfWeek FirstDayOfWeek
     {
         get => _firstDayOfWeek;
@@ -228,7 +245,7 @@ public sealed class CalendarMonthPickerView : UIView
         var todayText = WinoStyle.ReadableText(WinoStyle.Accent, TraitCollection);
         for (int index = 0; index < _pages.Length; index++)
         {
-            _pages[index].Update(_displayMonth.AddMonths(index - 1), _firstDayOfWeek, _selected, _circleDate, today, todayText, culture);
+            _pages[index].Update(_displayMonth.AddMonths(index - 1), _firstDayOfWeek, _selected, _circleDate, _hasEvents, today, todayText, culture);
             // Only the shown month is reachable by VoiceOver; the chevrons page.
             _pages[index].AccessibilityElementsHidden = index != 1;
         }
@@ -244,6 +261,7 @@ public sealed class CalendarMonthPickerView : UIView
     private sealed class MonthPage : UIView
     {
         private readonly UIButton[] _cells = new UIButton[WinoMiniCalendarGrid.CellCount];
+        private readonly UIView[] _dots = new UIView[WinoMiniCalendarGrid.CellCount];
         private readonly List<UIView> _bands = [];
         private readonly List<(int Row, int Start, int End, bool RoundLeading, bool RoundTrailing)> _runs = [];
         private readonly UIView _todayCircle;
@@ -265,10 +283,14 @@ public sealed class CalendarMonthPickerView : UIView
                 button.PrimaryActionTriggered += (_, _) => DateClicked?.Invoke(this, _gridStart.AddDays(cell));
                 _cells[index] = button;
                 AddSubview(button);
+                var dot = new UIView { UserInteractionEnabled = false, Hidden = true };
+                dot.Layer.CornerRadius = (nfloat)(EventDotSize / 2);
+                _dots[index] = dot;
+                AddSubview(dot);
             }
         }
 
-        public void Update(DateOnly month, DayOfWeek firstDayOfWeek, IReadOnlySet<DateOnly> selected, DateOnly? circleDate, DateOnly today, UIColor circleText, CultureInfo culture)
+        public void Update(DateOnly month, DayOfWeek firstDayOfWeek, IReadOnlySet<DateOnly> selected, DateOnly? circleDate, Func<DateOnly, bool>? hasEvents, DateOnly today, UIColor circleText, CultureInfo culture)
         {
             _gridStart = WinoMiniCalendarGrid.GridStart(month, firstDayOfWeek);
             _circleIndex = -1;
@@ -306,6 +328,11 @@ public sealed class CalendarMonthPickerView : UIView
                 button.TitleLabel.Font = WinoStyle.Fixed(18, isToday || isCircled ? UIFontWeight.Semibold : UIFontWeight.Regular);
                 button.AccessibilityLabel = date.ToString("D", culture);
                 button.AccessibilityTraits = isSelected ? UIAccessibilityTrait.Button | UIAccessibilityTrait.Selected : UIAccessibilityTrait.Button;
+
+                var dot = _dots[index];
+                dot.Hidden = hasEvents?.Invoke(date) != true;
+                if (!dot.Hidden)
+                    dot.BackgroundColor = isCircled ? circleText : date.Month == month.Month ? WinoStyle.SecondaryText : WinoStyle.TertiaryText;
             }
 
             _todayCircle.Hidden = _circleIndex < 0;
@@ -338,7 +365,11 @@ public sealed class CalendarMonthPickerView : UIView
             base.LayoutSubviews();
             double columnWidth = (double)Bounds.Width / Columns;
             for (int index = 0; index < _cells.Length; index++)
-                _cells[index].Frame = CellRect(index, columnWidth);
+            {
+                var cell = CellRect(index, columnWidth);
+                _cells[index].Frame = cell;
+                _dots[index].Frame = new CGRect((double)cell.GetMidX() - EventDotSize / 2, (double)cell.GetMaxY() - EventDotBottomGap - EventDotSize, EventDotSize, EventDotSize);
+            }
 
             for (int index = 0; index < _runs.Count && index < _bands.Count; index++)
             {

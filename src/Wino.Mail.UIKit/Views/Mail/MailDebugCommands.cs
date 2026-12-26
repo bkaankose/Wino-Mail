@@ -3,6 +3,7 @@ using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using UIKit;
 using Wino.Core.Domain.Entities.Shared;
+using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Navigation;
@@ -27,7 +28,9 @@ namespace Wino.Mail.UIKit.Views.Mail;
 /// <item><c>eml-activate [PATH]</c>: the .eml activation path (<c>IApplicationShellHost.OpenMailFileAsync</c>).</item>
 /// <item><c>seedmail</c>: the demo account (<see cref="MailDebugSeed"/>).</item>
 /// <item><c>whatsnew</c>, <c>whatsnew-dump</c>: What's New through its presenter.</item>
-/// <item><c>briefing [fake]</c>, <c>briefing-dump</c>: the Daily briefing panel (sheet on iPhone, overlay on iPad); fake fills sample cards.</item>
+/// <item><c>briefing [overlay]</c>, <c>briefing-dump</c>: the open items panel as a sheet, or as the 400 pt panel at the trailing edge;
+/// <c>briefing seed|clear|access</c> (<see cref="BriefingOpenItemsDebug"/>), <c>briefing group todo|waiting|goodtoknow|done</c>,
+/// <c>briefing done N</c>, <c>briefing markall N</c>, <c>briefing undo</c>, <c>briefing open N</c>, <c>briefing state</c>.</item>
 /// <item><c>close</c>: dismisses the top-most presented sheet.</item>
 /// </list>
 /// </summary>
@@ -142,7 +145,7 @@ internal sealed class MailDebugCommands(IServiceProvider services) : IApplicatio
         });
         UIKitDebugBridge.Register("whatsnew-dump", _ => OnUIAsync(() =>
             services.GetRequiredService<WhatsNewPresenter>().Page?.Dump() ?? "no page"));
-        UIKitDebugBridge.Register("briefing", args => OnUIAsync(() => Briefing(args)));
+        UIKitDebugBridge.Register("briefing", BriefingCommandAsync);
         UIKitDebugBridge.Register("briefing-dump", _ => OnUIAsync(() =>
             services.GetRequiredService<DailyBriefingPresenter>().Panel?.Dump() ?? "no panel"));
         UIKitDebugBridge.Register("close", _ => OnUIAsync(() =>
@@ -196,16 +199,79 @@ internal sealed class MailDebugCommands(IServiceProvider services) : IApplicatio
         return $"ok {typeof(TController).Name} {style}";
     }
 
+    private async Task<string> BriefingCommandAsync(string[] args)
+    {
+        BriefingOpenItemsDebug.Services ??= services;
+        var presenter = services.GetRequiredService<DailyBriefingPresenter>();
+        var vm = presenter.Panel?.ViewModel;
+        List<BriefingOpenItemViewModel> Cards() => vm?.Sections.SelectMany(static section => section).ToList() ?? [];
+        switch (args.Length > 0 ? args[0] : string.Empty)
+        {
+            case "seed":
+                return await BriefingOpenItemsDebug.SeedAsync(args.Length > 1 && args[1] == "old");
+            case "clear":
+                return await BriefingOpenItemsDebug.ClearAsync();
+            case "access":
+                DailyBriefingPresenter.DebugAccess = args.Length < 2 || args[1] != "off";
+                await presenter.DebugRefreshAsync();
+                return $"available {presenter.IsAvailable}, unseen {presenter.HasUnseenItems}";
+            case "group" when vm is not null && args.Length > 1:
+                await OnUIAsync(() =>
+                {
+                    vm.SelectedGroup = args[1].ToLowerInvariant() switch
+                    {
+                        "waiting" => BriefingLineGroup.Waiting,
+                        "goodtoknow" => BriefingLineGroup.GoodToKnow,
+                        "done" => BriefingLineGroup.Done,
+                        _ => BriefingLineGroup.ToDo,
+                    };
+                    return "ok";
+                });
+                return "ok";
+            case "done" when vm is not null && args.Length > 1:
+            {
+                var cards = Cards();
+                var index = int.Parse(args[1]);
+                if (index >= cards.Count) return "no card";
+                await vm.ToggleDoneCommand.ExecuteAsync(cards[index]);
+                return "ok " + cards[index].Title;
+            }
+            case "markall" when vm is not null && args.Length > 1:
+            {
+                var index = int.Parse(args[1]);
+                if (index >= vm.Sections.Count) return "no section";
+                await vm.MarkSectionDoneCommand.ExecuteAsync(vm.Sections[index]);
+                return "ok";
+            }
+            case "undo" when vm is not null:
+                await vm.UndoCommand.ExecuteAsync(null);
+                return "ok";
+            case "open" when vm is not null && args.Length > 1:
+            {
+                var cards = Cards();
+                var index = int.Parse(args[1]);
+                if (index >= cards.Count) return "no card";
+                await vm.OpenMailCommand.ExecuteAsync(cards[index]);
+                return "ok " + cards[index].Title;
+            }
+            case "state":
+                return await OnUIAsync(() => presenter.Panel?.Dump() ?? "no panel");
+            case "" or "overlay":
+                return await OnUIAsync(() => Briefing(args));
+            default:
+                return "open the panel first";
+        }
+    }
+
     private string Briefing(string[] args)
     {
         var presenter = services.GetRequiredService<DailyBriefingPresenter>();
-        if (args.Length > 0 && args[0] == "fake") return Fake(presenter);
-        if (IsPhone)
+        if (args.Length == 0 && _briefingOverlay is null)
         {
             presenter.PresentSheet();
             return "sheet";
         }
-        // iPad: the overlay panel on the trailing edge of the window's root, as the pad shell hosts it.
+        // The 400 pt panel on the trailing edge of the window's root, as a wide window would host it.
         if (_briefingOverlay is { } open)
         {
             open.WillMoveToParentViewController(null);
@@ -229,38 +295,11 @@ internal sealed class MailDebugCommands(IServiceProvider services) : IApplicatio
             panelView.TrailingAnchor.ConstraintEqualTo(content.TrailingAnchor),
             panelView.TopAnchor.ConstraintEqualTo(content.SafeAreaLayoutGuide.TopAnchor, 8),
             panelView.BottomAnchor.ConstraintEqualTo(content.BottomAnchor, -8),
-            panelView.WidthAnchor.ConstraintEqualTo((nfloat)DailyBriefingPanelViewController.PanelWidth)
+            panelView.WidthAnchor.ConstraintEqualTo((nfloat)BriefingOpenItemsPanelViewController.PanelWidth)
         ]);
         panel.DidMoveToParentViewController(root);
         _briefingOverlay = panel;
         return "overlay";
-    }
-
-    /// <summary>Sample cards matching the Briefing design board (Mac ShellExtrasDebug.Fake).</summary>
-    private static string Fake(DailyBriefingPresenter presenter)
-    {
-        if (presenter.Panel is not { } panel) return "open the panel first";
-        var vm = panel.ViewModel;
-        var account = new DailyBriefingAccount(new MailAccount { Id = Guid.NewGuid(), Name = "Sample", Address = "sample@example.com" });
-        var now = DateTimeOffset.Now;
-        DailyBriefingFact Fact(string headline, string summary, DateTimeOffset at, string priority, List<string> labels, List<MailSmartAction> actions)
-            => new(account.Account.Id, Guid.NewGuid(), Guid.NewGuid().ToString(), "hash", headline, "Sender", "sender@example.com", at, labels, priority, actions, headline, summary, DateTime.UtcNow);
-        var facts = new[]
-        {
-            Fact("Ayşe needs the Q4 milestones by Friday", "She shared roadmap notes and asks you to confirm the iOS release date before the planning call.", now.AddHours(-1), "urgent", ["action"], [new SuggestedReplyAction("Confirm the release date", "asks you to confirm", default)]),
-            Fact("PR #2318 waiting for your review", "GitHub: UIKit reader parity with the Mac command bar. 2 reviewers requested.", now.AddHours(-3), "normal", ["action", "social"], []),
-            Fact("Stripe invoice for September", "The Wino Mail tax invoice for Sep 1 – Sep 30 is ready to download.", now.AddHours(-6), "low", ["finance", "receipt"], []),
-            Fact("New sign-in to your account", "An iPhone in İstanbul signed in. Nothing to do if this was you.", now.AddDays(-1), "high", ["security"], [])
-        };
-        vm.Items.Clear();
-        var index = 0;
-        foreach (var fact in facts) vm.Items.Add(new DailyBriefingItem(fact, account) { IsNew = index++ < 2 });
-        vm.IsLoading = false;
-        vm.IsUnavailable = false;
-        vm.IsEmpty = false;
-        vm.IsFilteredEmpty = false;
-        vm.LoadError = string.Empty;
-        return "ok";
     }
 
     /// <summary>A multipart message with recipients, an HTML body with a link and a remote image, and two attachments.</summary>

@@ -66,7 +66,6 @@ internal sealed class ManageAccountsPage(AccountManagementViewModel viewModel, W
         var vm = ViewModel;
         var channels = WinoSettingsRows.Action(Translator.WinoUpgradeDescription, null, WinoIconGlyph.PersonSquare);
         Settings.Subtitle(channels, vm, nameof(vm.PurchaseChannelsDescription), static s => s.PurchaseChannelsDescription);
-        Settings.Bind(vm, nameof(vm.UpgradePanelDescription), static s => s.UpgradePanelDescription, text => channels.SetTitle(text ?? string.Empty));
 
         var usage = WinoSettingsRows.Action(string.Empty);
         var meter = Gtk.ProgressBar.New();
@@ -74,7 +73,6 @@ internal sealed class ManageAccountsPage(AccountManagementViewModel viewModel, W
         meter.SetSizeRequest(160, -1);
         WinoA11y.Label(meter, Translator.WinoUpgradeDescription);
         WinoSettingsRows.Suffix(usage, meter);
-        Settings.Visible(usage, vm, nameof(vm.IsAccountUsageVisible), static s => s.IsAccountUsageVisible);
         void Update()
         {
             usage.SetTitle(vm.UsedAccountsString);
@@ -84,7 +82,6 @@ internal sealed class ManageAccountsPage(AccountManagementViewModel viewModel, W
         }
         Settings.Bind(vm, nameof(vm.UsedAccountsString), static s => s.UsedAccountsString, _ => Update());
         Settings.Bind(vm, nameof(vm.IsAccountCreationBlocked), static s => s.IsAccountCreationBlocked, _ => Update());
-        Settings.Bind(vm, nameof(vm.HasUnlimitedAccountProduct), static s => s.HasUnlimitedAccountProduct, _ => Update());
 
         var purchase = WinoSettingsRows.Action(Translator.WinoUpgradeDialog_Title, Translator.WinoUpgradeDialog_Description);
         WinoSettingsRows.Suffix(purchase, Settings.Button(Translator.WinoUpgradeButton, vm.UpgradeCommand, suggested: true, icon: WinoIconGlyph.Sparkle));

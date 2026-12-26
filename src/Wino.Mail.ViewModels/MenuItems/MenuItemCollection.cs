@@ -5,6 +5,7 @@ using System.Linq;
 using Wino.Core.Domain.Collections;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Folders;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.MenuItems.Contracts;
 
@@ -44,6 +45,14 @@ public class MenuItemCollection : ObservableRangeCollection<IMenuItem>
     public IEnumerable<IBaseFolderMenuItem> GetAllFolderMenuItems(Guid folderId)
         => EnumerateFolderMenuItems(this.ToList())
             .Where(a => a.HandlingFolders.Any(b => b.Id == folderId))
+            .ToList();
+
+    /// <summary>The folders of one account that the pane lists, each once.</summary>
+    public List<IMailItemFolder> GetListedFolders(Guid accountId)
+        => EnumerateFolderMenuItems(this.ToList())
+            .SelectMany(item => item.HandlingFolders)
+            .Where(folder => folder != null && folder.MailAccountId == accountId)
+            .DistinctBy(folder => folder.Id)
             .ToList();
 
     /// <summary>

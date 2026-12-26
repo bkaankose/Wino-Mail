@@ -24,7 +24,10 @@
 
     <!--  SystemBackdrop will be set by NewThemeService  -->
 
-    <Grid x:Name="ShellRoot">
+    <Grid x:Name="ShellRoot" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F5" Invoked="SynchronizeAcceleratorInvoked" />
+        </Grid.KeyboardAccelerators>
         <Grid.Resources>
             <DataTemplate x:Key="TitleBarSenderSuggestionTemplate" x:DataType="searchCore:SearchBarContactSuggestion">
                 <Grid
@@ -118,6 +121,7 @@
                                 HorizontalAlignment="Left"
                                 AutomationProperties.AutomationId="ShellSynchronizationButton"
                                 Canvas.ZIndex="1"
+                                AutomationProperties.AcceleratorKey="F5"
                                 Click="ShellSynchronizationButtonClicked"
                                 Visibility="Collapsed" />
                         </Grid>
@@ -497,6 +501,15 @@
             IsNavigationStackEnabled="False"
             Navigated="MainFrameNavigated" />
 
+        <!--  Classic: a thin hairline under the title bar spanning both columns. Default height 0 (invisible).  -->
+        <Border
+            x:Name="ShellContentTopSeparator"
+            Grid.Row="1"
+            Height="{ThemeResource ShellContentTopSeparatorHeight}"
+            VerticalAlignment="Top"
+            Background="{ThemeResource ShellContentTopSeparatorBrush}"
+            IsHitTestVisible="False" />
+
         <!--  Overlays the navigated frame without a scrim, so the shell underneath stays interactive.  -->
         <coreControls:ShellSidePaneHost
             x:Name="SidePaneHost"
@@ -520,27 +533,5 @@
             Closed="ShellInfoBar_Closed"
             IsClosable="False"
             IsOpen="False" />
-
-        <!--
-            Instant push introduction for installs that had accounts before it existed. It points at the Wino Account
-            button in the title bar; the icon is set from code with the colorful font for the current theme.
-        -->
-        <TeachingTip
-            x:Name="RelayIntroductionTip"
-            Title="{x:Bind domain:Translator.RelayIntroduction_TipTitle, Mode=OneTime}"
-            Grid.RowSpan="2"
-            ActionButtonClick="RelayIntroductionTipActionClicked"
-            ActionButtonContent="{x:Bind domain:Translator.RelayIntroduction_TipAction, Mode=OneTime}"
-            AutomationProperties.AutomationId="ShellRelayIntroductionTip"
-            CloseButtonClick="RelayIntroductionTipCloseClicked"
-            IsLightDismissEnabled="False"
-            IsOpen="False"
-            KeyboardAcceleratorPlacementMode="Hidden"
-            PreferredPlacement="BottomLeft"
-            Subtitle="{x:Bind domain:Translator.RelayIntroduction_TipSubtitle, Mode=OneTime}">
-            <TeachingTip.KeyboardAccelerators>
-                <KeyboardAccelerator Key="Escape" Invoked="RelayIntroductionTipEscapeInvoked" />
-            </TeachingTip.KeyboardAccelerators>
-        </TeachingTip>
     </Grid>
 </winuiex:WindowEx>

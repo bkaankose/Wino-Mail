@@ -215,7 +215,7 @@ internal sealed class MailReaderCommandBar : IDisposable
         slot.Command = command;
         if (slot.Button is not { } button) return;
         if (previous?.Glyph != command.Glyph && slot.Icon is { } icon) WinoIcons.SetGlyph(icon, WinoIcons.Glyph(command.Glyph));
-        if (previous?.Title != command.Title)
+        if (previous?.Title != command.Title || previous?.Accelerator != command.Accelerator)
         {
             slot.Text?.SetText(command.Title);
             WinoA11y.Rename(button, command.Title);

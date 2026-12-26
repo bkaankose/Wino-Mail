@@ -5,6 +5,7 @@ using Wino.Tuval.Dom;
 using Wino.Tuval.Extraction;
 using Wino.Tuval.Html;
 using Wino.Tuval.Primitives;
+using Wino.Tuval.Unicode;
 
 namespace Wino.Services.Extensions;
 
@@ -28,6 +29,10 @@ public static class MailHtmlText
     /// <summary>The visible text with a line per block.</summary>
     public static string ToReadableText(string? html)
         => string.IsNullOrWhiteSpace(html) ? string.Empty : TextTools.GetReadableText(HtmlMailContent.FromHtml(html));
+
+    /// <summary>Whether the first letter of the visible text is a right-to-left one, such as Hebrew or Arabic.</summary>
+    public static bool StartsRightToLeft(string? html)
+        => Bidi.FirstStrongDirection(ToPreviewText(html)) == StrongDirection.Rtl;
 
     /// <summary>Whether the HTML uses formatting that plain text cannot keep: emphasis, links, images, lists, tables or headings.</summary>
     public static bool HasFormatting(string? html)

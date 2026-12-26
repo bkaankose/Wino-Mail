@@ -24,6 +24,7 @@ using Wino.Core.Domain.Models.Tasks;
 using Wino.Core.Domain.Misc;
 using Wino.Core.Requests;
 using Wino.Core.Requests.Tasks;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Data;
 using Wino.Mail.ViewModels.Helpers;
 using Wino.Core.Domain.Messaging.Client.Shell;
@@ -529,6 +530,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
     private readonly ISynchronizationManager _synchronizationManager;
 
+    private readonly AccessibilityAnnouncements _accessibilityAnnouncements;
+
     public ToDoPageViewModel(
         IMessenger messenger,
         ISynchronizationManager synchronizationManager,
@@ -547,9 +550,11 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         Links.ConnectedItemsCoordinator connectedItems = null,
         FlaggedMail.FlaggedMailListViewModel flaggedMail = null,
         ITaskTransferService taskTransferService = null,
-        ILocalAiService localAi = null) : base(messenger)
+        ILocalAiService localAi = null,
+        AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
     {
         _localAi = localAi;
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         _connectedItems = connectedItems;
         _taskTransferService = taskTransferService;
         FlaggedMail = flaggedMail;
@@ -1619,6 +1624,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
         if (_preferencesService is not null)
             _preferencesService.LastUsedTaskListId = destination.Id;
 
+        _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceTaskAdded);
+
         await ExecuteUIThread(() =>
         {
             QuickAddPills.Clear();
@@ -1645,6 +1652,9 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
 
         if (isCompleted && _preferencesService?.IsTaskCompletionSoundEnabled == true)
             _taskCompletionSound?.Play();
+
+        if (isCompleted)
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceTaskCompleted);
     }
 
     [RelayCommand]
@@ -1963,14 +1973,17 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
             return;
 
         // No confirmation: the delete waits behind the Undo bar.
-        await QueueMutationAsync(new TaskActionRequest(
+        if (await QueueMutationAsync(new TaskActionRequest(
             item.Task.MailAccountId,
             TaskSynchronizerOperation.DeleteTask,
             Task: item.Task,
             OriginalTask: item.Task)
         {
             AllowUndo = true
-        }).ConfigureAwait(false);
+        }).ConfigureAwait(false))
+        {
+            _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceTaskDeleted);
+        }
     }
 
     [RelayCommand]
@@ -2045,6 +2058,8 @@ public partial class ToDoPageViewModel : MailBaseViewModel, IShellMenuOwner, ISh
                 AllowUndo = true
             })
             .ToList()).ConfigureAwait(false);
+
+        _accessibilityAnnouncements?.Announce(Translator.AccessibilityMode_AnnounceTaskDeleted);
     }
 
     [RelayCommand]

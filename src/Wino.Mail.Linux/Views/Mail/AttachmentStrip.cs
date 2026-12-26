@@ -10,7 +10,7 @@ namespace Wino.Mail.Linux.Views.Mail;
 
 /// <summary>
 /// The reader's attachment strip (macOS layout): one row of tiles (file-type icon, name, type and size) that scrolls
-/// sideways, and "Save all attachments" for two or more. A click opens a tile; its context menu offers Open and Save.
+/// sideways, and "Save all attachments" for two or more. A click opens a tile; its context menu offers Open, Copy and Save.
 /// </summary>
 internal sealed class AttachmentStrip : IDisposable
 {
@@ -63,6 +63,7 @@ internal sealed class AttachmentStrip : IDisposable
     public Gtk.Widget Root => _root;
 
     public event Action<MailAttachmentViewModel>? OpenRequested;
+    public event Action<MailAttachmentViewModel>? CopyRequested;
     public event Action<MailAttachmentViewModel>? SaveRequested;
     public event Action<MailAttachmentViewModel>? SaveAsRequested;
     public event Action? SaveAllRequested;
@@ -95,11 +96,14 @@ internal sealed class AttachmentStrip : IDisposable
         _saveAllClicked.Dispose();
         Clear();
         OpenRequested = null;
+        CopyRequested = null;
         SaveRequested = null;
         SaveAsRequested = null;
         SaveAllRequested = null;
         CanSaveAs = null;
     }
+
+    internal bool DebugOpenMenu(int index) => _current[index].Button.ActivateAction(ContextMenu.PopupAction, null);
 
     internal MailAttachmentViewModel? DebugAttachment(int index) => index >= 0 && index < _attachments.Length ? _attachments[index] : null;
 
@@ -157,6 +161,7 @@ internal sealed class AttachmentStrip : IDisposable
         {
             builder
                 .Item(Translator.Buttons_Open, () => OpenRequested?.Invoke(attachment), icon: WinoIconGlyph.Open)
+                .Item(Translator.Buttons_Copy, () => CopyRequested?.Invoke(attachment), icon: WinoIconGlyph.Copy)
                 .Item(Translator.Buttons_Save, () => SaveRequested?.Invoke(attachment), icon: WinoIconGlyph.Save);
 
             if (CanSaveAs?.Invoke() == true)

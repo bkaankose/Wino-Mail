@@ -6,17 +6,11 @@
 /// </summary>
 public interface IApplicationConfiguration
 {
-    bool AllowLegacyDataMigration => false;
     string ApplicationDisplayName => "Wino Mail";
     /// <summary>
     /// Application data folder.
     /// </summary>
     string ApplicationDataFolderPath { get; set; }
-
-    /// <summary>
-    /// Publisher shared folder path.
-    /// </summary>
-    string PublisherSharedFolderPath { get; set; }
 
     /// <summary>
     /// Temp folder path of the application.

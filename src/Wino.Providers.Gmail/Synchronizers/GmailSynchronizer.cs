@@ -58,6 +58,7 @@ using Wino.Providers.Gmail.Interfaces;
 using Wino.Providers.Gmail.Synchronizers.Errors.Gmail;
 using Wino.Services.Extensions;
 using Wino.Services.Models.MailItem;
+using Wino.Tuval.Mime.Structure;
 using DriveFile = global::Wino.Providers.Gmail.Google.Apis.Drive.v3.Data.File;
 using GmailFilter = global::Wino.Providers.Gmail.Google.Apis.Gmail.v1.Data.Filter;
 using GmailMessagePart = global::Wino.Providers.Gmail.Google.Apis.Gmail.v1.Data.MessagePart;
@@ -2284,13 +2285,12 @@ IGmailChangeProcessor gmailChangeProcessor,
             }
             else
             {
-                // Update existing folder. Right now we only update the name.
+                var parentRemoteFolderId = GoogleIntegratorExtensions.GetParentRemoteFolderId(remoteFolder, labelsResponse);
+                var isParentChanged = !string.Equals(existingLocalFolder.ParentRemoteFolderId ?? string.Empty, parentRemoteFolderId, StringComparison.Ordinal);
 
-                // TODO: Moving folders around different parents. This is not supported right now.
-                // We will need more comphrensive folder update mechanism to support this.
-
-                if (ShouldUpdateFolder(remoteFolder, existingLocalFolder))
+                if (isParentChanged || ShouldUpdateFolder(remoteFolder, existingLocalFolder))
                 {
+                    existingLocalFolder.ParentRemoteFolderId = parentRemoteFolderId;
                     existingLocalFolder.FolderName = GoogleIntegratorExtensions.GetFolderName(remoteFolder.Name);
                     existingLocalFolder.TextColorHex = remoteFolder.Color?.TextColor;
                     existingLocalFolder.BackgroundColorHex = remoteFolder.Color?.BackgroundColor;
@@ -2392,16 +2392,10 @@ IGmailChangeProcessor gmailChangeProcessor,
     {
         var singleRequest = _gmailService.Users.Messages.Get("me", messageId);
 
-        // Headers alone are sufficient when provider calendar integration is disabled.
-        singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Metadata;
-
-        if (Account.IsCalendarAccessGranted && Account.CalendarIntegrationSource == AccountIntegrationSource.Provider)
-        {
-            singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Full;
-            // Omit body data at the usual nesting levels. Preserve deeper parts in full
-            // so unusually nested invitations are still detectable.
-            singleRequest.Fields = "id,threadId,labelIds,snippet,historyId,internalDate,sizeEstimate,payload(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts))))";
-        }
+        // The part tree (no body data) gives the attachment flag and, with provider calendar, the invitation type.
+        // Deeper parts come in full so unusually nested files and invitations are still found.
+        singleRequest.Format = UsersResource.MessagesResource.GetRequest.FormatEnum.Full;
+        singleRequest.Fields = "id,threadId,labelIds,snippet,historyId,internalDate,sizeEstimate,payload(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts(mimeType,headers,filename,parts))))";
 
         return singleRequest;
     }
@@ -3295,6 +3289,33 @@ IGmailChangeProcessor gmailChangeProcessor,
             ParseSemanticAttachments(message?.Payload));
     }
 
+    /// <summary>
+    /// The part tree of a Gmail message as the renderer's MIME shape, so the attachment flag follows the same rule as
+    /// IMAP and the attachment index: inline images of the body are not files, nested files are.
+    /// </summary>
+    private static MimeShape ToMimeShape(GmailMessagePart part)
+    {
+        string? Header(string name)
+            => part.Headers?.FirstOrDefault(header => name.Equals(header.Name, StringComparison.OrdinalIgnoreCase))?.Value;
+
+        var mediaType = string.IsNullOrEmpty(part.MimeType) ? "application/octet-stream" : part.MimeType;
+        ContentDisposition.TryParse(Header("Content-Disposition") ?? string.Empty, out var disposition);
+        ContentType.TryParse(Header("Content-Type") ?? string.Empty, out var contentType);
+
+        var children = part.Parts?.Where(static child => child != null).Select(ToMimeShape).ToList() ?? [];
+        if (children.Count > 0 || mediaType.StartsWith("multipart/", StringComparison.OrdinalIgnoreCase))
+        {
+            string? start = null;
+            contentType?.Parameters.TryGetValue("start", out start);
+            return new MimeShape(mediaType, disposition?.Disposition, null, null, children, start);
+        }
+
+        var fileName = !string.IsNullOrEmpty(part.Filename) ? part.Filename : disposition?.FileName ?? contentType?.Name;
+        var contentId = Header("Content-ID") is { } id ? MailHeaderExtensions.StripAngleBrackets(id) : null;
+
+        return new MimeShape(mediaType, disposition?.Disposition, fileName, contentId, []);
+    }
+
     private static IReadOnlyList<SemanticMailAttachment> ParseSemanticAttachments(GmailMessagePart? root)
     {
         if (root is null)
@@ -3326,6 +3347,7 @@ IGmailChangeProcessor gmailChangeProcessor,
         if (criteria.ReceivedAfterUtc is { } after) terms.Add($"after:{after.ToUnixTimeSeconds()}");
         if (criteria.ReceivedBeforeUtc is { } before) terms.Add($"before:{before.ToUnixTimeSeconds()}");
         if (criteria.HasAttachments) terms.Add("has:attachment");
+        if (!string.IsNullOrWhiteSpace(criteria.AttachmentFileName)) terms.Add($"filename:({criteria.AttachmentFileName.Trim()})");
         if (criteria.ReadStatus == MailReadStatusFilter.Unread) terms.Add("is:unread");
         if (criteria.ReadStatus == MailReadStatusFilter.Read) terms.Add("is:read");
         if (criteria.IsFlagged) terms.Add("is:starred");
@@ -3489,6 +3511,63 @@ IGmailChangeProcessor gmailChangeProcessor,
         var networkCall = _gmailService.Users.Labels.Create(label, "me");
         return [new HttpRequestBundle<IGoogleApiRequest>(networkCall, request, request)];
     }
+
+    /// <summary>
+    /// Gmail nests labels by name ("Parent/Child") and renames nothing but the label it is given, so the label and each
+    /// label below it are renamed one by one. If a call fails part-way, the labels renamed so far keep their new
+    /// names and the others keep the old ones; the folder synchronization that follows shows that state.
+    /// </summary>
+    public override List<IRequestBundle<IGoogleApiRequest>> MoveFolder(MoveFolderRequest request)
+    {
+        IList<Label> labels;
+
+        try
+        {
+            labels = _gmailService.Users.Labels.List("me").Execute().Labels ?? [];
+        }
+        catch (Exception ex)
+        {
+            _logger.Warning(ex, "Failed to read the Gmail labels; folder {FolderId} is not moved.", request.Folder.RemoteFolderId);
+            return [];
+        }
+
+        var movedLabel = labels.FirstOrDefault(label => label.Id == request.Folder.RemoteFolderId);
+        var parentLabel = request.NewParentFolder == null ? null : labels.FirstOrDefault(label => label.Id == request.NewParentFolder.RemoteFolderId);
+
+        if (movedLabel?.Name == null || (request.NewParentFolder != null && parentLabel?.Name == null))
+        {
+            _logger.Warning("Gmail label {FolderId} or its new parent no longer exists; nothing is moved.", request.Folder.RemoteFolderId);
+            return [];
+        }
+
+        var oldName = movedLabel.Name;
+        var leafName = oldName[(oldName.LastIndexOf('/') + 1)..];
+        var newName = parentLabel == null ? leafName : $"{parentLabel.Name}/{leafName}";
+
+        var bundles = new List<IRequestBundle<IGoogleApiRequest>>
+        {
+            new HttpRequestBundle<IGoogleApiRequest>(_gmailService.Users.Labels.Update(RenamedLabel(movedLabel, newName), "me", movedLabel.Id), request, request)
+        };
+
+        var oldPrefix = oldName + "/";
+
+        foreach (var childLabel in labels.Where(label => label.Name != null && label.Name.StartsWith(oldPrefix, StringComparison.Ordinal)))
+        {
+            var childName = $"{newName}/{childLabel.Name[oldPrefix.Length..]}";
+
+            bundles.Add(new HttpRequestBundle<IGoogleApiRequest>(_gmailService.Users.Labels.Update(RenamedLabel(childLabel, childName), "me", childLabel.Id), request, request));
+        }
+
+        return bundles;
+    }
+
+    private static Label RenamedLabel(Label label, string name) => new()
+    {
+        Name = name,
+        Color = label.Color,
+        LabelListVisibility = label.LabelListVisibility,
+        MessageListVisibility = label.MessageListVisibility
+    };
 
     public override List<IRequestBundle<IGoogleApiRequest>> CreateRootFolder(CreateRootFolderRequest request)
     {
@@ -3978,6 +4057,10 @@ IGmailChangeProcessor gmailChangeProcessor,
         // Extract From header and parse name/address
         var fromHeaderValue = gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("From", StringComparison.OrdinalIgnoreCase))?.Value ?? "";
         var (fromName, fromAddress) = ExtractNameAndEmailFromHeader(fromHeaderValue);
+        var toHeaderValue = gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("To", StringComparison.OrdinalIgnoreCase))?.Value;
+        var toDisplay = !string.IsNullOrWhiteSpace(toHeaderValue) && InternetAddressList.TryParse(toHeaderValue, out var toAddresses)
+            ? MailRecipientDisplay.Format(toAddresses.Mailboxes.Select(mailbox => (mailbox.Name, mailbox.Address)))
+            : null;
 
         // Detect calendar invitation by checking Content-Type header (only if calendar access granted)
         var itemType = Account.IsCalendarAccessGranted ? GetMailItemTypeFromPayload(gmailMessage.Payload) : MailItemType.Mail;
@@ -3988,12 +4071,13 @@ IGmailChangeProcessor gmailChangeProcessor,
             Subject = HttpUtility.HtmlDecode(gmailMessage.Payload?.Headers?.FirstOrDefault(h => h.Name.Equals("Subject", StringComparison.OrdinalIgnoreCase))?.Value ?? ""),
             FromName = HttpUtility.HtmlDecode(fromName),
             FromAddress = fromAddress,
+            ToDisplay = toDisplay,
             PreviewText = HttpUtility.HtmlDecode(gmailMessage.Snippet ?? "").Trim(),
             ThreadId = gmailMessage.ThreadId,
             Importance = MailImportance.Normal, // Default importance without MIME parsing
             Id = gmailMessage.Id,
             IsDraft = isDraft,
-            HasAttachments = gmailMessage.Payload?.Parts?.Any(p => !string.IsNullOrEmpty(p.Filename)) ?? false,
+            HasAttachments = gmailMessage.Payload is { } payload && ToMimeShape(payload).HasMailAttachments(),
             IsRead = !isUnread,
             IsReadReceiptRequested = HasReadReceiptRequest(gmailMessage.Payload?.Headers),
             IsFlagged = isFlagged,
@@ -4041,6 +4125,8 @@ IGmailChangeProcessor gmailChangeProcessor,
             if (from != null)
                 copy.FromAddress = from.Address ?? string.Empty;
         }
+
+        copy.ToDisplay ??= MailRecipientDisplay.Format(mime.To.Mailboxes.Select(mailbox => (mailbox.Name, mailbox.Address)));
 
         if (string.IsNullOrEmpty(copy.MessageId))
             copy.MessageId = MailHeaderExtensions.NormalizeMessageId(mime.Headers[HeaderId.MessageId]);

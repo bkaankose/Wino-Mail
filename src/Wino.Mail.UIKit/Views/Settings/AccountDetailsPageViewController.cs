@@ -34,6 +34,7 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
     private readonly UIStackView _folderRows = WinoLayout.VStack(0);
     private BindingScope? _folderScope;
     private BindingScope? _calendarScope;
+    private AccountCalendarSettingsItemViewModel? _openCalendar;
     private bool _mailSettingsStarted;
 
     public string? PageTitle => ViewModel.Account?.Name;
@@ -214,6 +215,10 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         var list = AddSection(null, null);
         Bind.Collection(vm.AccountCalendarSettingsItems, () => RebuildCalendars(list));
         Bind.Visible(list, vm, nameof(vm.IsCalendarCapabilitySelected), s => s.IsCalendarCapabilitySelected);
+
+        if (!vm.CanAddCalendars) return;
+        var add = AddSection(null, null, NavigationRow(Translator.AdditionalCalendars_Title, () => vm.AddCalendarCommand.Execute(null)));
+        Bind.Visible(add, vm, nameof(vm.IsCalendarCapabilitySelected), s => s.IsCalendarCapabilitySelected);
     }
 
     /// <summary>One row per calendar of the account, each opening its page (sync, show as, color).</summary>
@@ -224,13 +229,22 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         list.Clear();
         foreach (var item in ViewModel.AccountCalendarSettingsItems.ToList())
         {
-            var row = SubPageRow(item.Name, item.IsSynchronizationEnabled ? Translator.Mobile_AccountCalendar_Syncing : Translator.Mobile_Settings_Value_Off,
-                () => BuildCalendarPage(item));
-            _calendarScope?.Own(new PropertyBinding<AccountCalendarSettingsItemViewModel, bool>(item, nameof(item.IsSynchronizationEnabled),
-                i => i.IsSynchronizationEnabled, on => row.Value = on ? Translator.Mobile_AccountCalendar_Syncing : Translator.Mobile_Settings_Value_Off, Dispatcher, ReportError));
+            var row = SubPageRow(item.Name, null, () => BuildCalendarPage(item));
+            // A calendar added by hand is never synchronized with the account's server.
+            if (!item.IsAdded)
+                _calendarScope?.Own(new PropertyBinding<AccountCalendarSettingsItemViewModel, bool>(item, nameof(item.IsSynchronizationEnabled),
+                    i => i.IsSynchronizationEnabled, on => row.Value = on ? Translator.Mobile_AccountCalendar_Syncing : Translator.Mobile_Settings_Value_Off, Dispatcher, ReportError));
             list.Add(row);
         }
         list.Hidden = list.RowCount == 0;
+
+        // The open page of a calendar that was just removed goes back to the list.
+        if (_openCalendar is { } open && ViewModel.AccountCalendarSettingsItems.All(item => item.Calendar.Id != open.Calendar.Id))
+        {
+            _openCalendar = null;
+            if (NavigationController is { } navigation && navigation.TopViewController is SettingsSubPageViewController && navigation.ViewControllers?.Length > 1)
+                navigation.PopViewController(!UIAccessibility.IsReduceMotionEnabled);
+        }
     }
 
     /// <summary>One calendar: the sync switch when the provider allows it, its show-as default and its color.</summary>
@@ -240,9 +254,12 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         var sync = item.IsSynchronizationConfigurable
             ? rows.SwitchRow(item, Translator.Mobile_CalendarAccount_Sync, nameof(item.IsSynchronizationEnabled), i => i.IsSynchronizationEnabled, (i, v) => i.IsSynchronizationEnabled = v, emphasized: true)
             : null;
-        AddSection(null, null, sync, rows.ChoiceRow<AccountCalendarSettingsItemViewModel, AccountCalendarShowAsOption>(item, Translator.Mobile_AccountCalendar_ShowAs,
-            i => i.ShowAsOptions.ToList(), option => option.DisplayText, nameof(item.SelectedShowAsOption), i => i.SelectedShowAsOption, (i, v) => i.SelectedShowAsOption = v,
-            itemsProperty: nameof(item.ShowAsOptions)));
+        var showAs = item.HasNewEventDefaults
+            ? rows.ChoiceRow<AccountCalendarSettingsItemViewModel, AccountCalendarShowAsOption>(item, Translator.Mobile_AccountCalendar_ShowAs,
+                i => i.ShowAsOptions.ToList(), option => option.DisplayText, nameof(item.SelectedShowAsOption), i => i.SelectedShowAsOption, (i, v) => i.SelectedShowAsOption = v,
+                itemsProperty: nameof(item.ShowAsOptions))
+            : null;
+        if (sync is not null || showAs is not null) AddSection(null, null, sync, showAs);
 
         var swatches = new WinoColorSwatchPicker { Colors = item.AvailableColors.Select(color => color.Hex).ToList() };
         WinoAccessibility.Label(swatches, Translator.Mobile_Account_Color);
@@ -255,6 +272,10 @@ public sealed class AccountDetailsPageViewController(AccountDetailsPageViewModel
         swatches.SelectionChanged += picked;
         Bindings.Own(new ActionDisposable(() => swatches.SelectionChanged -= picked));
         AddSection(Translator.Mobile_Account_Color, null, new WinoSettingsRow(string.Empty) { Detail = swatches });
+
+        _openCalendar = item.IsAdded ? item : null;
+        if (item.IsAdded && ViewModel.CanAddCalendars)
+            AddSection(null, null, rows.ActionRow(Translator.AdditionalCalendars_RemoveTitle, ViewModel.RemoveCalendarCommand, () => item, destructive: true));
     }
 
     private void BuildContactsApp()

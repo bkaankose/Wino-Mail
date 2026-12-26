@@ -15,6 +15,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Add an account](feature-guide.md#add-an-account) | Type your address; Wino finds the provider and signs in. | yes | yes | yes | yes | yes | yes |
 | [Supported providers](feature-guide.md#supported-providers) | Outlook, Gmail, IMAP, POP3, Exchange, local and known IMAP providers. | yes | yes | partial | partial | yes | yes |
 | [Import from other mail apps](feature-guide.md#import-from-other-mail-apps) | Set up accounts found in another mail app. | yes | partial | no | no | no | yes |
+| [Import mail from an Outlook data file](feature-guide.md#import-mail-from-an-outlook-data-file) | Copy the mail and folders of a .pst or .ost file to an account. | yes | yes | no | no | no | yes |
 | [Restore a backup](feature-guide.md#restore-a-backup) | Restore accounts and settings from a file or Wino Account. | yes | yes | partial | partial | partial | yes |
 
 ## Wino Account
@@ -47,6 +48,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Mail synchronization](feature-guide.md#mail-synchronization) | Scheduled and manual sync; widen the download period. | yes | yes | partial | partial | partial | yes |
 | [Folders](feature-guide.md#folders) | Folder menu: pin, rename, delete, create, empty, mark read. | yes | yes | yes | yes | ? | yes |
+| [Move folders by drag](feature-guide.md#move-folders-by-drag) | Drag a folder onto another folder, or onto its account, to move it with its mail and subfolders. | yes | yes | no | no | no | yes |
 | [Pinned folders](feature-guide.md#pinned-folders) | Pin folders to the top of the account. | yes | yes | yes | yes | yes | yes |
 | [Customize folder list and system folders](feature-guide.md#customize-folder-list-and-system-folders) | Rename, hide, reorder and color folders; map system folders. | yes | yes | yes | yes | yes | yes |
 | [Folders to synchronize](feature-guide.md#folders-to-synchronize) | Sync only system folders or all folders, new folders included. | yes | yes | yes | yes | yes | yes |
@@ -65,10 +67,12 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
 | [Full-content search](feature-guide.md#full-content-search) | Automatic, with no setting: downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | yes | no | no | no | yes |
 | [Reading pane and reader](feature-guide.md#reading-pane-and-reader) | Shows the open message, attachments and unsubscribe. | yes | yes | partial | ? | partial | yes |
+| [Copy attachment](feature-guide.md#reading-pane-and-reader) | Copy a received attachment as a file and paste it into a folder or another app. | yes | yes | yes | yes | yes | yes |
 | [Attachment save folder](feature-guide.md#rendering-settings) | Save attachments straight into a chosen folder instead of asking each time. | yes | yes | no | no | no | yes |
 | [Person hub](feature-guide.md#person-hub) | Everything with one person: overview, messages and files. | yes | yes | yes | yes | yes | yes |
 | [Reader actions](feature-guide.md#reader-actions) | Choose and reorder the buttons above an open message. | yes | yes | yes | yes | yes | yes |
 | [Find in message](feature-guide.md#find-in-message) | Find text in the open message. | yes | yes | yes | yes | yes | yes |
+| [Read aloud](feature-guide.md#read-aloud) | Speak the open message with the system voice. | yes | yes | yes | yes | yes | yes |
 | [Print and save a message](feature-guide.md#print-and-save-a-message) | Print, save as PDF or .eml, view source. | yes | yes | yes | yes | partial | yes |
 | [Open .eml files and mail links](feature-guide.md#open-eml-files-and-mail-links) | Open saved .eml files and mailto links. | yes | yes | ? | ? | ? | ? |
 | [Remote content and sender rules](feature-guide.md#remote-content-and-sender-rules) | Block remote content and trackers; per-sender rules. | yes | yes | yes | yes | yes | yes |
@@ -83,10 +87,12 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Draft upload retry](feature-guide.md#draft-upload-retry) | Retry a draft that could not reach the server. | yes | yes | yes | yes | yes | yes |
 | [Send later](feature-guide.md#send-later) | Schedule a message to send at a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Check before sending](feature-guide.md#check-before-sending) | Warn about missing picture text, hard colors, large messages. | yes | yes | yes | yes | yes | yes |
+| [Reply-all check](feature-guide.md#reply-all-check) | Warn before a reply to all goes to more than 10 recipients. | yes | yes | yes | yes | yes | yes |
 | [Reply style](feature-guide.md#reply-style) | Header block or quoted text in replies. | yes | yes | yes | yes | yes | yes |
 | [Signatures](feature-guide.md#signatures) | Per-account signatures for new messages and replies. | yes | yes | yes | yes | yes | yes |
-| [Email templates](feature-guide.md#email-templates) | Save reusable messages and insert them in the composer. | yes | yes | yes | yes | yes | yes |
+| [Email templates](feature-guide.md#email-templates) | Save reusable messages with recipients, a signature and placeholders, and insert them in the composer. | yes | yes | yes | yes | yes | yes |
 | [Aliases](feature-guide.md#aliases) | Send from other addresses of the same mailbox. | yes | yes | yes | yes | yes | yes |
+| [Send from a typed address](feature-guide.md#send-from-a-typed-address) | Type any address in the composer's "From" box without adding it as an alias. | yes | yes | yes | yes | yes | yes |
 | [Shared mailboxes](feature-guide.md#shared-mailboxes) | Read and send from mailboxes shared with you (Outlook). | yes | yes | yes | yes | yes | yes |
 | [Append sent messages to Sent folder](feature-guide.md#append-sent-messages-to-sent-folder) | Save sent copies for servers that do not. | yes | yes | yes | yes | yes | yes |
 | [Automatic replies](feature-guide.md#automatic-replies) | Send automatic replies while you are away. | yes | yes | yes | yes | ? | ? |
@@ -95,7 +101,8 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [S/MIME signing and encryption](feature-guide.md#smime-signing-and-encryption) | Sign and encrypt messages with certificates. | yes | yes | no | no | no | yes |
 | [Meeting invitations in mail](feature-guide.md#meeting-invitations-in-mail) | Answer invitations from the message. | yes | yes | yes | yes | yes | partial |
 | [Create a task or event from a message](feature-guide.md#create-a-task-or-event-from-a-message) | Turn a message into a linked task or event. | yes | yes | yes | yes | yes | yes |
-| [Storage](feature-guide.md#storage) | Scan and delete downloaded message content. | yes | yes | yes | yes | yes | yes |
+| [Storage](feature-guide.md#storage) | Delete downloaded message content. | yes | yes | yes | yes | yes | yes |
+| [Download and search status](feature-guide.md#storage) | Download and search index state per account, and rebuild the index. | yes | yes | no | no | no | yes |
 | [Unread badges](feature-guide.md#unread-badges) | Choose what counts toward the app icon badge. | yes | yes | partial | partial | partial | partial |
 | [Agenda in the title bar](feature-guide.md#agenda-in-the-title-bar) | Next 7 days of events from a title bar button. | yes | yes | no | no | no | yes |
 | [Jump List (Windows)](feature-guide.md#jump-list-windows) | Folders and actions in the taskbar Jump List. | yes | no | no | no | no | no |
@@ -105,11 +112,14 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Calendar views](feature-guide.md#calendar-views) | Day, week, work week, month and year views. | yes | yes | partial | yes | partial | yes |
+| [Event dots in the mini month](feature-guide.md#calendar-views) | A dot under each day that has an event or a due task. | yes | yes | yes | yes | yes | yes |
 | [Create and edit events](feature-guide.md#create-and-edit-events) | Quick event popup and full event editor. | yes | yes | partial | partial | partial | yes |
 | [Event details and responses](feature-guide.md#event-details-and-responses) | Event details with join, respond, reminder, print, delete. | yes | yes | partial | ? | partial | yes |
-| [Fill a new event from a past one](feature-guide.md#fill-a-new-event-from-a-past-one) | Typing an event title suggests past events; picking one fills the details you have not set. Location suggests past locations. | yes | no | no | no | no | no |
+| [Fill a new event from a past one](feature-guide.md#fill-a-new-event-from-a-past-one) | Typing an event title suggests past events; picking one fills the details you have not set. Location suggests past locations. | yes | no | yes | yes | yes | no |
+| [Scheduling assistant](feature-guide.md#scheduling-assistant) | Free times for you, the attendees and calendars shared with you, in the event editor. | yes | yes | yes | yes | yes | yes |
 | [Print the calendar](feature-guide.md#print-the-calendar) | Print or save the calendar as a list or month grid. | yes | yes | yes | yes | yes | yes |
 | [Calendar settings](feature-guide.md#calendar-settings) | Calendar preferences, rendering and per-calendar settings. | yes | yes | yes | yes | yes | yes |
+| [Additional calendars](feature-guide.md#additional-calendars) | Import a calendar file or add public holidays to an account; the calendars exist only in Wino. | yes | yes | yes | yes | yes | yes |
 | [Calendar sources](feature-guide.md#calendar-sources) | Outlook, Google, Exchange, CalDAV, local and webcal calendars. | yes | yes | ? | ? | ? | ? |
 
 ## Contacts (People)
@@ -120,6 +130,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Edit a contact](feature-guide.md#edit-a-contact) | Full contact editor. | yes | yes | yes | yes | yes | yes |
 | [People settings](feature-guide.md#people-settings) | Save location, name display, sort order, suggestions. | yes | yes | yes | yes | yes | yes |
 | [vCard files](feature-guide.md#vcard-files) | Open .vcf contact files. | no | yes | ? | ? | ? | yes |
+| [Share contacts as vCard](feature-guide.md#share-contacts-as-vcard) | Export, copy or send contacts as a .vcf file. | yes | yes | yes | yes | yes | yes |
 
 ## To Do
 
@@ -143,11 +154,11 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [Wino Intelligence overview](feature-guide.md#wino-intelligence-overview) | Optional AI subscription and its monthly allowances. | yes | yes | yes | yes | partial | yes |
+| [Wino Intelligence overview](feature-guide.md#wino-intelligence-overview) | Optional AI subscription with one monthly allowance for every feature, shown as a percentage. | yes | yes | yes | yes | partial | yes |
 | [AI provider access (consent)](feature-guide.md#ai-provider-access-consent) | Permission needed before any AI processing. | yes | yes | yes | yes | yes | yes |
 | [Smart Labels](feature-guide.md#smart-labels) | AI labels and priority on incoming mail. | yes | yes | yes | yes | yes | yes |
 | [Daily briefing](feature-guide.md#daily-briefing) | Daily summary of the messages that matter. | yes | yes | yes | yes | yes | yes |
-| [Summaries and translations](feature-guide.md#summaries-and-translations) | Summarize or translate the open message. | yes | yes | yes | yes | partial | yes |
+| [Summaries and translations](feature-guide.md#summaries-and-translations) | Summarize or translate the open message. | yes | yes | yes | yes | yes | yes |
 | [Rewrite](feature-guide.md#rewrite) | Rewrite a draft for tone and clarity. | yes | yes | yes | yes | ? | yes |
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
@@ -168,6 +179,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Mail, calendar and To Do notifications](feature-guide.md#mail-calendar-and-to-do-notifications) | Alerts for new mail, events and task reminders. | yes | yes | yes | yes | yes | yes |
+| [Custom notification sounds](feature-guide.md#custom-notification-sounds) | Your own sound for new mail from a sender or with a word in the subject. | yes | partial | no | no | no | partial |
 | [Snooze notifications and quiet hours](feature-guide.md#snooze-notifications-and-quiet-hours) | Pause notifications or set a daily quiet window. | yes | yes | partial | partial | partial | partial |
 | [Hide notification content](feature-guide.md#hide-notification-content) | Show only a message count for an account. | yes | yes | yes | yes | yes | yes |
 | [Live notifications (push relay)](feature-guide.md#live-notifications-push-relay) | Instant updates when mail reaches your server. | yes | partial | yes | yes | ? | no |
@@ -205,6 +217,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Keyboard shortcuts](feature-guide.md#keyboard-shortcuts-1) | Configurable shortcuts per mode. | yes | yes | no | yes | no | yes |
 | [Command palette](feature-guide.md#command-palette) | Open folders, settings, modes and quick actions from one search box. | yes | yes | no | no | no | yes |
+| [Accessibility](feature-guide.md#accessibility) | Interface scale, screen reader focus, pane keys and spoken results, each on its own. | yes | yes | no | no | no | yes |
 
 ## Troubleshooting
 

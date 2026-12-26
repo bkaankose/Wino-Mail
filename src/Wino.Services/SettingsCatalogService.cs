@@ -71,6 +71,7 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
         if (page == WinoPage.WinoIntelligenceManagementPage) return Translator.SemanticIndex_PageDescription;
         if (page == WinoPage.IntelligenceCoveragePage) return Translator.SemanticIndex_CoverageEditorPageDescription;
         if (page == WinoPage.RemoteContentRulesPage) return Translator.RemoteContentRules_Description;
+        if (page == WinoPage.CustomNotificationSoundsPage) return Translator.NotificationSettings_Mail_Custom_Description;
         if (page == WinoPage.VoiceBrainPage) return Translator.VoiceBrain_Description;
         if (page == WinoPage.VoiceControlSettingsPage) return Translator.VoiceControlSettings_Description;
         return SettingsCatalog.RootPage(page) == page ? RootDescription(page) : string.Empty;

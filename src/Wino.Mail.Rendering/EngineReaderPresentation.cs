@@ -38,12 +38,21 @@ public sealed class EngineReaderPresentation
                 return;
 
             _isHighContrast = value;
-            HighContrastChanged?.Invoke(this, EventArgs.Empty);
+            AppearanceChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
-    /// <summary>Raised on the UI thread when the system turns high contrast on or off.</summary>
-    public event EventHandler? HighContrastChanged;
+    /// <summary>
+    /// The colour of the line under found dates, from <see cref="IsDark"/>; the head gives its accent colour here. Null,
+    /// or a null result, keeps the default blue.
+    /// </summary>
+    public Func<bool, Rgba?>? HighlightLineColorSource { get; set; }
+
+    /// <summary>Raised on the UI thread when the system turns high contrast on or off, or the head's accent changed.</summary>
+    public event EventHandler? AppearanceChanged;
+
+    /// <summary>The head's accent colour changed: <see cref="HighlightLineColorSource"/> gives a new colour.</summary>
+    public void NotifyAccentChanged() => AppearanceChanged?.Invoke(this, EventArgs.Empty);
 
     public void SetTypography(string? fontFamily, double fontSize)
     {
@@ -57,7 +66,8 @@ public sealed class EngineReaderPresentation
         FontSizePx = fontSize is > 0 and < 200 ? (float)fontSize : DefaultFontSizePx;
     }
 
-    // Found dates are marked like Outlook marks them: a dashed blue line, which reads as neither a link nor a spelling mark.
+    // Found dates are marked with a dashed line, which reads as neither a link nor a spelling mark: in the head's accent
+    // colour when it gives one, else in blue as Outlook marks them.
     private static readonly Rgba FoundItemLineLight = new(15, 108, 189, 255);
     private static readonly Rgba FoundItemLineDark = new(71, 158, 245, 255);
 
@@ -66,7 +76,7 @@ public sealed class EngineReaderPresentation
         IsDark = IsDark,
         Method = Method,
         ForcedColors = IsHighContrast,
-        HighlightUnderlineColor = IsDark ? FoundItemLineDark : FoundItemLineLight,
+        HighlightUnderlineColor = HighlightLineColorSource?.Invoke(IsDark) ?? (IsDark ? FoundItemLineDark : FoundItemLineLight),
         HighlightUnderlineDashed = true
     };
 

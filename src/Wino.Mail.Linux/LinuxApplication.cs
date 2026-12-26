@@ -97,6 +97,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.ThemeEditorDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ListPickerDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailClientImportDebugActions.Register(application);
+            Infrastructure.Diagnostics.MailFileImportDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountDialogDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.FolderCategoryDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailFiltersDebugActions.Register(application, () => _services);
@@ -156,6 +157,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.ToDoDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ToDoGalleryDebugActions.Register(application);
             Infrastructure.Diagnostics.AppLockDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.AccessibilityDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.NotifyDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.StartupDebugActions.Register(application, () => _services, () => _window, () => _held);
             Infrastructure.Diagnostics.SoundDebugActions.Register(application, () => _services);
@@ -200,6 +202,7 @@ internal sealed class LinuxApplication
         Gtk.Window.SetDefaultIconName(Program.ApplicationId);
         var dataRoot = LinuxPaths.FromEnvironment().ApplicationDataRoot;
         WindowChrome.Apply(LinuxDesktopProfile.LoadEffectiveStyle(dataRoot));
+        LinuxUiScaleController.Apply(LinuxUiScaleController.LoadPercent(dataRoot));
         _window = new MainWindow(_application, WindowStateStore.LoadPlacement(dataRoot));
         _window.Window.OnCloseRequest += OnCloseRequest;
         // Launched at sign-in: services and synchronization run, the window waits for the next activation.

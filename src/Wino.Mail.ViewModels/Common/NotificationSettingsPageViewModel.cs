@@ -15,6 +15,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.PushRelay;
 using Wino.Core.Domain.Translations;
+using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Mail.ViewModels.Common.Data;
 using CommunityToolkit.Mvvm.Messaging;
@@ -67,6 +68,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
     private readonly IRelayIntroductionService? _introduction;
     private readonly ISyncCoordinator? _syncCoordinator;
     private readonly INotificationSoundProvider? _soundProvider;
+    private readonly ICustomNotificationSoundService? _customNotificationSoundService;
     private Dictionary<Guid, string> _accountNames = [];
     private bool _isApplyingPushRelaySnapshot;
     private bool _isSubscribedToPushRelay;
@@ -85,10 +87,12 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         IPlatformCapabilities capabilities,
         IRelayIntroductionService? introduction = null,
         ISyncCoordinator? syncCoordinator = null,
-        INotificationSoundProvider? soundProvider = null) : base(messenger)
+        INotificationSoundProvider? soundProvider = null,
+        ICustomNotificationSoundService? customNotificationSoundService = null) : base(messenger)
     {
         PreferencesService = preferencesService;
         _soundProvider = soundProvider;
+        _customNotificationSoundService = customNotificationSoundService;
         _pushRelay = pushRelay;
         _capabilities = capabilities;
         _introduction = introduction;
@@ -118,9 +122,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
             new(MailNotificationContent.Nothing, Translator.MailNotificationContent_Nothing)
         ];
 
-        SoundOptions = Enum.GetValues<NotificationSoundEvent>()
-            .Select(soundEvent => new NotificationSoundOption(soundEvent, GetNotificationSoundDisplayText(soundEvent)))
-            .ToArray();
+        SoundOptions = NotificationSoundOption.CreateAll();
 
         QuietHoursStanceOptions = (AccountQuietHoursStanceOption[])
         [
@@ -298,6 +300,11 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
                 SelectedTaskReminderTiming?.DisplayText ?? string.Empty,
                 GetOptionAt(TaskSnoozeOptions, SelectedTaskSnoozeIndex))
             : Translator.NotificationSettings_Tasks_Off;
+
+    public void OpenCustomNotificationSounds()
+        => Messenger.Send(new BreadcrumbNavigationRequested(
+            Translator.NotificationSettings_Mail_Custom_Title,
+            WinoPage.CustomNotificationSoundsPage));
 
     public NotificationSoundEvent SelectedMailSoundEvent => SelectedMailSound?.Value ?? NotificationSoundEvent.Mail;
     public NotificationSoundEvent SelectedCalendarSoundEvent => SelectedCalendarSound?.Value ?? NotificationSoundEvent.Reminder;
@@ -556,25 +563,6 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
 
     #endregion
 
-    /// <summary>
-    /// Opened from the upgrade introduction: switch instant push on through the toggle, so the privacy policy shows when
-    /// it has not been accepted. Declining the policy turns the toggle back off. Nothing happens when push is already on,
-    /// when the toggle is unavailable (for example, before Wino Account sign-in), or when the policy is already accepted.
-    /// </summary>
-    private void OfferInstantPushIfRequested(object? parameters)
-    {
-        if (parameters is not NotificationSettingsNavigationContext { OfferInstantPush: true })
-            return;
-
-        if (!IsPushRelayToggleVisible || !IsPushRelayToggleEnabled || IsPushRelayEnabled)
-            return;
-
-        if (_introduction is not { IsPolicyAcceptanceRequired: true })
-            return;
-
-        IsPushRelayEnabled = true;
-    }
-
     public override async void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
@@ -585,7 +573,6 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         SubscribeToPushRelay();
         PushRelayTestResultText = string.Empty;
         ApplyPushRelaySnapshot(_pushRelay.Snapshot);
-        OfferInstantPushIfRequested(parameters);
 
         // Opening the page is a moment the user looks at live notifications; a stalled relay tries again now.
         _syncCoordinator?.RequestRelayRetry(RelayRetryTrigger.SettingsOpened);
@@ -749,6 +736,7 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
         PreferencesService.FirstMailNotificationAction = MailOperation.MarkAsRead;
         PreferencesService.SecondMailNotificationAction = MailOperation.SoftDelete;
         PreferencesService.MailNotificationSoundEvent = NotificationSoundEvent.Mail;
+        _customNotificationSoundService?.SaveRules(Array.Empty<CustomNotificationSoundRule>());
 
         PreferencesService.AreCalendarRemindersEnabled = true;
         PreferencesService.CalendarNotificationSoundEvent = NotificationSoundEvent.Reminder;
@@ -1111,18 +1099,6 @@ public partial class NotificationSettingsPageViewModel : CoreBaseViewModel,
             NotificationSnoozePreset.UntilTurnedBackOn => Translator.NotificationSnooze_UntilTurnedBackOn,
             NotificationSnoozePreset.Custom => Translator.NotificationSnooze_Custom,
             _ => preset.ToString()
-        };
-
-    private static string GetNotificationSoundDisplayText(NotificationSoundEvent soundEvent)
-        => soundEvent switch
-        {
-            NotificationSoundEvent.Default => Translator.NotificationSound_Default,
-            NotificationSoundEvent.IM => Translator.NotificationSound_IM,
-            NotificationSoundEvent.Mail => Translator.NotificationSound_Mail,
-            NotificationSoundEvent.Reminder => Translator.NotificationSound_Reminder,
-            NotificationSoundEvent.SMS => Translator.NotificationSound_SMS,
-            NotificationSoundEvent.None => Translator.NotificationSound_None,
-            _ => soundEvent.ToString()
         };
 
     private static string GetOperationDisplayText(MailOperation action)

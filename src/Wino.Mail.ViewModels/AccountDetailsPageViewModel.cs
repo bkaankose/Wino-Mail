@@ -25,6 +25,7 @@ using Wino.Core.Domain.Models.Synchronization;
 using Wino.Core.Misc;
 using Wino.Core.Services;
 using Wino.Mail.ViewModels.Data;
+using Wino.Core.Domain.Messaging.Client.Calendar;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
@@ -284,8 +285,10 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         IExchangeConnectionTester? exchangeConnectionTester = null,
         IAccountReauthenticationService? reauthenticationService = null,
         IExchangeInteractiveSignInService? exchangeSignInService = null,
-        IAutomaticReplyService? automaticReplyService = null) : base(messenger)
+        IAutomaticReplyService? automaticReplyService = null,
+        IAdditionalCalendarService? additionalCalendarService = null) : base(messenger)
     {
+        _additionalCalendars = additionalCalendarService;
         _automaticReplies = automaticReplyService;
         _exchangeSignInService = exchangeSignInService;
         _dialogService = dialogService;
@@ -374,6 +377,8 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         base.RegisterRecipients();
         Messenger.Register<WinoIntelligenceEntitlementChanged>(this);
         Messenger.Register<AutomaticReplyStateChanged>(this);
+        Messenger.Register<CalendarListAdded>(this);
+        Messenger.Register<CalendarListDeleted>(this);
         SyncRange.RegisterRecipients();
         if (_entitlementService is not null)
             _ = RefreshEntitlementAsync();
@@ -383,6 +388,8 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
     {
         Messenger.Unregister<WinoIntelligenceEntitlementChanged>(this);
         Messenger.Unregister<AutomaticReplyStateChanged>(this);
+        Messenger.Unregister<CalendarListAdded>(this);
+        Messenger.Unregister<CalendarListDeleted>(this);
         SyncRange.UnregisterRecipients();
         base.UnregisterRecipients();
     }
@@ -1063,17 +1070,19 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
 
             foreach (var calendar in calendars)
             {
-                AccountCalendars.Add(calendar);
+                if (!calendar.IsAdded)
+                    AccountCalendars.Add(calendar);
+
                 AccountCalendarSettingsItems.Add(new AccountCalendarSettingsItemViewModel(
                     calendar,
                     ShowAsOptions,
                     AvailableColors,
-                    IsCalendarSynchronizationConfigurable,
+                    IsCalendarSynchronizationConfigurable && !calendar.IsAdded,
                     CalendarDefaultReminderOption.CreateOptions(_preferencesService.DefaultReminderDurationInSeconds, calendar.DefaultReminderInSeconds)));
             }
-        });
 
-        SelectedPrimaryCalendar = AccountCalendars.FirstOrDefault(calendar => calendar.IsPrimary) ?? AccountCalendars.FirstOrDefault();
+            SelectedPrimaryCalendar = AccountCalendars.FirstOrDefault(calendar => calendar.IsPrimary) ?? AccountCalendars.FirstOrDefault();
+        });
     }
 
     public AccountCalendarShowAsOption GetShowAsOption(CalendarItemShowAs showAs)
@@ -1193,6 +1202,7 @@ public partial class AccountDetailsPageViewModel : MailBaseViewModel, IRecipient
         base.OnPropertyChanged(e);
 
         if (!isLoaded || Account is null) return;
+        if (_isReloadingCalendars && e.PropertyName == nameof(SelectedPrimaryCalendar)) return;
         if (e.PropertyName is not (nameof(IsFocusedInboxEnabled) or nameof(IsAppendMessageSettinEnabled) or
             nameof(IsSignatureEnabled) or nameof(IsJumpListEnabled) or nameof(IsNotificationContentHidden) or
             nameof(SelectedPrimaryCalendar))) return;
@@ -1405,6 +1415,12 @@ public partial class AccountCalendarSettingsItemViewModel : ObservableObject
     public string TimeZone => Calendar.TimeZone;
     public string BackgroundColorHex => Calendar.BackgroundColorHex;
     public bool IsSynchronizationConfigurable { get; }
+
+    /// <summary>Added from a file or the holiday list, so the user can remove it.</summary>
+    public bool IsAdded => Calendar.IsAdded;
+
+    /// <summary>New events can be created, so the values they start with matter. An added read-only calendar never gets one.</summary>
+    public bool HasNewEventDefaults => !Calendar.IsAdded || !Calendar.IsReadOnly;
 
     [ObservableProperty]
     public partial bool IsSynchronizationEnabled { get; set; }

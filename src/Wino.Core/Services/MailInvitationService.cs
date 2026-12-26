@@ -239,7 +239,9 @@ public sealed class MailInvitationService : IMailInvitationService
             .ToList();
         var primaryAddress = aliases.FirstOrDefault(alias => alias.IsPrimary && !string.IsNullOrWhiteSpace(alias.AliasAddress))?.AliasAddress?.Trim()
                              ?? account.Address;
-        var calendars = await _calendarService.GetAccountCalendarsAsync(account.Id).ConfigureAwait(false) ?? [];
+        var calendars = (await _calendarService.GetAccountCalendarsAsync(account.Id).ConfigureAwait(false) ?? [])
+            .Where(calendar => !calendar.IsAdded)
+            .ToList();
         var storedItem = await FindStoredItemAsync(account, mailCopy, invitation, mode, calendars).ConfigureAwait(false);
 
         CalDavResourceSnapshot? snapshot = null;

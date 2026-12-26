@@ -8,7 +8,7 @@ DOWNLOAD_HOST="https://download.winomail.app"
 # links open (AppUrls.Website); the app accepts any https address on winomail.app or www.winomail.app.
 NOTES_URL="https://www.winomail.app"
 DOWNLOAD_PAGE_URL="https://www.winomail.app"
-MAINTAINER="Burak Kaan Köse <bkaankose@outlook.com>"
+MAINTAINER="Burak Kaan Köse <support@winomail.app>"
 APP_ID="app.winomail.Mail"
 INSTALL_DIR="usr/lib/wino-mail"
 DEB_ARCH="amd64"

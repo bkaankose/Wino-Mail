@@ -431,6 +431,15 @@ public sealed partial class MailListProjection : IDisposable
                 group.SelectMany(static block => block.Rows).ToArray()))
             .ToArray();
 
+        foreach (var group in desiredGroups)
+        {
+            var namesDay = group.Key is MailListProjectionGroupKey { NamesDay: true };
+            foreach (var row in group.Rows)
+            {
+                row.SetDayInGroupHeader(namesDay);
+            }
+        }
+
         if (isHardReset)
         {
             ResetGroups(desiredGroups);

@@ -33,7 +33,7 @@ public static class WinoStyle
     public static string DensityClass(MailListDisplayMode mode) => mode switch
     {
         MailListDisplayMode.Spacious => WinoCssClass.DensitySpacious,
-        MailListDisplayMode.Compact => WinoCssClass.DensityCompact,
+        MailListDisplayMode.Compact or MailListDisplayMode.SingleLine => WinoCssClass.DensityCompact,
         _ => WinoCssClass.DensityMedium
     };
 
@@ -46,6 +46,8 @@ public static class WinoStyle
             if (name != target) widget.RemoveCssClass(name);
         }
         widget.AddCssClass(target);
+        if (mode == MailListDisplayMode.SingleLine) widget.AddCssClass(WinoCssClass.DensitySingleLine);
+        else widget.RemoveCssClass(WinoCssClass.DensitySingleLine);
     }
 
     public static string AvatarClass(int paletteIndex)

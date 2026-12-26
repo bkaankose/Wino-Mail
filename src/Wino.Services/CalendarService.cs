@@ -46,7 +46,12 @@ public partial class CalendarService : BaseDatabaseService, ICalendarService
     }
 
     public Task<List<AccountCalendar>> GetAccountCalendarsAsync(Guid accountId)
-        => Connection.Table<AccountCalendar>().Where(x => x.AccountId == accountId).OrderByDescending(a => a.IsPrimary).ToListAsync();
+        => Connection.Table<AccountCalendar>()
+            .Where(x => x.AccountId == accountId)
+            .OrderByDescending(a => a.IsPrimary)
+            // Callers take the first writable calendar as the default, which must be one of the account's own.
+            .ThenBy(a => a.AddedKind)
+            .ToListAsync();
 
     public async Task InsertAccountCalendarAsync(AccountCalendar accountCalendar)
     {
@@ -107,18 +112,22 @@ public partial class CalendarService : BaseDatabaseService, ICalendarService
             transaction.Execute("DELETE FROM Reminder WHERE CalendarItemId IN (SELECT Id FROM CalendarItem WHERE CalendarId = ?)", accountCalendar.Id);
             transaction.Execute("DELETE FROM CalendarAttachment WHERE CalendarItemId IN (SELECT Id FROM CalendarItem WHERE CalendarId = ?)", accountCalendar.Id);
             transaction.Execute("DELETE FROM CalendarItem WHERE CalendarId = ?", accountCalendar.Id);
+            transaction.Execute("DELETE FROM AddedCalendarSource WHERE CalendarId = ?", accountCalendar.Id);
             transaction.Execute("DELETE FROM AccountCalendar WHERE Id = ?", accountCalendar.Id);
         }).ConfigureAwait(false);
 
         Messenger.Send(new CalendarListDeleted(accountCalendar));
     }
 
-    public async Task DeleteAccountCalendarDataAsync(Guid accountId)
+    public async Task DeleteAccountCalendarDataAsync(Guid accountId, bool keepAddedCalendars = false)
     {
         var accountCalendars = await Connection.Table<AccountCalendar>()
             .Where(calendar => calendar.AccountId == accountId)
             .ToListAsync()
             .ConfigureAwait(false);
+
+        if (keepAddedCalendars)
+            accountCalendars.RemoveAll(calendar => calendar.IsAdded);
 
         var deletedCalendarItems = new List<CalendarItem>();
         foreach (var accountCalendar in accountCalendars)
@@ -143,10 +152,11 @@ public partial class CalendarService : BaseDatabaseService, ICalendarService
             foreach (var accountCalendar in accountCalendars)
             {
                 transaction.Execute("DELETE FROM CalendarItem WHERE CalendarId = ?", accountCalendar.Id);
+                transaction.Execute("DELETE FROM AddedCalendarSource WHERE CalendarId = ?", accountCalendar.Id);
+                transaction.Execute("DELETE FROM AccountCalendar WHERE Id = ?", accountCalendar.Id);
             }
 
             transaction.Execute("DELETE FROM MailInvitationCalendarMapping WHERE AccountId = ?", accountId);
-            transaction.Execute("DELETE FROM AccountCalendar WHERE AccountId = ?", accountId);
         }).ConfigureAwait(false);
 
         foreach (var calendarItem in deletedCalendarItems)

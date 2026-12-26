@@ -78,7 +78,8 @@ public sealed partial class MailListPageViewController
                 ? anchor => ShowMovePopover(ViewModel.SelectedItems.ToArray(), anchor)
                 : null;
             commands.Add(new MailReaderCommand(MailOperationDisplay.GetGlyph(item.Operation), title,
-                () => Observe(ViewModel.ExecuteTopBarActionCommand.ExecuteAsync(captured)), item.IsEnabled && hasSelection, runFrom));
+                () => Observe(ViewModel.ExecuteTopBarActionCommand.ExecuteAsync(captured)), item.IsEnabled && hasSelection, runFrom,
+                ShortcutToolTips.ActionFor(item.Operation)));
         }
         if (commands.Count > 0 && commands[^1] is null) commands.RemoveAt(commands.Count - 1);
         _actionBar.SetCommands(commands, null);

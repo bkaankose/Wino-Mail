@@ -9,19 +9,25 @@ public readonly record struct RecipientToken(string Address, string? Name);
 /// <summary>
 /// A recipient field: wrapping chips and a trailing entry (Windows TokenizingTextBox, Mac NSTokenField). Enter, Tab, a comma
 /// or a semicolon commit the typed text; Backspace in an empty entry selects, then removes, the last chip; pasted lists are
-/// split. The head parses and validates through <see cref="Parse"/> and <see cref="Validate"/> and owns the recipients.
+/// split, or handed to <see cref="ListPasted"/> when the head listens. The head parses and validates through
+/// <see cref="Parse"/> and <see cref="Validate"/> and owns the recipients. The field shows at most
+/// <see cref="MaximumVisibleRows"/> rows of chips and scrolls inside after that.
 /// </summary>
 public sealed class WinoRecipientTokenBox : IDisposable
 {
     private const string PayloadMarker = "wino-recipient-chip";
     private const uint KeyReturn = 0xff0d, KeyPadEnter = 0xff8d, KeyTab = 0xff09, KeyBackSpace = 0xff08, KeyComma = 0x2c, KeySemicolon = 0x3b;
+    private const int MaximumVisibleRows = 4, LineSpacing = 4;
     private static readonly char[] Separators = [',', ';', '\n', '\r'];
+    private static readonly char[] ListSeparators = [',', ';', '\n', '\r', '\t'];
     private readonly Adw.WrapBox _root = Adw.WrapBox.New();
+    private readonly Gtk.ScrolledWindow _scroller = Gtk.ScrolledWindow.New();
     private readonly List<WinoRecipientChip> _chips = [];
     private readonly List<IDisposable> _subscriptions = [];
     private readonly string _dragGroup;
     private readonly string _accessibleLabel;
     private bool _splitting;
+    private string _lastText = string.Empty;
     private bool _disposed;
     private uint _focusIdle;
 
@@ -33,9 +39,18 @@ public sealed class WinoRecipientTokenBox : IDisposable
         _dragGroup = dragGroup;
         _root.AddCssClass(WinoCssClass.RecipientBox);
         _root.SetChildSpacing(4);
-        _root.SetLineSpacing(4);
+        _root.SetLineSpacing(LineSpacing);
         _root.SetHexpand(true);
         WinoA11y.Label(_root, accessibleLabel);
+
+        _scroller.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
+        _scroller.SetPropagateNaturalHeight(true);
+        _scroller.SetHasFrame(false);
+        _scroller.SetHexpand(true);
+        _scroller.SetChild(_root);
+        _subscriptions.Add(GtkSignals.Connect<Gtk.Widget>(h => _scroller.OnMap += h, h => _scroller.OnMap -= h, (_, _) => LimitHeight()));
+        var vertical = _scroller.GetVadjustment();
+        _subscriptions.Add(GtkSignals.Connect<Gtk.Adjustment>(h => vertical.OnChanged += h, h => vertical.OnChanged -= h, (_, _) => KeepEntryInView(vertical)));
 
         Entry = Gtk.Entry.New();
         Entry.SetHasFrame(false);
@@ -76,7 +91,7 @@ public sealed class WinoRecipientTokenBox : IDisposable
     }
 
     public string Id { get; }
-    public Gtk.Widget Root => _root;
+    public Gtk.Widget Root => _scroller;
     public Gtk.Entry Entry { get; }
     public string TypedText => Entry.GetText().Trim();
     public string[] Addresses => [.. _chips.Select(static chip => chip.Address)];
@@ -100,18 +115,44 @@ public sealed class WinoRecipientTokenBox : IDisposable
     /// <summary>A chip of the same group was dropped: address, name, source box id, recipient index before which it lands, and whether Ctrl asked for a copy.</summary>
     public event Action<WinoRecipientTokenBox, string, string?, string, int, bool>? DroppedFrom;
 
+    /// <summary>
+    /// A list was pasted into the entry (an insertion of more than one character holding a comma, semicolon, line break or
+    /// tab). The entry is emptied and the head gets its whole text; without a listener the box splits it itself.
+    /// </summary>
+    public event Action<WinoRecipientTokenBox, string>? ListPasted;
+
     /// <summary>Text from outside the composer was dropped before the recipient index; the head turns it into recipients.</summary>
     public event Action<WinoRecipientTokenBox, string, int>? TextDropped;
     public event Action<WinoRecipientTokenBox, WinoRecipientChip, double?, double?>? ChipMenuRequested;
 
+    /// <summary>Shows <paramref name="recipients"/>; chips that already match from the start are kept, so adding to the end adds one chip.</summary>
     public void SetRecipients(RecipientToken[] recipients)
     {
-        if (_chips.Count == recipients.Length && _chips.Select(static c => (c.Address, c.DisplayName)).SequenceEqual(recipients.Select(static r => (r.Address, string.IsNullOrWhiteSpace(r.Name) || string.Equals(r.Name.Trim(), r.Address, StringComparison.OrdinalIgnoreCase) ? null : r.Name.Trim()))))
-            return;
-        foreach (var chip in _chips) RemoveChipWidget(chip);
-        _chips.Clear();
-        foreach (var recipient in recipients) AddChip(recipient.Address, recipient.Name);
+        var kept = 0;
+        while (kept < _chips.Count && kept < recipients.Length
+               && _chips[kept].Address == recipients[kept].Address && _chips[kept].DisplayName == DisplayNameOf(recipients[kept]))
+            kept++;
+        if (kept == _chips.Count && kept == recipients.Length) return;
+        for (var index = _chips.Count - 1; index >= kept; index--)
+        {
+            RemoveChipWidget(_chips[index]);
+            _chips.RemoveAt(index);
+        }
+        for (var index = kept; index < recipients.Length; index++) AddChip(recipients[index].Address, recipients[index].Name);
     }
+
+    private static string? DisplayNameOf(RecipientToken recipient)
+        => string.IsNullOrWhiteSpace(recipient.Name) || string.Equals(recipient.Name.Trim(), recipient.Address, StringComparison.OrdinalIgnoreCase) ? null : recipient.Name.Trim();
+
+    /// <summary>Puts <paramref name="text"/> in the entry without splitting it, marked as an error when it holds entries that are not addresses.</summary>
+    public void ShowTyped(string text, bool error)
+    {
+        SetEntryText(text);
+        if (error) Entry.AddCssClass("error");
+    }
+
+    /// <summary>Announces <paramref name="message"/> to screen readers from the field.</summary>
+    public void Announce(string message) => _root.Announce(message, Gtk.AccessibleAnnouncementPriority.Medium);
 
     /// <summary>Shows <paramref name="badge"/> on the chip of <paramref name="address"/>; null hides it.</summary>
     public void SetBadge(string address, string? badge)
@@ -241,16 +282,50 @@ public sealed class WinoRecipientTokenBox : IDisposable
 
     private void TextEdited()
     {
+        var previous = _lastText;
+        var text = _lastText = Entry.GetText();
         if (_splitting) return;
-        var text = Entry.GetText();
         Entry.RemoveCssClass("error");
-        if (text.IndexOfAny(Separators) >= 0)
+        if (ListPasted is { } listPasted)
+        {
+            if (InsertedText(previous, text) is { Length: > 1 } inserted && inserted.AsSpan().IndexOfAny(ListSeparators) >= 0)
+            {
+                SetEntryText(string.Empty);
+                listPasted(this, text);
+                return;
+            }
+        }
+        else if (text.IndexOfAny(Separators) >= 0)
         {
             var parts = text.Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             SetEntryText(CommitParts(parts, refuseQuietly: true));
             return;
         }
         TextChanged?.Invoke(this);
+    }
+
+    // The text between the common start and the common end of the two texts: what an insertion, a paste or a replace added.
+    private static string InsertedText(string before, string after)
+    {
+        var start = 0;
+        while (start < before.Length && start < after.Length && before[start] == after[start]) start++;
+        var end = 0;
+        while (end < before.Length - start && end < after.Length - start && before[^(end + 1)] == after[^(end + 1)]) end++;
+        return after[start..^end];
+    }
+
+    private void LimitHeight()
+    {
+        Entry.Measure(Gtk.Orientation.Vertical, -1, out _, out var row, out _, out _);
+        if (row > 0) _scroller.SetMaxContentHeight(MaximumVisibleRows * row + (MaximumVisibleRows - 1) * LineSpacing);
+    }
+
+    // While the user types, chips added before the entry push it down; the field follows it.
+    private void KeepEntryInView(Gtk.Adjustment vertical)
+    {
+        if (Entry.GetFocusChild() is null) return;
+        var end = vertical.GetUpper() - vertical.GetPageSize();
+        if (end > vertical.GetValue()) vertical.SetValue(end);
     }
 
     private string CommitParts(string[] parts, bool refuseQuietly = false)
@@ -363,7 +438,7 @@ public sealed class WinoRecipientTokenBox : IDisposable
         _disposed = true;
         if (_focusIdle != 0) GLib.Functions.SourceRemove(_focusIdle);
         _focusIdle = 0;
-        Committed = null; Removed = null; MoveRequested = null; Refused = null; TextChanged = null; FocusLeft = null; DroppedFrom = null; TextDropped = null; ChipMenuRequested = null;
+        Committed = null; Removed = null; MoveRequested = null; Refused = null; TextChanged = null; FocusLeft = null; DroppedFrom = null; TextDropped = null; ListPasted = null; ChipMenuRequested = null;
         Parse = null; Validate = null; KeyFilter = null;
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();

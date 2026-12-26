@@ -119,8 +119,32 @@ public interface IPlatformCapabilities
     bool LocalAi => false;
 
     /// <summary>
+    /// The local text model reads mail here, so dates, times and requests are found (Windows, macOS on Apple silicon and
+    /// Linux). iPhone and iPad run only the attachment check.
+    /// </summary>
+    bool LocalAiMailInsights => false;
+
+    /// <summary>
     /// The head hosts the command palette and its Settings > General page (Windows, macOS and Linux). A head turns it
     /// on once it has the palette window and the page.
     /// </summary>
     bool CommandPalette => false;
+
+    /// <summary>
+    /// The head draws a single-line mail row (sender, subject and date on one line), so the mail spacing setting offers
+    /// it. A head turns it on once it has the row.
+    /// </summary>
+    bool SingleLineMailList => false;
+
+    /// <summary>
+    /// The head has the Accessibility settings page and implements its options. Elsewhere every option is off, whatever
+    /// the preferences say.
+    /// </summary>
+    bool AccessibilityMode => false;
+
+    /// <summary>
+    /// The head sets mail accounts up for Wino Intelligence (<see cref="IIntelligenceSetupService"/>). Its mail is then
+    /// processed only through the mail flow, for set-up accounts only; the automatic intelligence stream does not run.
+    /// </summary>
+    bool IntelligenceAccountSetup => false;
 }

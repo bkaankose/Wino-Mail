@@ -30,7 +30,7 @@ Record D1-D10 in `docs/decisions.md` in the first Wino commit that acts on them 
 ## 2. Architecture
 
 ```
-D:\Wino-AI  (new private repository, nuget.org packages, one version for all)
+D:\Wino-AI  (new private repository, packages on nuget.winomail.app, one version for all)
 ├─ src/Wino.AI.Abstractions   contracts only; no ONNX, no dependencies beyond the BCL
 ├─ src/Wino.AI                runtime host, model catalog, tokenizer, decoders, resolvers, Magika
 ├─ tools/wai                  console tool: run a model on text, evaluate a split, print memory
@@ -330,9 +330,9 @@ hit-testing (`HitTest(...).Date`) and `ContextTargetKind.Date`.
 
 ### 5.4 Release
 
-- Pack all packages (`dotnet pack packaging/<Platform> -c Release`), publish a new preview to nuget.org with
-  `NUGET_API_KEY` (see Wino's "Dependencies" rules), and wait for indexing.
-- **Wino bumps `WinoRendererVersion` to this release only in the same change that brings in Wino.AI with a ready
+- Pack all packages (`dotnet pack packaging/<Platform> -c Release`), publish the new version to nuget.winomail.app
+  with `scripts/publish-packages.ps1` (see Wino's "Dependencies" rules).
+- **Wino bumps the renderer package versions (`WinoTuvalVersion` and the others in `Directory.Packages.props`) to this release only in the same change that brings in Wino.AI with a ready
   `entities` model.** Otherwise the reader loses its dates in between.
 
 ## 6. Training pipeline (`D:\Wino-AI\training`)
@@ -551,7 +551,7 @@ Every stored MIME is analysed once; see "Local mail analysis" in [decisions](dec
   body chunk); insight offsets point into `MailAnalysisInput.Body`. `TextAnalysisJson` stores a `TextAnalysis`;
   `IAiRuntime.WarmUpAsync` loads the model for a typing feature. The pool drops a session 30 s after its last use and
   everything (tokenizer, lexicons) when none is left.
-- **App:** `ILocalAiService.AnalyzeMailAsync` and `WarmUpAsync` (behind the availability check) replace
+- **App:** `ILocalAiService.AnalyzeMailAsync` (behind the availability check) replaces
   `ClassifyMailLabelsAsync`. `LocalMailAnalysisService` (`Wino.Services/LocalAi`, registered for every head) is told
   about every non-draft MIME save by `MimeFileService`, drains its queue 10 s after the last save (at most 60 s after
   the first) in calls of 16 mails with the model unloaded after the last call, and runs a catch-up sweep 3 minutes
@@ -563,8 +563,8 @@ Every stored MIME is analysed once; see "Local mail analysis" in [decisions](dec
 - **Reader:** `MailMessageRenderRequest` carries the account and file id of stored mail; the engine's analyser asks
   `GetInsightsAsync` (stored, or analysed now and stored) and places the stored entities into the shown text by text
   search (`StoredInsightPlacement`). A message opened from a file keeps the live analysis.
-- **Typing features:** `SuggestionPillSet.InputFocused`/`InputLostFocus` (To Do quick add, quick event popup) and the
-  composer's first caret or edit change call `WarmUpAsync`.
+- **Typing features:** no warm-up since 25 Dec 2026. The To Do quick add, the quick event popup and the composer load the
+  model when typed text is read; the app no longer calls `WarmUpAsync`.
 
 ## 8. Order of work and milestones
 
@@ -582,7 +582,7 @@ Every stored MIME is analysed once; see "Local mail analysis" in [decisions](dec
 | M10 | Linux phase | Wino-Mail | M8 | Linux Debug build, check in the GNOME VM |
 | M11 | Search query understanding | Wino-Mail + Wino-AI | owner decision update, `search` model | search with recognized filter chips verified in the lab |
 
-Publish Wino.AI and Tuval packages to nuget.org when a consumer needs them. Never use a local feed or project
+Publish Wino.AI and Tuval packages to nuget.winomail.app when a consumer needs them. Never use a local feed or project
 reference across repositories.
 
 ## 9. Verification (what to report)

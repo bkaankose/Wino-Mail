@@ -1,0 +1,31 @@
+﻿<ContentDialog
+    x:Class="Wino.Mail.WinUI.Dialogs.IntelligenceDisconnectDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="{x:Bind domain:Translator.IntelligenceSetup_DisconnectTitle, Mode=OneTime}"
+    AutomationProperties.AutomationId="IntelligenceDisconnectDialog"
+    CloseButtonText="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}"
+    DefaultButton="Close"
+    PrimaryButtonText="{x:Bind domain:Translator.IntelligenceSetup_DisconnectButton, Mode=OneTime}"
+    Style="{StaticResource WinoDialogStyle}"
+    mc:Ignorable="d">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMinWidth">440</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">540</x:Double>
+    </ContentDialog.Resources>
+
+    <StackPanel Spacing="12">
+        <TextBlock
+            AutomationProperties.AutomationId="IntelligenceDisconnectMessage"
+            Text="{x:Bind Message}"
+            TextWrapping="WrapWholeWords" />
+        <CheckBox
+            x:Name="DeleteDataCheckBox"
+            AutomationProperties.AutomationId="IntelligenceDisconnectDeleteData"
+            Content="{x:Bind domain:Translator.IntelligenceSetup_DisconnectDeleteData, Mode=OneTime}" />
+    </StackPanel>
+</ContentDialog>

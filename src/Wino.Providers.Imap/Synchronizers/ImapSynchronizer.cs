@@ -803,6 +803,32 @@ IImapChangeProcessor imapChangeProcessor,
         }, request, request);
     }
 
+    /// <summary>
+    /// RENAME (RFC 3501 6.3.5) moves the mailbox and every mailbox below it. The path is the folder's identity here, so
+    /// the stored folders take their new paths once the server confirmed, and keep their mail and settings.
+    /// </summary>
+    public override List<IRequestBundle<ImapRequest>> MoveFolder(MoveFolderRequest request)
+    {
+        return CreateSingleTaskBundle(async (client, item) =>
+        {
+            var folder = await client.GetFolderAsync(request.Folder.RemoteFolderId).ConfigureAwait(false);
+            var newParent = request.NewParentFolder == null
+                ? client.GetFolder(client.PersonalNamespaces[0])
+                : await client.GetFolderAsync(request.NewParentFolder.RemoteFolderId).ConfigureAwait(false);
+
+            var oldFullName = folder.FullName;
+
+            await folder.RenameAsync(newParent, folder.Name).ConfigureAwait(false);
+
+            await _imapChangeProcessor.RekeyMovedFolderAsync(
+                Account.Id,
+                oldFullName,
+                folder.FullName,
+                folder.DirectorySeparator,
+                request.NewParentFolder?.RemoteFolderId ?? string.Empty).ConfigureAwait(false);
+        }, request, request);
+    }
+
     public override List<IRequestBundle<ImapRequest>> DeleteFolder(DeleteFolderRequest request)
     {
         return CreateSingleTaskBundle(async (client, item) =>

@@ -189,7 +189,9 @@ public sealed class ReadComposePanePageFragment : SettingsPageFragment<ReadCompo
             s => s.IsDraftReadableTextCheckEnabled, (s, v) => s.IsDraftReadableTextCheckEnabled = v);
         var size = DraftCheckCard(p, Translator.Mobile_Rendering_TooLarge, nameof(p.IsDraftMessageSizeCheckEnabled),
             s => s.IsDraftMessageSizeCheckEnabled, (s, v) => s.IsDraftMessageSizeCheckEnabled = v);
-        var draftChecks = Expander(Translator.SettingsRendering_DraftChecks_Title, null, WinoIconGlyph.Send, checks, pictures, readable, size);
+        var replyAll = DraftCheckCard(p, Translator.SettingsRendering_DraftCheckReplyAll, nameof(p.IsDraftReplyAllCheckEnabled),
+            s => s.IsDraftReplyAllCheckEnabled, (s, v) => s.IsDraftReplyAllCheckEnabled = v);
+        var draftChecks = Expander(Translator.SettingsRendering_DraftChecks_Title, null, WinoIconGlyph.Send, checks, pictures, readable, size, replyAll);
         draftChecks.OpensPage = true;
         return draftChecks;
     }

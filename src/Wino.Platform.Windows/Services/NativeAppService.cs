@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
@@ -49,6 +50,10 @@ public partial class NativeAppService : INativeAppService, IAppMetadataService, 
 
     public ModifierKeys PrimaryCommandModifier => ModifierKeys.Control;
 
+    // WinUI turns caret browsing on with F7 and asks about it in its own dialog; the key never reaches the app.
+    public bool IsReservedByPlatform(string key, ModifierKeys modifierKeys)
+        => modifierKeys == ModifierKeys.None && string.Equals(key?.Trim(), "F7", StringComparison.OrdinalIgnoreCase);
+
     void ITaskCompletionSound.Play() => PlayTaskCompletionSound();
 
     Task<StartupBehaviorResult> IStartupIntegrationService.GetCurrentBehaviorAsync(CancellationToken cancellationToken)
@@ -92,6 +97,32 @@ public partial class NativeAppService : INativeAppService, IAppMetadataService, 
         => await RunPlatformOperationAsync(() => ExecuteOnPlatformThreadAsync(async () =>
         {
             await CopyClipboardAsync(text);
+            return true;
+        }, cancellationToken), cancellationToken);
+
+    async Task<PlatformOperationResult> IClipboardService.CopyFilesAsync(IReadOnlyList<string> filePaths, CancellationToken cancellationToken)
+        => await RunPlatformOperationAsync(() => ExecuteOnPlatformThreadAsync(async () =>
+        {
+            var items = new List<IStorageItem>(filePaths.Count);
+
+            foreach (var filePath in filePaths)
+                items.Add(await StorageFile.GetFileFromPathAsync(filePath));
+
+            var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+            package.SetStorageItems(items);
+
+            Clipboard.SetContent(package);
+
+            try
+            {
+                Clipboard.Flush();
+            }
+            catch (Exception ex)
+            {
+                // The files are already on the clipboard; without the flush they only stop being available when Wino exits.
+                Log.Warning(ex, "The copied files could not be flushed to the clipboard.");
+            }
+
             return true;
         }, cancellationToken), cancellationToken);
 

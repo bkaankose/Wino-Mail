@@ -1,0 +1,110 @@
+﻿<viewsAbstract:AddCalendarPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Account.AddCalendarPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:accountSettings="using:Wino.Mail.ViewModels.AccountSettings"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="4">
+        <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.AdditionalCalendars_FileHeader, Mode=OneTime}" />
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="AddCalendarImportCard"
+            Description="{x:Bind domain:Translator.AdditionalCalendars_ImportDescription, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.AdditionalCalendars_ImportTitle, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="DocumentAdd" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <ProgressRing
+                    Width="20"
+                    Height="20"
+                    IsActive="{x:Bind ViewModel.IsImporting, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsImporting, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="AddCalendarChooseFileButton"
+                    Command="{x:Bind ViewModel.ImportFileCommand}"
+                    Content="{x:Bind domain:Translator.AdditionalCalendars_ChooseFile, Mode=OneTime}" />
+            </StackPanel>
+        </controls:SettingsCard>
+
+        <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.AdditionalCalendars_HolidaysHeader, Mode=OneTime}" />
+
+        <InfoBar
+            Title="{x:Bind domain:Translator.AdditionalCalendars_ListFailed, Mode=OneTime}"
+            AutomationProperties.AutomationId="AddCalendarCountriesErrorInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasCountryListError, Mode=OneWay}"
+            Severity="Error">
+            <InfoBar.ActionButton>
+                <Button
+                    AutomationProperties.AutomationId="AddCalendarCountriesRetryButton"
+                    Command="{x:Bind ViewModel.LoadCountriesCommand}"
+                    Content="{x:Bind domain:Translator.AdditionalCalendars_TryAgain, Mode=OneTime}" />
+            </InfoBar.ActionButton>
+        </InfoBar>
+
+        <ProgressRing
+            Width="32"
+            Height="32"
+            Margin="0,24"
+            HorizontalAlignment="Center"
+            AutomationProperties.AutomationId="AddCalendarCountriesProgressRing"
+            IsActive="{x:Bind ViewModel.IsLoadingCountries, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.IsLoadingCountries, Mode=OneWay}" />
+
+        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasCountries, Mode=OneWay}">
+            <TextBox
+                Margin="0,0,0,4"
+                AutomationProperties.AutomationId="AddCalendarCountrySearchBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.AdditionalCalendars_SearchCountry, Mode=OneTime}"
+                PlaceholderText="{x:Bind domain:Translator.AdditionalCalendars_SearchCountry, Mode=OneTime}"
+                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+            <TextBlock
+                Margin="2,4"
+                AutomationProperties.AutomationId="AddCalendarNoCountryText"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind domain:Translator.AdditionalCalendars_NoCountry, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.IsNoCountryFound, Mode=OneWay}" />
+
+            <ItemsRepeater
+                AutomationProperties.AutomationId="AddCalendarCountryList"
+                ItemsSource="{x:Bind ViewModel.Countries, Mode=OneTime}"
+                TabFocusNavigation="Local">
+                <ItemsRepeater.Layout>
+                    <StackLayout Spacing="4" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="accountSettings:HolidayCountryItemViewModel">
+                        <controls:SettingsCard
+                            AutomationProperties.AutomationId="AddCalendarCountryCard"
+                            Description="{x:Bind ErrorText, Mode=OneWay}"
+                            Header="{x:Bind Name}">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <ProgressRing
+                                    Width="20"
+                                    Height="20"
+                                    IsActive="{x:Bind IsBusy, Mode=OneWay}"
+                                    Visibility="{x:Bind IsBusy, Mode=OneWay}" />
+                                <Button
+                                    MinWidth="96"
+                                    AutomationProperties.AutomationId="AddCalendarCountryButton"
+                                    AutomationProperties.Name="{x:Bind ActionName, Mode=OneWay}"
+                                    Click="CountryActionClicked"
+                                    Content="{x:Bind ActionText, Mode=OneWay}"
+                                    Tag="{x:Bind}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </StackPanel>
+    </StackPanel>
+</viewsAbstract:AddCalendarPageAbstract>

@@ -42,6 +42,46 @@ public sealed class CalendarListEntry
     public string TimeZone { get; set; }
 }
 
+public sealed class FreeBusyRequest
+{
+    public DateTimeOffset TimeMin { get; set; }
+
+    public DateTimeOffset TimeMax { get; set; }
+
+    public IList<FreeBusyRequestItem> Items { get; set; }
+}
+
+public sealed class FreeBusyRequestItem
+{
+    public string Id { get; set; }
+}
+
+public sealed class FreeBusyResponse
+{
+    public IDictionary<string, FreeBusyCalendar> Calendars { get; set; }
+}
+
+public sealed class FreeBusyCalendar
+{
+    public IList<FreeBusyError> Errors { get; set; }
+
+    public IList<FreeBusyPeriod> Busy { get; set; }
+}
+
+public sealed class FreeBusyError
+{
+    public string Domain { get; set; }
+
+    public string Reason { get; set; }
+}
+
+public sealed class FreeBusyPeriod
+{
+    public DateTimeOffset Start { get; set; }
+
+    public DateTimeOffset End { get; set; }
+}
+
 public sealed class Event
 {
     public IList<EventAttachment> Attachments { get; set; }

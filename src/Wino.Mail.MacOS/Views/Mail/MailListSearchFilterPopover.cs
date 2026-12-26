@@ -8,7 +8,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 
 /// <summary>
 /// The search filter editor (Windows MailListPage SearchFilterFlyout): search scope, From, Subject,
-/// Keywords, Date with a custom range, Read status and the attachment and flag filters, over the
+/// File name, Keywords, Date with a custom range, Read status and the attachment and flag filters, over the
 /// shared <see cref="MailSearchFilterEditor"/>. Controls write into the editor as they change; nothing
 /// applies until Search, so Cancel, Esc and clicking outside leave the current search unchanged.
 /// </summary>
@@ -16,6 +16,8 @@ internal sealed class MailListSearchFilterPopover : NSObject
 {
     private const double LabelWidth = 100;
     private const double FieldWidth = 300;
+    private const int KeywordsRow = 4;
+    private const int CustomRangeRow = 6;
 
     private readonly MailSearchFilterEditor _editor;
     private readonly Action _search;
@@ -23,6 +25,7 @@ internal sealed class MailListSearchFilterPopover : NSObject
     private readonly NSPopUpButton _scope;
     private readonly NSTextField _sender;
     private readonly NSTextField _subject;
+    private readonly NSTextField _fileName;
     private readonly NSTextField _keywords;
     private readonly NSTextField _keywordsHint;
     private readonly NSPopUpButton _dateRange;
@@ -47,6 +50,7 @@ internal sealed class MailListSearchFilterPopover : NSObject
         _scope = PopUp(editor.ScopeOptions, Translator.SearchBar_SearchIn, () => _editor.SelectedScope = Selected(_scope, _editor.ScopeOptions));
         _sender = Field(Translator.SearchBar_From, Translator.SearchBar_SenderPlaceholder, value => _editor.Sender = value);
         _subject = Field(Translator.SearchBar_Subject, Translator.SearchBar_SubjectPlaceholder, value => _editor.Subject = value);
+        _fileName = Field(Translator.SearchBar_FileName, Translator.SearchBar_FileNamePlaceholder, value => _editor.FileName = value);
         _keywords = Field(Translator.SearchBar_Keywords, Translator.SearchBar_KeywordsPlaceholder, value => _editor.Keywords = value);
         _keywordsHint = WinoStyle.Label(Translator.SearchBar_KeywordsLocalHint, WinoStyle.Caption, WinoStyle.SecondaryText, 0);
         _keywordsHint.PreferredMaxLayoutWidth = (nfloat)FieldWidth;
@@ -72,6 +76,7 @@ internal sealed class MailListSearchFilterPopover : NSObject
             [RowLabel(Translator.SearchBar_SearchIn), _scope],
             [RowLabel(Translator.SearchBar_From), _sender],
             [RowLabel(Translator.SearchBar_Subject), _subject],
+            [RowLabel(Translator.SearchBar_FileName), _fileName],
             [RowLabel(Translator.SearchBar_Keywords), keywords],
             [RowLabel(Translator.SearchBar_Date), _dateRange],
             [NSGridCell.EmptyContentView, _customRange],
@@ -86,8 +91,8 @@ internal sealed class MailListSearchFilterPopover : NSObject
         grid.GetColumn(0).Width = (nfloat)LabelWidth;
         grid.GetColumn(1).Width = (nfloat)FieldWidth;
         // The keywords cell is a field over a hint: its label aligns with the field's top line.
-        grid.GetRow(3).RowAlignment = NSGridRowAlignment.None;
-        grid.GetRow(3).Y = NSGridCellPlacement.Top;
+        grid.GetRow(KeywordsRow).RowAlignment = NSGridRowAlignment.None;
+        grid.GetRow(KeywordsRow).Y = NSGridCellPlacement.Top;
         grid.TranslatesAutoresizingMaskIntoConstraints = false;
 
         var reset = new NSButton { Title = Translator.SearchBar_ResetFilters, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -172,11 +177,12 @@ internal sealed class MailListSearchFilterPopover : NSObject
             Select(_scope, _editor.ScopeOptions, _editor.SelectedScope);
             _sender.StringValue = _editor.Sender ?? string.Empty;
             _subject.StringValue = _editor.Subject ?? string.Empty;
+            _fileName.StringValue = _editor.FileName ?? string.Empty;
             _keywords.StringValue = _editor.Keywords ?? string.Empty;
             _keywordsHint.Hidden = !_editor.IsLocalSearch;
             Select(_dateRange, _editor.DateRangeOptions, _editor.SelectedDateRange);
             _customRange.Hidden = !_editor.IsCustomDateRange;
-            _grid.GetRow(5).Hidden = !_editor.IsCustomDateRange;
+            _grid.GetRow(CustomRangeRow).Hidden = !_editor.IsCustomDateRange;
             var today = DateTime.Today;
             _startDate.DateValue = ToNSDate(_editor.CustomStartDate?.Date ?? today.AddDays(-29));
             _endDate.DateValue = ToNSDate(_editor.CustomEndDate?.Date ?? today);
@@ -253,9 +259,18 @@ internal sealed class MailListSearchFilterPopover : NSObject
 
     private static NSDate ToNSDate(DateTime localDate) => (NSDate)DateTime.SpecifyKind(localDate.Date, DateTimeKind.Local);
 
+#if DEBUG
+    /// <summary>Debug: puts text into the File name field and reports it to the editor, as typing does.</summary>
+    internal void DebugTypeFileName(string text)
+    {
+        _fileName.StringValue = text;
+        _editor.FileName = text;
+    }
+#endif
+
     /// <summary>Debug: the visible control values.</summary>
     internal string Dump()
-        => $"shown={IsShown} scope={_scope.TitleOfSelectedItem} from='{_sender.StringValue}' subject='{_subject.StringValue}' keywords='{_keywords.StringValue}' " +
+        => $"shown={IsShown} scope={_scope.TitleOfSelectedItem} from='{_sender.StringValue}' subject='{_subject.StringValue}' file='{_fileName.StringValue}' keywords='{_keywords.StringValue}' " +
            $"hint={!_keywordsHint.Hidden} date={_dateRange.TitleOfSelectedItem} custom={!_customRange.Hidden} read={_readStatus.TitleOfSelectedItem} " +
            $"attachments={_attachments.State} flagged={_flagged.State}";
 

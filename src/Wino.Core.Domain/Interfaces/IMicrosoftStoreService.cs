@@ -24,6 +24,9 @@ public interface IMicrosoftStoreService
     /// </summary>
     Task<IReadOnlyList<WinoOwnedStoreProduct>> GetOwnedProductsAsync();
 
+    /// <summary>The Store's formatted price in the user's market, or null outside the Microsoft Store and when it is not known.</summary>
+    Task<string?> GetDisplayPriceAsync(WinoAddOnProductType productType) => Task.FromResult<string?>(null);
+
     /// <summary>
     /// Requests a purchase through the Microsoft Store account signed in on this device.
     /// </summary>

@@ -13,20 +13,38 @@ using Wino.Services.Interfaces;
 
 namespace Wino.Services.LocalAi;
 
-public sealed class LocalAiService(
-    ILocalAiAvailability availability,
-    ITextAnalyzer textAnalyzer,
-    IMailAnalyzer mailAnalyzer,
-    IAiRuntime runtime,
-    IPreferencesService preferences) : ILocalAiService
+public sealed class LocalAiService : ILocalAiService, IDisposable
 {
     private static readonly MailAnalysis[] NoAnalysis = [];
 
-    public bool IsAvailable => availability.IsAvailable;
+    private readonly ILocalAiAvailability _availability;
+    private readonly ITextAnalyzer _textAnalyzer;
+    private readonly IMailAnalyzer _mailAnalyzer;
+    private readonly ILocalAiRuntimeState _runtime;
+    private readonly IPreferencesService _preferences;
+    private readonly Lock _gate = new();
+    private CancellationTokenSource _available = new();
+
+    public LocalAiService(
+        ILocalAiAvailability availability,
+        ITextAnalyzer textAnalyzer,
+        IMailAnalyzer mailAnalyzer,
+        ILocalAiRuntimeState runtime,
+        IPreferencesService preferences)
+    {
+        _availability = availability;
+        _textAnalyzer = textAnalyzer;
+        _mailAnalyzer = mailAnalyzer;
+        _runtime = runtime;
+        _preferences = preferences;
+        _availability.StateChanged += AvailabilityChanged;
+    }
+
+    public bool IsAvailable => _availability.IsAvailable;
 
     public AnalysisContext CreateContext(DateTime? referenceLocal = null)
     {
-        var settings = preferences.GetCurrentCalendarSettings();
+        var settings = _preferences.GetCurrentCalendarSettings();
         return new AnalysisContext(
             referenceLocal ?? DateTime.Now,
             TimeZoneInfo.Local.Id,
@@ -43,7 +61,7 @@ public sealed class LocalAiService(
         if (request is null || string.IsNullOrWhiteSpace(request.Text) || !await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
             return TextAnalysis.Empty;
 
-        return await textAnalyzer.AnalyzeAsync(request, cancellationToken).ConfigureAwait(false);
+        return await RunAsync(token => _textAnalyzer.AnalyzeAsync(request, token), cancellationToken).ConfigureAwait(false);
     }
 
     public async ValueTask<IReadOnlyList<MailAnalysis>> AnalyzeMailAsync(
@@ -54,28 +72,55 @@ public sealed class LocalAiService(
         if (messages is null || messages.Count == 0 || !await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
             return NoAnalysis;
 
-        return await mailAnalyzer.AnalyzeAsync(messages, unloadWhenDone, cancellationToken).ConfigureAwait(false);
+        return await RunAsync(token => _mailAnalyzer.AnalyzeAsync(messages, unloadWhenDone, token), cancellationToken).ConfigureAwait(false);
     }
 
-    public async ValueTask WarmUpAsync(CancellationToken cancellationToken = default)
+    public void Dispose()
     {
-        if (!await IsAvailableNowAsync(cancellationToken).ConfigureAwait(false))
-            return;
+        _availability.StateChanged -= AvailabilityChanged;
+        lock (_gate)
+            _available.Cancel();
+    }
 
+    /// <summary>Stops the analysis when the AI Features are turned off, and leaves no model behind that it loaded meanwhile.</summary>
+    private async ValueTask<T> RunAsync<T>(Func<CancellationToken, ValueTask<T>> analyse, CancellationToken cancellationToken)
+    {
+        CancellationToken available;
+        lock (_gate)
+            available = _available.Token;
+
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, available);
         try
         {
-            await runtime.WarmUpAsync(cancellationToken).ConfigureAwait(false);
+            return await analyse(linked.Token).ConfigureAwait(false);
         }
-        catch (OperationCanceledException)
+        finally
         {
+            if (!_availability.IsAvailable)
+                await _runtime.TrimAsync().ConfigureAwait(false);
         }
+    }
+
+    private void AvailabilityChanged(object? sender, EventArgs e)
+    {
+        if (_availability.IsAvailable)
+            return;
+
+        CancellationTokenSource stopped;
+        lock (_gate)
+        {
+            stopped = _available;
+            _available = new CancellationTokenSource();
+        }
+
+        stopped.Cancel();
     }
 
     private async ValueTask<bool> IsAvailableNowAsync(CancellationToken cancellationToken)
     {
         try
         {
-            return await availability.GetStateAsync(cancellationToken).ConfigureAwait(false) == LocalAiState.Available;
+            return await _availability.GetStateAsync(cancellationToken).ConfigureAwait(false) == LocalAiState.Available;
         }
         catch (OperationCanceledException)
         {
@@ -87,7 +132,7 @@ public sealed class LocalAiService(
     private List<string> GetPreferredLanguages()
     {
         var languages = new List<string>(2);
-        var folder = WinoTranslationDictionary.GetLanguageFileNameRelativePath(preferences.CurrentLanguage);
+        var folder = WinoTranslationDictionary.GetLanguageFileNameRelativePath(_preferences.CurrentLanguage);
         if (!string.IsNullOrEmpty(folder))
             languages.Add(folder.Replace('_', '-'));
 

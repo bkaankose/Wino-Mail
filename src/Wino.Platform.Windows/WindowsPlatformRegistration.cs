@@ -44,6 +44,7 @@ public static class WindowsPlatformRegistration
         services.AddSingleton<IReaderRuntimeService>(provider => provider.GetRequiredService<NativeAppService>());
         services.AddSingleton<IInstalledBrowserService, WindowsInstalledBrowserService>();
         services.AddSingleton<IMicrophoneService, WindowsMicrophoneService>();
+        services.AddSingleton<IReadAloudService, WindowsReadAloudService>();
         services.AddSingleton<IPushRelayDeviceIdentityStore, WindowsPushRelayDeviceIdentityStore>();
         services.AddSingleton<IPushRelayDeviceInfo, WindowsPushRelayDeviceInfo>();
         services.AddSingleton<IPushTokenProvider, NullPushTokenProvider>();
@@ -53,6 +54,7 @@ public static class WindowsPlatformRegistration
             provider.GetRequiredService<IAuthenticatorConfig>(),
             () => provider.GetRequiredService<NativeAppService>().GetCoreWindowHwnd?.Invoke() ?? IntPtr.Zero));
         services.AddSingleton<ISmimeCertificateService, SmimeCertificateService>();
+        services.AddSingleton<IScreenReaderDetector, WindowsScreenReaderDetector>();
 
         // Wino Account Sign in with Microsoft, Google and Apple: all through the API's browser flow. The wino://auth-complete
         // protocol activation (App.WinoAccountAuthActivation) delivers the redirect to the waiting broker.

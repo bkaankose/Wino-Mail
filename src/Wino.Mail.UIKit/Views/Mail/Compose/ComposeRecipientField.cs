@@ -1,6 +1,7 @@
 using CoreGraphics;
 using Foundation;
 using UIKit;
+using Wino.Mail.ViewModels;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
@@ -99,6 +100,9 @@ internal sealed class ComposeRecipientField : UIView
     /// <summary>A delimiter was typed or pasted: the text before it should become a recipient.</summary>
     public event EventHandler<string>? CommitRequested;
 
+    /// <summary>A list of several recipients was pasted; the page adds them as one batch.</summary>
+    public event EventHandler<string>? ListPasted;
+
     public event EventHandler? ReturnPressed;
     public event EventHandler? EditingBegan;
     public event EventHandler? EditingEnded;
@@ -114,6 +118,15 @@ internal sealed class ComposeRecipientField : UIView
     public void ClearTypedText()
     {
         TextField.Text = string.Empty;
+        TextField.UpdateWidth(_flow);
+    }
+
+    /// <summary>Appends <paramref name="text"/> to the typed text without turning it into recipients.</summary>
+    public void AppendTypedText(string text)
+    {
+        if (text.Length == 0) return;
+        var current = TypedText;
+        TextField.Text = current.Length == 0 ? text : $"{current}, {text}";
         TextField.UpdateWidth(_flow);
     }
 
@@ -235,6 +248,18 @@ internal sealed class ComposeRecipientField : UIView
         }
 
         public override CGSize IntrinsicContentSize => new(_width, 32);
+
+        // The field turns line breaks into spaces before its delegate sees a paste, so a list (a column of spreadsheet
+        // cells, lines or tabs) is read from the pasteboard here and added as a whole; the typed text stays.
+        public override void Paste(NSObject? sender)
+        {
+            if (UIPasteboard.General.String is { Length: > 1 } text && ComposeRecipientRules.IsList(text))
+            {
+                _owner.ListPasted?.Invoke(_owner, text);
+                return;
+            }
+            base.Paste(sender);
+        }
 
         /// <summary>Grows with the typed text (at least 120pt) and re-flows the row when the width changed.</summary>
         public void UpdateWidth(WinoFlowView flow)

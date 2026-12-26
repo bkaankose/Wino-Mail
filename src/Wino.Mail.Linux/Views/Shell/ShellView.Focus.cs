@@ -217,6 +217,8 @@ internal sealed partial class ShellView
     private void FocusNewContent()
     {
         if (IsReleased || Window is not { } window) return;
+        _contentShownAt = Stopwatch.GetTimestamp();
+        if (FocusNewContentForAccessibility()) return;
         var focus = window.GetFocus();
         // The window's first focus lands on the sidebar's scrolled window; only a row the user moved to keeps it.
         if (focus is not null && (Contains(_sidebar.List, focus) || Contains(_header.Root, focus))) return;

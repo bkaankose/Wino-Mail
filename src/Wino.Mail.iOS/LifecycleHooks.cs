@@ -7,6 +7,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.UIKit.Infrastructure;
 using Wino.Mail.ViewModels.Lifecycle;
+using Wino.Platform.Apple.Security;
 using Wino.Platform.Apple.Services;
 
 namespace Wino.Mail.iOS;
@@ -68,6 +69,18 @@ internal sealed class NotificationsLifecycleHook(IServiceProvider services, Appl
         responses.Detach();
         if (runtimeStarted) await services.GetRequiredService<ICalendarReminderServer>().StopAsync();
     }
+}
+
+/// <summary>Makes sign-in items of earlier releases readable while the device is locked, for background refresh.</summary>
+internal sealed class KeychainAccessLifecycleHook(AppleKeychainStore keychain) : IApplicationLifecycleHook
+{
+    public Task ServicesReadyAsync()
+    {
+        _ = keychain.UpgradeAccessAsync();
+        return Task.CompletedTask;
+    }
+
+    public Task StoppingAsync(bool runtimeStarted) => Task.CompletedTask;
 }
 
 /// <summary>Routes the URLs and files that arrived while the app was launching.</summary>

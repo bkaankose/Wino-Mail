@@ -20,7 +20,7 @@ namespace Wino.Mail.Search;
 /// (<see cref="SearchIndexWorker"/>) and the query side (<see cref="SearchQueryEngine"/>), which share the index file.
 /// It always runs on the heads that register it; there is no switch. Every failure is caught below: indexing logs and moves on, search returns a status and the caller keeps today's search.
 /// </summary>
-public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IMailFactsReader, IStartupInitializer, IDisposable
+public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSearchIndexNotifier, IMailFactsReader, IMailRecipientReader, IStartupInitializer, IDisposable
 {
     private static readonly ILogger Logger = Log.ForContext<AdvancedSearchService>();
 
@@ -126,6 +126,18 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     public (int Indexed, int Failed, TimeSpan Elapsed) RebuildNow(int parallelism, bool deleteFirst, Action<int, int>? progress = null)
         => _worker.RebuildNow(parallelism, deleteFirst, progress);
 
+    public SearchIndexState IndexState => _worker.IsRebuilding
+        ? SearchIndexState.Rebuilding
+        : _worker.IsIndexing || _worker.PendingCount > 0 ? SearchIndexState.Indexing : SearchIndexState.Idle;
+
+    // The user asks from a running app, so the main database is ready; without Start the new index would wait for a
+    // finished synchronization, which never comes while the account is offline or signed out.
+    public void RequestIndexRebuild()
+    {
+        _worker.RequestRebuild();
+        _worker.Start();
+    }
+
     public AdvancedSearchQuery Parse(string text) => _query.Parse(text);
 
     public Task<AdvancedSearchResult> SearchAsync(AdvancedSearchRequest request, CancellationToken cancellationToken = default)
@@ -142,6 +154,9 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
 
     public Task<IReadOnlyList<MailFacts>> GetAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
         => _query.ReadFactsAsync(accountId, fileIds, cancellationToken);
+
+    public Task<IReadOnlyDictionary<Guid, string>> GetToDisplayAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
+        => _query.ReadToDisplayAsync(accountId, fileIds, cancellationToken);
 
     public Task<IReadOnlyCollection<Guid>> GetIndexedFileIdsAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
         => _query.ReadIndexedAsync(accountId, fileIds, cancellationToken);

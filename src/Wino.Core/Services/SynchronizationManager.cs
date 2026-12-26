@@ -76,6 +76,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     private readonly MimeDownloadCoordinator _mimeDownloads;
     private readonly IMimeFileService _mimeFiles;
     private readonly IMailProviderRegistry _providers;
+    private readonly ICalendarService _calendarService;
 
     public SynchronizationManager(IMessenger messenger,
                                   RequestUiChangeCoordinator uiChanges,
@@ -95,6 +96,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
                                   MimeDownloadCoordinator mimeDownloads,
                                   IMimeFileService mimeFiles,
                                   IMailProviderRegistry providers,
+                                  ICalendarService calendarService,
                                   IPlatformCapabilities platformCapabilities = null)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
@@ -113,6 +115,7 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
         _mimeDownloads = mimeDownloads ?? throw new ArgumentNullException(nameof(mimeDownloads));
         _mimeFiles = mimeFiles ?? throw new ArgumentNullException(nameof(mimeFiles));
         _providers = providers ?? throw new ArgumentNullException(nameof(providers));
+        _calendarService = calendarService ?? throw new ArgumentNullException(nameof(calendarService));
         _notificationsEnabled = platformCapabilities?.Notifications ?? true;
         _draftUpdateCoordinator = new DraftUpdateCoordinator(this, mailService, winoLogger, draftUpdateRegistry);
 
@@ -510,13 +513,21 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     {
         ArgumentNullException.ThrowIfNull(package);
 
+        var synchronizer = await GetMailImportSynchronizerAsync(accountId).ConfigureAwait(false);
+        return await synchronizer.ImportMailAsync(package, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IMailImportSession> OpenMailImportSessionAsync(Guid accountId)
+        => (await GetMailImportSynchronizerAsync(accountId).ConfigureAwait(false)).OpenMailImportSession();
+
+    private async Task<IWinoSynchronizerBase> GetMailImportSynchronizerAsync(Guid accountId)
+    {
         var synchronizer = await GetOrCreateSynchronizerAsync(accountId).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"A synchronizer is not available for account {accountId}.");
 
-        if (!synchronizer.SupportsMailImport)
-            throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, synchronizer.GetType()));
-
-        return await synchronizer.ImportMailAsync(package, cancellationToken).ConfigureAwait(false);
+        return synchronizer.SupportsMailImport
+            ? synchronizer
+            : throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, synchronizer.GetType()));
     }
 
     public void SuppressNewMailNotification(Guid accountId, string messageId)
@@ -1524,6 +1535,12 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
         var accountId = calendarItem.AssignedCalendar?.AccountId ?? Guid.Empty;
         if (accountId == Guid.Empty)
             throw new InvalidOperationException("Calendar item does not have an assigned account.");
+
+        if (calendarItem.AssignedCalendar.IsAdded)
+        {
+            await LocalCalendarOperationHandler.CopyStoredAttachmentAsync(attachment, localFilePath, _calendarService).ConfigureAwait(false);
+            return;
+        }
 
         if (await _accountService.GetAccountAsync(accountId).ConfigureAwait(false) is { } account && account.IsNetworkAccessBlocked())
             throw new AccountAttentionRequiredException(account);

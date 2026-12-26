@@ -175,6 +175,38 @@ public sealed class MicrosoftStoreService : IMicrosoftStoreService
         return null;
     }
 
+    public async Task<string?> GetDisplayPriceAsync(WinoAddOnProductType productType)
+    {
+        if (!SkuIds.TryGetValue(productType, out var storeId))
+            return null;
+
+        try
+        {
+            var result = await GetContext().GetStoreProductsAsync(new[] { "Durable" }, new[] { storeId });
+            if (result.ExtendedError != null)
+            {
+                Serilog.Log.Warning("Store price of {Product} could not be read (HRESULT 0x{HResult:X8}).", productType, result.ExtendedError.HResult);
+                return null;
+            }
+
+            foreach (var product in result.Products.Values)
+            {
+                if (string.Equals(product.StoreId, storeId, StringComparison.OrdinalIgnoreCase))
+                    return string.IsNullOrWhiteSpace(product.Price?.FormattedPrice) ? null : product.Price.FormattedPrice;
+            }
+        }
+        catch (Exception ex) when (IsExpectedStoreUnavailableError(ex))
+        {
+            Serilog.Log.Warning("Store prices are unavailable (HRESULT 0x{HResult:X8}).", ex.HResult);
+        }
+        catch (Exception ex)
+        {
+            _logger.CaptureException(ex, nameof(GetDisplayPriceAsync));
+        }
+
+        return null;
+    }
+
     public async Task<WinoStorePurchaseResult> PurchaseAsync(WinoAddOnProductType productType)
     {
         if (!SkuIds.TryGetValue(productType, out var storeId))

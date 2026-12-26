@@ -16,7 +16,7 @@ namespace Wino.Mail.MacOS.Infrastructure;
 ///
 /// Commands: snap NAME · snap2x NAME · seedmail · seedstore · mode Mail|Calendar|Contacts|Tasks · settings [WinoPage] ·
 /// page WinoPage · theme NAME|Default · appearance light|dark|system · iconstyle mono|color ·
-/// size WIDTH HEIGHT · sleep MS · front · windows
+/// size WIDTH HEIGHT · sleep MS · front · windows · switch WINDOW TITLE[|LABEL] · scroll WINDOW TITLE|top|bottom
 /// Feature code can add commands with <see cref="Register"/>.
 /// </summary>
 public static class MacDebugBridge
@@ -392,16 +392,161 @@ public static class MacDebugBridge
             window.MakeKeyAndOrderFront(null);
             return Task.FromResult($"{window.Frame}");
         });
+        // "tooltips [WINDOW TITLE]" writes the tooltips of the visible views and toolbar items of the first visible titled
+        // window (or the one whose title contains WINDOW TITLE) to tooltips.txt, segmented controls per segment.
+        Register("tooltips", args =>
+        {
+            var title = string.Join(' ', args);
+            var window = AllWindows().FirstOrDefault(item => item.IsVisible && item.StyleMask.HasFlag(NSWindowStyle.Titled)
+                && (title.Length == 0 || item.Title.Contains(title, StringComparison.OrdinalIgnoreCase)));
+            if (window?.ContentView is null) return Task.FromResult("no window");
+            var tips = new List<string>();
+            foreach (var item in window.Toolbar?.Items ?? [])
+                if (!string.IsNullOrEmpty(item.ToolTip)) tips.Add("toolbar: " + item.ToolTip);
+            void Walk(NSView view)
+            {
+                if (view.IsHiddenOrHasHiddenAncestor) return;
+                if (!string.IsNullOrEmpty(view.ToolTip)) tips.Add($"{view.GetType().Name}: {view.ToolTip}");
+                if (view is NSSegmentedControl segments)
+                    for (nint index = 0; index < segments.SegmentCount; index++)
+                        if (segments.GetToolTip(index) is { Length: > 0 } tip) tips.Add($"{view.GetType().Name}[{index}]: {tip}");
+                foreach (var child in view.Subviews) Walk(child);
+            }
+            Walk(window.ContentView.Superview ?? window.ContentView);
+            File.WriteAllLines(Path.Combine(Folder, "tooltips.txt"), tips);
+            return Task.FromResult($"tooltips.txt ({tips.Count})");
+        });
         Register("windows", _ => Task.FromResult(string.Join(" | ",
             AllWindows().Where(item => item.IsVisible).Select(item => $"{item.GetType().Name} '{item.Title}' {item.Frame.Width}x{item.Frame.Height}"))));
         // press WINDOW TITLE|BUTTON TITLE: presses the first enabled button with that title in the visible window with that
         // title. "type:NSPanel" selects windows by class, and an empty or * title searches every visible window.
         Register("press", args => Task.FromResult(Press(string.Join(' ', args))));
+        // key NAME [command] [control] [alt] [shift]: posts a key down and up to the key window through the event queue, so
+        // monitors, key equivalents and the first responder see it as a typed key. NAME is a stored key name (F6, Number1,
+        // Down, Enter, Escape, Tab, 219).
+        Register("key", async args =>
+        {
+            if (args.Length == 0 || !Wino.Platform.MacOS.Services.MacHotKeyKeys.TryGetKeyCode(args[0], out var keyCode)) return "usage: key NAME [command] [control] [alt] [shift]";
+            var window = NSApplication.SharedApplication.KeyWindow ?? NSApplication.SharedApplication.MainWindow;
+            if (window is null) return "no key window";
+            NSEventModifierMask flags = 0;
+            foreach (var modifier in args.Skip(1))
+                flags |= modifier.ToLowerInvariant() switch
+                {
+                    "command" or "cmd" => NSEventModifierMask.CommandKeyMask,
+                    "control" or "ctrl" => NSEventModifierMask.ControlKeyMask,
+                    "alt" or "option" => NSEventModifierMask.AlternateKeyMask,
+                    "shift" => NSEventModifierMask.ShiftKeyMask,
+                    _ => 0
+                };
+            var characters = KeyCharacters(args[0]);
+            if (KeyCodeIsFunction(args[0])) flags |= NSEventModifierMask.FunctionKeyMask;
+            foreach (var type in new[] { NSEventType.KeyDown, NSEventType.KeyUp })
+            {
+                var keyEvent = NSEvent.KeyEvent(type, CoreGraphics.CGPoint.Empty, flags, NSProcessInfo.ProcessInfo.SystemUptime, window.WindowNumber, null,
+                    characters, characters, false, keyCode);
+                if (keyEvent is not null) NSApplication.SharedApplication.PostEvent(keyEvent, false);
+            }
+            await Task.Delay(400);
+            return Responder();
+        });
+        // responder: the key window and its first responder (type, accessibility role and label, a table's selected rows).
+        Register("responder", _ => Task.FromResult(Responder()));
         // drawer-menu ROW|ITEM: runs an item of a visible drawer row's menu (Remind me, Repeat, Priority, Categories), as a click does.
         Register("drawer-menu", args => Task.FromResult(DrawerMenu(string.Join(' ', args))));
         // choose WINDOW TITLE|ITEM TITLE: selects an item of the first visible pop-up button in that window that has it, and
         // sends the pop-up's action as a selection does.
         Register("choose", args => Task.FromResult(Choose(string.Join(' ', args))));
+        // switch WINDOW TITLE|LABEL: clicks the visible switch with that accessibility label, as a click does.
+        // switch WINDOW TITLE: lists the window's visible switches as LABEL=on|off(enabled|disabled).
+        Register("switch", args => Task.FromResult(Switch(string.Join(' ', args))));
+        // scroll WINDOW TITLE|top|bottom: scrolls the window's widest vertical scroll view, for snapshots of long pages.
+        Register("scroll", args =>
+        {
+            var parts = string.Join(' ', args).Split('|', 2);
+            if (parts.Length != 2) return Task.FromResult("usage: scroll WINDOW TITLE|top|bottom");
+            var window = AllWindows().FirstOrDefault(item => item.IsVisible && item.Title == parts[0].Trim());
+            if (window?.ContentView is null) return Task.FromResult("no window");
+            var scrolls = new List<NSScrollView>();
+            void Collect(NSView view)
+            {
+                if (view is NSScrollView { HasVerticalScroller: true, DocumentView: not null } found) scrolls.Add(found);
+                foreach (var child in view.Subviews.Where(child => !child.Hidden)) Collect(child);
+            }
+            Collect(window.ContentView);
+            // The widest one is the page; a sidebar is a narrower scroll view.
+            if (scrolls.MaxBy(item => item.Frame.Width) is not { } scroll) return Task.FromResult("no scroll view");
+            var document = scroll.DocumentView!;
+            var y = parts[1].Trim() == "bottom" ? Math.Max(0, document.Frame.Height - scroll.ContentView.Bounds.Height) : 0;
+            scroll.ContentView.ScrollToPoint(new CoreGraphics.CGPoint(0, y));
+            scroll.ReflectScrolledClipView(scroll.ContentView);
+            return Task.FromResult($"y={y}");
+        });
+    }
+
+    private static bool KeyCodeIsFunction(string name)
+        => name.Length >= 2 && name[0] is 'F' or 'f' && int.TryParse(name.AsSpan(1), out _)
+           || name.ToUpperInvariant() is "UP" or "DOWN" or "LEFT" or "RIGHT" or "HOME" or "END" or "PAGEUP" or "PAGEDOWN";
+
+    private static string KeyCharacters(string name)
+    {
+        var upper = name.ToUpperInvariant();
+        if (upper.Length >= 2 && upper[0] == 'F' && int.TryParse(upper.AsSpan(1), out var function)) return ((char)(0xF704 + function - 1)).ToString();
+        return upper switch
+        {
+            "UP" => "\uF700",
+            "DOWN" => "\uF701",
+            "LEFT" => "\uF702",
+            "RIGHT" => "\uF703",
+            "HOME" => "\uF729",
+            "END" => "\uF72B",
+            "PAGEUP" => "\uF72C",
+            "PAGEDOWN" => "\uF72D",
+            "ENTER" => "\r",
+            "TAB" => "\t",
+            "ESCAPE" => "\u001b",
+            "SPACE" => " ",
+            "BACK" => "\u007f",
+            _ => Wino.Platform.MacOS.Services.MacHotKeyKeys.Display(name).ToLowerInvariant()
+        };
+    }
+
+    private static string Responder()
+    {
+        var window = NSApplication.SharedApplication.KeyWindow ?? NSApplication.SharedApplication.MainWindow;
+        if (window is null) return "no key window";
+        var responder = window.FirstResponder;
+        var view = responder is NSText { FieldEditor: true, Delegate: NSView edited } ? edited : responder as NSView;
+        var description = responder?.GetType().Name ?? "none";
+        if (view is not null)
+        {
+            var label = view.AccessibilityLabel;
+            for (var parent = view.Superview; string.IsNullOrEmpty(label) && parent is not null; parent = parent.Superview) label = parent.AccessibilityLabel;
+            description += $" role={view.AccessibilityRole} label='{label}'";
+        }
+        if (view is NSTableView table) description += $" rows={table.RowCount} selected=[{string.Join(",", table.SelectedRows.ToArray())}]";
+        return $"window='{window.Title}' responder={description}";
+    }
+
+    private static string Switch(string spec)
+    {
+        var parts = spec.Split('|', 2);
+        var title = parts[0].Trim();
+        var switches = new List<NSSwitch>();
+        void Collect(NSView view)
+        {
+            if (view is NSSwitch item) switches.Add(item);
+            foreach (var child in view.Subviews.Where(child => !child.Hidden)) Collect(child);
+        }
+        foreach (var window in AllWindows().Where(item => item.IsVisible && item.ContentView is not null && (item.Title == title || title is "*")))
+            Collect(window.ContentView!);
+        if (parts.Length == 1)
+            return string.Join("; ", switches.Select(item => $"{item.AccessibilityLabel}={(item.State == 1 ? "on" : "off")}({(item.Enabled ? "enabled" : "disabled")})"));
+        var target = switches.FirstOrDefault(item => item.AccessibilityLabel == parts[1].Trim());
+        if (target is null) return "no switch " + parts[1].Trim();
+        if (!target.Enabled) return "disabled " + parts[1].Trim();
+        target.PerformClick(target);
+        return $"{target.AccessibilityLabel}={(target.State == 1 ? "on" : "off")}";
     }
 
     private static string Choose(string spec)
@@ -488,7 +633,7 @@ public static class MacDebugBridge
         return null;
     }
 
-    private static NSWindow[] AllWindows() => NSApplication.SharedApplication.DangerousWindows.ToArray();
+    private static NSWindow[] AllWindows() => AppWindows.All();
 
     /// <summary>Renders every visible app window (frame view included, so the toolbar shows) to PNG.</summary>
     public static string Snap(string name, int scale = 1)

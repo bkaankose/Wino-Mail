@@ -44,6 +44,13 @@ public sealed class DebugCommandActivity : Activity
                     Serilog.Log.Information("Debug command seedmail: {Result}", result);
                     await navigation.EnsureShellAsync(WinoApplicationMode.Mail);
                     break;
+                case "producthunt":
+                    // The launch dialog itself, without its date window and without marking it shown.
+                    _ = services.GetRequiredService<Wino.Core.Domain.Interfaces.IMailDialogService>().ShowProductHuntLaunchAsync();
+                    break;
+                case "attachmentmail":
+                    Serilog.Log.Information("Debug command attachmentmail: {Result}", await DebugAttachmentMail.SeedAsync(services));
+                    break;
                 case "scheduledmail":
                     // Marks the newest demo inbox mail as held by the server until tomorrow (an Outlook Send later), so the
                     // row's [Scheduled] tag and the reader's Cancel sending bar show without an Outlook account.
@@ -140,9 +147,36 @@ public sealed class DebugCommandActivity : Activity
                     Serilog.Log.Information("Debug command seedreminder: {Result}", await DebugNotifications.SeedReminderAsync(services, minutes > 0 ? minutes : 5));
                     break;
                 case "briefing":
-                    // Layout check of the Daily briefing sheet without the entitlement (the demo account has none);
-                    // --es kind fake fills it with the iOS/Mac sample cards. The app bar action itself stays entitlement-gated.
-                    Serilog.Log.Information("Debug command briefing: {Result}", await DebugBriefing.ShowAsync(services, kind));
+                    // The daily briefing without the entitlement: open the sheet, seed or clear invented items (DebugBriefing).
+                    Serilog.Log.Information("Debug command briefing {Kind}: {Result}", kind, await DebugBriefing.RunAsync(services, kind));
+                    break;
+                case "intelcard":
+                    // Invented Wino Intelligence state for the open reader's card: demo, empty or off (--es kind).
+                    var reader = Views.Mail.MailReaderFragment.DebugCurrent;
+                    string cardResult = "no reader";
+                    if (reader is not null)
+                        await services.GetRequiredService<Wino.Core.Domain.Interfaces.IDispatcher>().ExecuteOnUIThread(() => cardResult = kind == "state" ? reader.DumpCard() : reader.SetDemoCard(kind));
+                    Serilog.Log.Information("Debug command intelcard {Kind}: {Result}", kind, cardResult);
+                    break;
+                case "eventcompose":
+                    // The event editor for a new event tomorrow 10:00; --es kind people adds two invitees for Find a time.
+                    await navigation.EnsureShellAsync(WinoApplicationMode.Calendar);
+                    navigation.ChangeApplicationMode(WinoApplicationMode.Calendar);
+                    await Task.Delay(600);
+                    navigation.Navigate(WinoPage.CalendarEventComposePage, Views.Calendar.CalendarEventComposeFragment.DebugArgs(kind == "people"));
+                    break;
+                case "sched":
+                    // The open event editor: --es kind "toggle|pick N|day N|next|prev|move F|step N|share N|scroll N|state".
+                    var editor = Views.Calendar.CalendarEventComposeFragment.DebugCurrent;
+                    string schedResult = "no editor";
+                    if (editor is not null)
+                    {
+                        var uiDispatcher = services.GetRequiredService<Wino.Core.Domain.Interfaces.IDispatcher>();
+                        await uiDispatcher.ExecuteOnUIThread(() => schedResult = editor.RunSchedulingCommand(kind));
+                        await Task.Delay(500);
+                        await uiDispatcher.ExecuteOnUIThread(() => schedResult = editor.RunSchedulingCommand("state"));
+                    }
+                    Serilog.Log.Information("Debug command sched {Kind}: {Result}", kind, schedResult);
                     break;
                 case "briefingstate":
                     var presenter = services.GetRequiredService<Views.Extras.AndroidDailyBriefingPresenter>();

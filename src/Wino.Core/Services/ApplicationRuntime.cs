@@ -51,6 +51,7 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     private readonly ISyncCoordinator _coordinator;
     private readonly IAutomaticReplyService? _automaticReplies;
     private readonly IMimeBackfillService? _mimeBackfill;
+    private readonly IAdditionalCalendarService? _additionalCalendars;
     private readonly CancellationTokenSource _lifetime = new();
     private readonly SemaphoreSlim _autoSynchronizationSemaphore = new(1, 1);
     // When each account last had a FullFolders pass. Time-based rather than tick-based, because covered accounts
@@ -78,11 +79,12 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
         IPreferencesService preferencesService, IPlatformCapabilities platformCapabilities, IMessenger messenger, IWinoLogger logger,
         Func<CancellationToken, Task> initializeServices, Func<CancellationToken, Task> backgroundStartup,
         ISyncCoordinator coordinator, IAutomaticReplyService? automaticReplies = null, IMimeBackfillService? mimeBackfill = null,
-        TimeProvider? timeProvider = null)
+        IAdditionalCalendarService? additionalCalendars = null, TimeProvider? timeProvider = null)
     {
         _coordinator = coordinator;
         _automaticReplies = automaticReplies;
         _mimeBackfill = mimeBackfill;
+        _additionalCalendars = additionalCalendars;
         _synchronizationManager = synchronizationManager;
         _accountService = accountService;
         _preferencesService = preferencesService;
@@ -1131,6 +1133,10 @@ public sealed class ApplicationRuntime : IApplicationRuntime,
     private async Task ExecuteIntervalModesSynchronizationAsync(CancellationToken cancellationToken)
     {
         await RunPassStepAsync(ExecuteCalendarAutoSynchronizationAsync, "calendar", cancellationToken).ConfigureAwait(false);
+
+        if (_additionalCalendars != null)
+            await RunPassStepAsync(ct => _additionalCalendars.UpdateCalendarsAsync(_coordinator.HolidayCalendarRefreshInterval, ct), "added calendars", cancellationToken).ConfigureAwait(false);
+
         await RunPassStepAsync(ct => ExecuteTaskAutoSynchronizationAsync(quotaBound: false, ct), "task", cancellationToken).ConfigureAwait(false);
         await RunPassStepAsync(ct => ExecuteContactAutoSynchronizationAsync(quotaBound: false, ct), "contact", cancellationToken).ConfigureAwait(false);
     }

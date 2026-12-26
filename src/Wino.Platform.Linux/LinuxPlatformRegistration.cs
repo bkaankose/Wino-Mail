@@ -63,7 +63,6 @@ public static class LinuxPlatformRegistration
         services.AddPortablePlatformServices(new LinuxApplicationConfiguration
         {
             ApplicationDataFolderPath = paths.ApplicationDataRoot,
-            PublisherSharedFolderPath = Path.Combine(paths.ApplicationDataRoot, ApplicationConfiguration.SharedFolderName),
             ApplicationTempFolderPath = paths.TemporaryRoot,
             SentryDNS = IsDebugBuild || !LinuxDistribution.Current.IsPackaged ? string.Empty : SharedSentryDsn,
         }, bootstrap.SecureItems, bootstrap.Protector, CreateMetadata(bootstrap.ApplicationIdentity));
@@ -88,6 +87,9 @@ public static class LinuxPlatformRegistration
         services.AddSingleton<IShortcutPlatformService>(provider => provider.GetRequiredService<LinuxShortcutPlatformService>());
         services.AddSingleton<IUserPresenceStateProvider, LinuxUserPresenceStateProvider>();
         services.AddSingleton<ITaskCompletionSound, LinuxTaskCompletionSound>();
+        // The reader offers Read aloud only when the service is registered.
+        if (LinuxReadAloudService.FindDispatcher() is { } speechDispatcher)
+            services.AddSingleton<IReadAloudService>(_ => new LinuxReadAloudService(speechDispatcher));
         services.AddSingleton<IMicrosoftStoreService, LinuxStoreService>();
         services.AddSingleton<IUnderlyingThemeService, LinuxUnderlyingThemeService>();
         services.AddSingleton<LinuxAppLockPlatform>();
@@ -99,6 +101,8 @@ public static class LinuxPlatformRegistration
         services.Replace(ServiceDescriptor.Singleton<INotificationBuilder, LinuxNotificationBuilder>());
         services.AddSingleton<LinuxMailSnoozeNotifier>();
         services.Replace(ServiceDescriptor.Singleton<IInstalledBrowserService, LinuxInstalledBrowserService>());
+        services.Replace(ServiceDescriptor.Singleton<IScreenReaderDetector, LinuxScreenReaderDetector>());
+        services.Replace(ServiceDescriptor.Singleton<IScreenReaderAnnouncer>(provider => new LinuxScreenReaderAnnouncer(provider.GetRequiredService<IDispatcher>(), currentWindow)));
 
         // Browser sign-in: wino://auth-complete callbacks, the custom-scheme OAuth broker and the Wino Account broker;
         // generic OAuth with a loopback redirect uses the shared receiver, Outlook MSAL with the system browser, and the
@@ -126,6 +130,7 @@ public static class LinuxPlatformRegistration
         // No relay device info, push token or attestation is registered, so live notifications report an unsupported platform.
         // One capability per line, in alphabetical order, so that parallel changes merge.
         services.AddSingleton<IPlatformCapabilities>(new PlatformCapabilities(
+            AccessibilityMode: true,
             AdditionalWindows: true,
             AddressFirstAccountSetup: true,
             AppLock: true,
@@ -134,8 +139,10 @@ public static class LinuxPlatformRegistration
             FileBackup: true,
             FlaggedMailTaskView: true,
             GeneralActivation: true,
+            IntelligenceAccountSetup: true,
             KeyboardShortcuts: true,
             LocalAi: true,
+            LocalAiMailInsights: true,
             LocalSearch: true,
             MailFollowUp: true,
             MailListDensity: true,
@@ -148,6 +155,7 @@ public static class LinuxPlatformRegistration
             Printing: true,
             Purchases: true,
             SharedMailboxSettings: true,
+            SingleLineMailList: true,
             Smime: true,
             StartupIntegration: true,
             VirtualFolders: true,

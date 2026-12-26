@@ -343,6 +343,10 @@ public sealed partial class CommandPaletteService
                     .Select(language => new CommandPaletteOption(language.Language.ToString(), language.DisplayName))
                     .ToList() ?? [];
             }
+            else if (setting.PreferenceKey == nameof(IPreferencesService.MailItemDisplayMode) && !_capabilities.SingleLineMailList)
+            {
+                options.RemoveAll(option => option.Value == nameof(MailListDisplayMode.SingleLine));
+            }
 
             if (setting.Kind == SettingsSearchEntryKind.Choice && options.Count == 0)
                 continue;

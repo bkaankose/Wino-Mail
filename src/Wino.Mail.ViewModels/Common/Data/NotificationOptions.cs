@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 
 namespace Wino.Mail.ViewModels.Common.Data;
@@ -29,6 +30,23 @@ public sealed partial class MailNotificationContentOption(MailNotificationConten
 public sealed partial class NotificationSoundOption(NotificationSoundEvent value, string displayText) : NotificationOptionBase(displayText)
 {
     public NotificationSoundEvent Value { get; } = value;
+
+    public static NotificationSoundOption[] CreateAll()
+        => Enum.GetValues<NotificationSoundEvent>()
+            .Select(soundEvent => new NotificationSoundOption(soundEvent, GetDisplayText(soundEvent)))
+            .ToArray();
+
+    public static string GetDisplayText(NotificationSoundEvent soundEvent)
+        => soundEvent switch
+        {
+            NotificationSoundEvent.Default => Translator.NotificationSound_Default,
+            NotificationSoundEvent.IM => Translator.NotificationSound_IM,
+            NotificationSoundEvent.Mail => Translator.NotificationSound_Mail,
+            NotificationSoundEvent.Reminder => Translator.NotificationSound_Reminder,
+            NotificationSoundEvent.SMS => Translator.NotificationSound_SMS,
+            NotificationSoundEvent.None => Translator.NotificationSound_None,
+            _ => soundEvent.ToString()
+        };
 }
 
 public sealed partial class AccountQuietHoursStanceOption(AccountQuietHoursStance value, string displayText) : NotificationOptionBase(displayText)

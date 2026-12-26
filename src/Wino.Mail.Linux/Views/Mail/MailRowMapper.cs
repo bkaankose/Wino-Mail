@@ -23,6 +23,7 @@ internal static class MailRowMapper
         {
             Kind = content.Kind,
             Density = densityOverride ?? Density(preferences),
+            SingleLine = densityOverride is null && preferences.MailItemDisplayMode == MailListDisplayMode.SingleLine,
             Sender = content.Sender,
             SenderAddress = content.SenderAddress,
             SenderAddressSuffix = content.SenderAddressSuffix,

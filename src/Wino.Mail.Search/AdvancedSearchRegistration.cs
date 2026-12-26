@@ -17,6 +17,7 @@ public static class AdvancedSearchRegistration
         services.AddSingleton<IAdvancedSearchService>(provider => provider.GetRequiredService<AdvancedSearchService>());
         services.AddSingleton<IAdvancedSearchIndexNotifier>(provider => provider.GetRequiredService<AdvancedSearchService>());
         services.AddSingleton<IMailFactsReader>(provider => provider.GetRequiredService<AdvancedSearchService>());
+        services.AddSingleton<IMailRecipientReader>(provider => provider.GetRequiredService<AdvancedSearchService>());
         services.AddSingleton<IStartupInitializer>(provider => provider.GetRequiredService<AdvancedSearchService>());
         return services;
     }

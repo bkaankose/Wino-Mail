@@ -48,8 +48,9 @@ conversations and attachments, with results filtered by those facets.
   Wino.Services and Wino.Core call it through contracts in Wino.Core.Domain and do not implement any of it.
   It needs its own `AGENTS.md` and a row in the root guidance map.
 - Its data lives in its own SQLite file beside `WinoMailIntelligence.db`. Nothing is written to the main
-  database: no tables, no columns, no migrations. The file is derived data: when its format changes, it is
-  deleted and rebuilt.
+  database: no tables, no columns, no migrations. A format or extraction version change refreshes the file in
+  place and keeps the entries of mail whose MIME is gone (20 Dec 2026, replacing "deleted and rebuilt"); only a
+  damaged file is deleted and rebuilt.
 - Folder, read state, flags and the mail item's identity are read live from the main database at query
   time, never copied into the index, so moves and flag changes need no index update.
 - Identity of an index entry: account id + MIME file id.
@@ -79,8 +80,9 @@ conversations and attachments, with results filtered by those facets.
 ## Coverage
 
 - Only mail whose MIME file is on the device is indexed. The library itself never downloads. An entry outlives
-  its file when the three-month cleanup in `Wino.Core` removes the MIME of old indexed mail (9 Dec 2026): the
-  message stays searchable, and opening it downloads it again (which indexes it again). Missing MIME is
+  its file when the user deletes downloaded content on the Storage page (20 Dec 2026; the 9 Dec three-month
+  cleanup is removed): the message stays searchable until the mail or the account is removed, and opening it
+  downloads it again (which indexes it again). Missing MIME is
   filled in by the MIME backfill downloader in `Wino.Core` (9 Dec 2026, replacing "no backfill"); its saves
   reach the index through `MimeFileService` like every other save.
 - The MIME already on disk is indexed newest first, resumable after a restart, throttled so it never competes
@@ -95,10 +97,10 @@ conversations and attachments, with results filtered by those facets.
 
 ## Deletion
 
-- Deleting a MIME file deletes its index entry and graph edges for that account and file:
-  `MimeFileService.DeleteMimeMessageAsync`, `DeleteMimeStorageAsync`, `DeleteUserMimeCacheAsync`, and
-  account removal. The three-month cleanup (`MimeFileService.EvictMimeMessageAsync`) is the exception: it keeps
-  the entry (9 Dec 2026).
+- Deleting a mail deletes its index entry and graph edges for that account and file:
+  `MimeFileService.DeleteMimeMessageAsync`, `DeleteUserMimeCacheAsync` when the account's mail data is reset,
+  and account removal. Deleting downloaded content on the Storage page (`DeleteMimeStorageAsync`,
+  `DeleteUserMimeCacheAsync(keepSearchEntries: true)`) keeps the entries (20 Dec 2026).
 - Indexing and deletions always run (9 Dec 2026: no switch). The launch sweep removes entries whose account or
   mail no longer exists; a missing MIME file alone no longer removes an entry (9 Dec 2026).
 - Removing an account deletes its entries; removing the last account deletes the index file. There is no

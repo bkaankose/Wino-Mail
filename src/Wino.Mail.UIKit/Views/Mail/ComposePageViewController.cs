@@ -40,11 +40,14 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     private readonly IUIKitShellHost? _shellHost = services.GetService<IUIKitShellHost>();
 
     private readonly EngineMailView _webView = new() { TranslatesAutoresizingMaskIntoConstraints = false };
+    private EditorSourceView? _sourceView;
     private readonly MailEngineHost _engineHost = services.GetRequiredService<MailEngineHost>();
     private readonly WinoZoneView _zone = new();
     private readonly UIStackView _content = WinoLayout.VStack(0);
     private readonly WinoInfoBar _syncFailedBar = new(WinoInfoBarSeverity.Warning, Translator.Draft_SyncFailedInfoBarTitle) { IsClosable = false, ActionTitle = Translator.Draft_RetryUpload };
     private readonly UIView _syncFailedHost = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+    private readonly WinoInfoBar _placeholdersBar = new(WinoInfoBarSeverity.Warning, Translator.Composer_PlaceholdersTitle) { IsClosable = false, ActionTitle = Translator.Buttons_TryAgain };
+    private readonly UIView _placeholdersHost = new() { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
     private readonly UIButton _fromButton = new() { TranslatesAutoresizingMaskIntoConstraints = false, ShowsMenuAsPrimaryAction = true };
     private readonly UILabel _draftStatus = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
     private readonly UIActivityIndicatorView _draftSpinner = new(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -117,6 +120,9 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             if (ViewModel.SendToServerCommand.CanExecute(null)) Observe(ViewModel.SendToServerCommand.ExecuteAsync(null));
         };
         WinoLayout.Fill(_syncFailedBar, _syncFailedHost, 10, 12, 4, 12);
+        _placeholdersBar.TranslatesAutoresizingMaskIntoConstraints = false;
+        _placeholdersBar.ActionInvoked += (_, _) => Observe(RetryPlaceholdersAsync());
+        WinoLayout.Fill(_placeholdersBar, _placeholdersHost, 10, 12, 4, 12);
         BuildScheduledSendBar();
 
         // ---- From ----
@@ -161,12 +167,13 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         _webView.SetContentHuggingPriority(1, UILayoutConstraintAxis.Vertical);
         _webView.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
         var bodyHost = new UIView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(_webView, bodyHost, 4, 10, 0, 10);
+        _sourceView = new EditorSourceView(_webView);
+        WinoLayout.Fill(_sourceView, bodyHost, 4, 10, 0, 10);
         bodyHost.SetContentHuggingPriority(1, UILayoutConstraintAxis.Vertical);
         bodyHost.SetContentCompressionResistancePriority(1, UILayoutConstraintAxis.Vertical);
 
         _content.Alignment = UIStackViewAlignment.Fill;
-        foreach (var view in new UIView[] { _syncFailedHost, _scheduledSendHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
+        foreach (var view in new UIView[] { _syncFailedHost, _placeholdersHost, _scheduledSendHost, fromRow, ToField, CcField, BccField, subjectRow, BuildRewriteStrip(), BuildAttachmentTray(), BuildFindBar(), bodyHost })
             _content.AddArrangedSubview(view);
         WinoLayout.Fill(_content, _zone.ContentView);
         BuildSuggestionList(_zone.ContentView);
@@ -325,10 +332,12 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
     {
         var editor = new UIKitEngineEditor(_webView, Dispatcher, _engineHost, services.GetRequiredService<IMailDialogService>());
         _editor = editor;
+        _sourceView?.Attach(editor.Engine);
         editor.FilesReceived += (_, files) => AttachPastedFiles(files);
         ViewModel.BodyWriter = editor.Engine;
         ViewModel.DraftChecks = editor.Engine;
         ViewModel.Mentions = editor.Engine;
+        ViewModel.TemplateEditor = editor.Engine;
         editor.PresentingController = () => Presenter;
         if (_launcher is not null) editor.Configure(_launcher);
         editor.OperationFailed += (_, exception) => ReportError(exception);
@@ -369,6 +378,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         Bind(nameof(ViewModel.IsDraftBusy), vm => vm.IsDraftBusy, _ => { UpdateSendButton(); UpdateDraftStatus(); });
         Bind(nameof(ViewModel.LastSavedText), vm => vm.LastSavedText, _ => UpdateDraftStatus());
         Bind(nameof(ViewModel.IsDraftSyncFailed), vm => vm.IsDraftSyncFailed, _ => UpdateSyncFailedBar());
+        Bind(nameof(ViewModel.UnresolvedPlaceholders), vm => vm.UnresolvedPlaceholders, _ => UpdatePlaceholdersBar());
         Bind(nameof(ViewModel.DraftSyncErrorMessage), vm => vm.DraftSyncErrorMessage, _ => UpdateSyncFailedBar());
         Bindings.Own(new CommandBinding(ViewModel.SendCommand, () => null, enabled => { _sendEnabled = enabled; UpdateSendButton(); }, Dispatcher, ReportError));
         Bindings.Own(new CommandBinding(ViewModel.SendToServerCommand, () => null, enabled => { _sendToServerEnabled = enabled; UpdateSendButton(); }, Dispatcher, ReportError));
@@ -431,6 +441,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             ViewModel.BodyWriter = null;
             ViewModel.DraftChecks = null;
             ViewModel.Mentions = null;
+            ViewModel.TemplateEditor = null;
         });
         try { await editor.DisposeAsync(); }
         catch (Exception exception) { ReportError(exception); }
@@ -486,7 +497,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
         await editor.RenderHtmlAsync(html ?? string.Empty);
     }
 
-    /// <summary>The From row: the alias menu (checked alias) when the account has several, otherwise the account address.</summary>
+    /// <summary>The From row: the alias menu (checked alias) ending in Other address…, otherwise the account address.</summary>
     private void UpdateFrom()
     {
         var account = ViewModel.ComposingAccount;
@@ -498,7 +509,9 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             title = AliasTitle(selected, account?.SenderName);
             var actions = aliases.Select(alias => (UIMenuElement)EditorFormatToolbar.Action(AliasTitle(alias, account?.SenderName),
                 () => ViewModel.SelectedAlias = alias, ReferenceEquals(alias, selected))).ToArray();
-            _fromButton.Menu = UIMenu.Create(FieldCaption(Translator.ComposerFrom), actions);
+            var other = UIAction.Create(Translator.Composer_FromOtherAddress, null, null, _ => Observe(ViewModel.PromptFromAddressAsync()));
+            var otherSection = UIMenu.Create(string.Empty, null, UIMenuIdentifier.None, UIMenuOptions.DisplayInline, [other]);
+            _fromButton.Menu = UIMenu.Create(FieldCaption(Translator.ComposerFrom), [.. actions, otherSection]);
         }
         else
         {
@@ -507,7 +520,7 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             _fromButton.Menu = null;
         }
         _fromButton.Configuration = FromConfiguration(title);
-        _fromButton.Enabled = aliases is { Count: > 1 };
+        _fromButton.Enabled = aliases is { Count: > 0 };
         _fromButton.AccessibilityValue = title;
     }
 
@@ -529,6 +542,21 @@ public sealed partial class ComposePageViewController(ComposePageViewModel viewM
             _draftSpinner.StopAnimating();
             _draftStatus.Text = ViewModel.LastSavedText ?? string.Empty;
         }
+    }
+
+    private async Task RetryPlaceholdersAsync()
+    {
+        await SyncAllRecipientsAsync();
+        await ViewModel.RetryPlaceholdersCommand.ExecuteAsync(null);
+    }
+
+    /// <summary>Windows PlaceholdersInfoBar: the placeholders of a template that could not be filled in.</summary>
+    private void UpdatePlaceholdersBar()
+    {
+        _placeholdersBar.Message = ViewModel.UnresolvedPlaceholders;
+        if (_placeholdersHost.Hidden == !ViewModel.HasUnresolvedPlaceholders) return;
+        _placeholdersHost.Hidden = !ViewModel.HasUnresolvedPlaceholders;
+        if (!_placeholdersHost.Hidden) UIAccessibility.PostNotification(UIAccessibilityPostNotification.Announcement, new Foundation.NSString($"{Translator.Composer_PlaceholdersTitle}. {ViewModel.UnresolvedPlaceholders}"));
     }
 
     /// <summary>Windows DraftSyncFailedInfoBar: open while the upload failed, with the server's error.</summary>

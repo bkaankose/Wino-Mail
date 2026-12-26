@@ -121,7 +121,10 @@ public sealed partial class EngineMailMessageReader
             reader.HighlightRanges(dates.Select(date => insights.Dates[date.Index].Range).ToArray(), HighlightStyle.Underline);
 
         var structuredData = insights.StructuredData.Select(ToDomainItem).ToArray();
-        MailReaderInsights result = _textAnalyzer?.Last is { Token.IsCancellationRequested: false } captured
+        // A message shown again may get its insights from the engine without a new model run; the answer kept for it then
+        // still gives its suggestions.
+        var captured = _textAnalyzer?.Last is { Token.IsCancellationRequested: false } last ? last : _textAnalyzer?.ForCurrentSource();
+        MailReaderInsights result = captured is not null
             ? new AnalyzedReaderInsights(structuredData, dates, captured.Analysis, captured.ReferenceLocal)
             : new MailReaderInsights(structuredData, dates);
 
@@ -216,6 +219,8 @@ public sealed partial class EngineMailMessageReader
     /// </summary>
     private sealed class CapturingTextAnalyzer(ILocalAiService localAi, ILocalMailAnalysisService? localMailAnalysis) : ITextAnalyzer
     {
+        private const int KeptAnswers = 32;
+        private readonly Dictionary<StoredMail, CapturedAnalysis> _bySource = [];
         private CapturedAnalysis? _last;
         private StoredMail? _source;
         private string? _subject;
@@ -223,6 +228,13 @@ public sealed partial class EngineMailMessageReader
         public CapturedAnalysis? Last => Volatile.Read(ref _last);
 
         public void Forget() => Volatile.Write(ref _last, null);
+
+        /// <summary>The last whole answer for the stored mail the reader shows now, from an earlier pass.</summary>
+        public CapturedAnalysis? ForCurrentSource()
+        {
+            if (Volatile.Read(ref _source) is not { } source) return null;
+            lock (_bySource) return _bySource.TryGetValue(source, out var kept) ? kept : null;
+        }
 
         /// <summary>The stored mail the next passes read (null for a message opened from a file), and its subject.</summary>
         public void SetSource(Guid? accountId, Guid? fileId, string? subject)
@@ -249,7 +261,18 @@ public sealed partial class EngineMailMessageReader
 
             // A pass the engine cancelled belongs to a message that is no longer shown.
             if (!cancellationToken.IsCancellationRequested)
-                Volatile.Write(ref _last, new CapturedAnalysis(analysis, request.Context.ReferenceLocal, cancellationToken));
+            {
+                var captured = new CapturedAnalysis(analysis, request.Context.ReferenceLocal, cancellationToken);
+                Volatile.Write(ref _last, captured);
+                if (Volatile.Read(ref _source) is { } shown)
+                {
+                    lock (_bySource)
+                    {
+                        if (_bySource.Count >= KeptAnswers && !_bySource.ContainsKey(shown)) _bySource.Clear();
+                        _bySource[shown] = captured;
+                    }
+                }
+            }
 
             return DateTimeEntityMerge.Merge(analysis, request.Text);
         }

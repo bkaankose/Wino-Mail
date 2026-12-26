@@ -34,7 +34,6 @@ var root = args[0];   // an empty folder in your scratchpad
 var configuration = new ApplicationConfiguration
 {
     ApplicationDataFolderPath = root,
-    PublisherSharedFolderPath = root,
     ApplicationTempFolderPath = Path.Combine(root, "temp"),
 };
 

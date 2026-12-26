@@ -60,11 +60,15 @@ internal sealed class SearchIndexWorker : IDisposable
     private volatile bool _mainDatabaseReady;
     private volatile bool _sweepPending = true;
     private volatile bool _rebuildRequested;
+    private volatile bool _rebuilding;
     private volatile bool _indexing;
     private volatile int _indexed;
     private volatile int _backfillRemaining;
     private volatile string? _lastError;
     private DateTime _failedUntilUtc;
+    private int _readFailures;
+    private bool _planRefreshes;
+    private int _readFailuresAtPlan;
     private int _suppressedFailures;
     private DateTime _failureWindowStartUtc;
 
@@ -91,6 +95,9 @@ internal sealed class SearchIndexWorker : IDisposable
 
     public int PendingCount => _backfillRemaining + _storedQueues.Values.Sum(q => q.Count);
 
+    /// <summary>A rebuild (the user's, or of a damaged index) waits, or its index is not built again yet.</summary>
+    public bool IsRebuilding => _rebuildRequested || _rebuilding;
+
     public string? LastError => _lastError;
 
     /// <summary>Starts the worker and lets it read the main database. Call only once the main database is ready.</summary>
@@ -101,7 +108,7 @@ internal sealed class SearchIndexWorker : IDisposable
         _signal.Set();
     }
 
-    /// <summary>Deletes the index file and builds it again, after a search found it damaged.</summary>
+    /// <summary>Deletes the index file and builds it again from the MIME on disk: after a search found it damaged, or on the user's request on the Storage page.</summary>
     public void RequestRebuild()
     {
         _rebuildRequested = true;
@@ -316,10 +323,17 @@ internal sealed class SearchIndexWorker : IDisposable
 
                                 if (backfillPosition >= backfill.Count)
                                 {
+                                    FinishRefresh(store);
                                     store.Optimize();
                                     store.Checkpoint();
+                                    _rebuilding = false;
                                     Logger.Information("Advanced Search indexed the MIME on this device: {Count} messages.", _indexed);
                                 }
+                            }
+                            else
+                            {
+                                FinishRefresh(store);
+                                _rebuilding = false;
                             }
                         }
                     }
@@ -394,6 +408,13 @@ internal sealed class SearchIndexWorker : IDisposable
             return false;
         }
 
+        // Set before the request is cleared, so IsRebuilding never reads false until the new index is built.
+        if (_rebuildRequested)
+        {
+            _rebuilding = true;
+            Logger.Information("Advanced Search deletes its index and builds it again from the MIME on this device.");
+        }
+
         _rebuildRequested = false;
         store?.Dispose();
         store = null;
@@ -434,8 +455,10 @@ internal sealed class SearchIndexWorker : IDisposable
 
     /// <summary>
     /// Reads the main database's messages once. With <paramref name="sweep"/>, first removes entries and failure records
-    /// whose account, mail or MIME file is gone. Returns the MIME on disk that the index has neither written nor failed
-    /// on with the current extraction version, newest first. Missing MIME is never downloaded here.
+    /// whose account or mail is gone. Returns the MIME on disk that the index has neither written nor failed on with the
+    /// current extraction version, newest first. When the index was written with an older version, it also returns the
+    /// indexed mail whose MIME is on disk, so the pass writes those entries again in place; entries of mail whose MIME
+    /// is not on disk are kept. Missing MIME is never downloaded here.
     /// </summary>
     private List<StoredMailFile> SweepAndPlan(SearchIndexStore store, bool sweep)
     {
@@ -456,8 +479,8 @@ internal sealed class SearchIndexWorker : IDisposable
             store.Begin();
             try
             {
-                // An entry whose MIME file is gone stays: the three-month cleanup removes old files of indexed mail on
-                // purpose. Deletions the user makes reach the index through MimeFileService.
+                // An entry whose MIME file is gone stays: the mail is still listed (the user deleted its downloaded
+                // content on the Storage page), so it stays findable until the mail or the account is removed.
                 foreach (var (id, account, file) in store.AllDocuments())
                 {
                     if (!accounts.Contains(account) || !known.Contains((account, file)))
@@ -485,13 +508,39 @@ internal sealed class SearchIndexWorker : IDisposable
             Logger.Information("Advanced Search sweep removed {Removed} entries in {Elapsed} ms.", removed, watch.ElapsedMilliseconds);
         }
 
-        var indexed = store.IndexedKeys();
+        var refresh = !store.IsCurrent;
+        var indexed = refresh ? new HashSet<(Guid, Guid)>() : store.IndexedKeys();
         var failed = store.FailedKeys();
         var plan = messages
             .Where(m => onDisk.Contains((m.AccountId, m.FileId)) && !indexed.Contains((m.AccountId, m.FileId)) && !failed.Contains((m.AccountId, m.FileId)))
             .ToList();
+        _planRefreshes = refresh;
+        _readFailuresAtPlan = Volatile.Read(ref _readFailures);
+        if (refresh)
+        {
+            Logger.Information("Advanced Search refreshes its index for version {Version} in place: {Count} messages on disk.", SearchIndexStore.Version, plan.Count);
+        }
+
         _backfillRemaining = plan.Count;
         return plan;
+    }
+
+    /// <summary>
+    /// After a pass that refreshed an older index, records the new version, unless a MIME file could not be read
+    /// (locked or an I/O error): then the next launch plans the refresh again.
+    /// </summary>
+    private void FinishRefresh(SearchIndexStore store)
+    {
+        if (!_planRefreshes)
+        {
+            return;
+        }
+
+        _planRefreshes = false;
+        if (Volatile.Read(ref _readFailures) == _readFailuresAtPlan)
+        {
+            store.MarkCurrent();
+        }
     }
 
     private HashSet<(Guid, Guid)> MimeFilesOnDisk()
@@ -650,6 +699,11 @@ internal sealed class SearchIndexWorker : IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             failed = ex is not IOException;
+            if (!failed)
+            {
+                Interlocked.Increment(ref _readFailures);
+            }
+
             LogExtractionFailure(ex, candidate.FileId);
             return null;
         }
@@ -801,6 +855,7 @@ internal sealed class SearchIndexWorker : IDisposable
         producer.GetAwaiter().GetResult();
         Write(store, batch, failures.ToList());
         written += batch.Count;
+        FinishRefresh(store);
         store.Optimize();
         store.Checkpoint();
         _backfillRemaining = 0;

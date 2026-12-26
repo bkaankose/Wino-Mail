@@ -3,7 +3,11 @@ using System.ComponentModel;
 
 namespace Wino.Mail.Controls.Core;
 
-public sealed record MailListProjectionGroupKey(bool IsPinned, object? Value, bool IsBackFromSnooze = false, bool IsFlagged = false);
+public sealed record MailListProjectionGroupKey(bool IsPinned, object? Value, bool IsBackFromSnooze = false, bool IsFlagged = false)
+{
+    /// <summary>True when the header names one day: a date, "Today" or "Yesterday".</summary>
+    public bool NamesDay => Value is DateTime or MailListDateBucket.Today or MailListDateBucket.Yesterday;
+}
 
 public sealed class MailListThread
 {
@@ -61,6 +65,12 @@ public sealed partial class MailListRow : INotifyPropertyChanged
 
     public bool IsExpanded => Thread?.IsExpanded == true;
 
+    /// <summary>
+    /// True while the row is under a group header that names one day, so the row's time alone says when the
+    /// mail arrived. False without group headers and under headers such as "Pinned", "Last week" or a letter.
+    /// </summary>
+    public bool IsDayInGroupHeader { get; private set; }
+
     public IReadOnlyList<IMailListSourceItem> LeafItems =>
         IsThreadHead && Thread is not null
             ? Thread.Items
@@ -74,6 +84,14 @@ public sealed partial class MailListRow : INotifyPropertyChanged
 
     public static MailListRow ThreadChild(MailListThread thread, IMailListSourceItem item) =>
         new(MailListRowKind.ThreadChild, item, thread);
+
+    internal void SetDayInGroupHeader(bool value)
+    {
+        if (IsDayInGroupHeader == value) return;
+
+        IsDayInGroupHeader = value;
+        PropertyChanged?.Invoke(this, new(nameof(IsDayInGroupHeader)));
+    }
 
     internal void NotifyExpansionChanged() =>
         PropertyChanged?.Invoke(this, new(nameof(IsExpanded)));

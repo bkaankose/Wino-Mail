@@ -71,6 +71,9 @@ public sealed class CalendarCapabilityService : ICalendarCapabilityService
             if (account == null)
                 return CalendarCapabilities.None;
 
+            if (calendar.IsAdded)
+                return CalendarCapabilities.Local with { IsReadOnly = calendar.IsReadOnly };
+
             var source = ResolveSource(account);
             CalendarCapabilities capabilities;
 

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using CoreGraphics;
 using UIKit;
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Editor;
 using Wino.Tuval;
 using Wino.Tuval.Editing;
@@ -63,8 +64,18 @@ internal sealed partial class UIKitEngineEditor
         if (request.LinkUrl is { Length: > 0 } linkUrl && Uri.TryCreate(linkUrl, UriKind.Absolute, out var uri))
         {
             AddItem(sheet, Translator.Composer_OpenLink, () => _ = OpenLinkAsync(uri));
+            AddItem(sheet, LinkCopyText.IsMailAddress(linkUrl) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => _ = Engine.CopyLinkAsync(linkUrl));
             if (request.IsEditable && !string.IsNullOrWhiteSpace(_view.EditState?.LinkUrl))
                 AddItem(sheet, Translator.Composer_RemoveLink, () => _ = RemoveLinkAsync());
+        }
+
+        if (request.IsEditable && _view.CanExecute(EditCommandKind.TableDelete))
+        {
+            AddItem(sheet, Translator.Composer_TableAddRow, () => _view.Execute(EditCommandKind.TableAddRow));
+            AddItem(sheet, Translator.Composer_TableRemoveRow, () => _view.Execute(EditCommandKind.TableRemoveRow));
+            AddItem(sheet, Translator.Composer_TableAddColumn, () => _view.Execute(EditCommandKind.TableAddColumn));
+            AddItem(sheet, Translator.Composer_TableRemoveColumn, () => _view.Execute(EditCommandKind.TableRemoveColumn));
+            AddItem(sheet, Translator.Composer_TableDelete, () => _view.Execute(EditCommandKind.TableDelete));
         }
 
         if (_view.CanExecute(EditCommandKind.MakeIslandEditable))

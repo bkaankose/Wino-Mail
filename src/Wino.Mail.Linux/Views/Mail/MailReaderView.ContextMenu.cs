@@ -1,4 +1,5 @@
 using Wino.Core.Domain;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.Linux.Rendering;
 using Wino.Mail.ViewModels;
@@ -66,7 +67,7 @@ internal sealed partial class MailReaderView
         if (!string.IsNullOrEmpty(request.LinkUrl))
         {
             var url = request.LinkUrl;
-            entries.Add(new EngineMenuEntry(Translator.Reader_ContextMenu_CopyLink, () => Observe(ViewModel.CopyLinkCommand.ExecuteAsync(url))));
+            entries.Add(new EngineMenuEntry(LinkCopyText.IsMailAddress(url) ? Translator.MacOS_Reader_CopyAddress : Translator.Reader_ContextMenu_CopyLink, () => Observe(ViewModel.CopyLinkCommand.ExecuteAsync(url))));
         }
 
         if (request.OnImage && _mailView.Reader is { } session && session.TryGetImageAt(request.ViewPoint, out var image) && !image.Bytes.IsEmpty)

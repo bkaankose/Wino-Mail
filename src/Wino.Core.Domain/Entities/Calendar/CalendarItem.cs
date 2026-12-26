@@ -165,6 +165,12 @@ public class CalendarItem : ICalendarItem
                 return false;
             }
 
+            // The organizer in an imported file is whoever made the file; the user owns the copy.
+            if (AssignedCalendar?.IsAdded == true)
+            {
+                return !AssignedCalendar.IsReadOnly;
+            }
+
             var accountAddress = AssignedCalendar?.MailAccount?.Address;
 
             return string.IsNullOrWhiteSpace(OrganizerEmail) ||

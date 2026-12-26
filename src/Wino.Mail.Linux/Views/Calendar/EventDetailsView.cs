@@ -345,7 +345,7 @@ internal sealed partial class EventDetailsView : WinoView<EventDetailsPageViewMo
         _readOnly.SetVisible(_isReadOnly);
         _readOnly.SetRevealed(_isReadOnly);
         _delete.SetVisible(!_isReadOnly);
-        _rsvp.SetVisible(!_isReadOnly);
+        _rsvp.SetVisible(!_isReadOnly && ViewModel.CanRespondToInvitation);
         _showAs.SetSensitive(!_isReadOnly);
         _reminder.SetSensitive(!_isReadOnly);
         ApplyEditButtons();

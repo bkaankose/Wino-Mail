@@ -39,6 +39,9 @@ public interface ISyncCoordinator : IRelayHealth, IAsyncDisposable
     /// <summary>The calendar loop interval: the user's setting on desktop, the default elsewhere. Never shorter than one minute.</summary>
     TimeSpan CalendarSyncInterval { get; }
 
+    /// <summary>How often a public holiday calendar is downloaded again. The calendar loop asks; most ticks do nothing.</summary>
+    TimeSpan HolidayCalendarRefreshInterval { get; }
+
     /// <summary>
     /// How often a quota-bound source may pull from its provider. Google Tasks shares one daily request quota across
     /// every Wino installation, and Google contacts keep the same schedule.

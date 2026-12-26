@@ -157,3 +157,4 @@ A pass that moves the shell closer to a stock AppKit application; the Wino theme
 | Lists | Mail date groups and Contacts letters are plain secondary labels; the tinted strips return with a wallpaper theme. |
 | Settings | No title block above the cards (the window title names the page), plain small-caps section headers in the sidebar, no On/Off word beside switches, and the page runs edge to edge. |
 | Calendar | Today sits beside the period arrows; the view switcher keeps the trailing edge. Event tiles use the tinted Apple Calendar style (`WinoCalendarItemView`). |
+| Find a time | In the event sheet the button and its status line sit in one row under the time fields, with the section below them (`SchedulingAssistantView`). The timeline is drawn (`SchedulingTimelineView`), because AppKit has no such control; VoiceOver sees it as a slider. |

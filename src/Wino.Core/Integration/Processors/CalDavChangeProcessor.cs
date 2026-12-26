@@ -45,50 +45,7 @@ public partial class CalDavChangeProcessor : DefaultChangeProcessor, ICalDavChan
         var savingItemId = existingItem?.Id ?? Guid.NewGuid();
         var savingItem = existingItem ?? new CalendarItem { Id = savingItemId };
 
-        var startTimeZone = NormalizeTimeZoneId(calendarEvent.StartTimeZone, calendarEvent.Start, calendarEvent.StartIsFloating);
-        var endTimeZone = NormalizeTimeZoneId(calendarEvent.EndTimeZone, calendarEvent.End, calendarEvent.EndIsFloating);
-        if (string.IsNullOrWhiteSpace(endTimeZone))
-            endTimeZone = startTimeZone;
-
-        var start = ConvertToEventWallClock(calendarEvent.Start, startTimeZone);
-        var end = ConvertToEventWallClock(calendarEvent.End, endTimeZone);
-
-        var durationInSeconds = (calendarEvent.End - calendarEvent.Start).TotalSeconds;
-        if (durationInSeconds < 0)
-        {
-            end = start;
-            durationInSeconds = 0;
-        }
-
-        savingItem.RemoteEventId = calendarEvent.RemoteEventId;
-        savingItem.CalendarId = assignedCalendar.Id;
-        savingItem.StartDate = start;
-        savingItem.DurationInSeconds = durationInSeconds;
-        savingItem.StartTimeZone = startTimeZone;
-        savingItem.EndTimeZone = endTimeZone;
-        savingItem.Title = calendarEvent.Title;
-        savingItem.Description = calendarEvent.Description;
-        savingItem.Location = calendarEvent.Location;
-        savingItem.Recurrence = calendarEvent.Recurrence;
-        savingItem.Status = calendarEvent.Status;
-        savingItem.Visibility = calendarEvent.Visibility;
-        savingItem.ShowAs = calendarEvent.ShowAs;
-        savingItem.IsHidden = calendarEvent.IsHidden;
-        savingItem.HtmlLink = string.Empty;
-        savingItem.DirectJoinLink = CalendarJoinLinkResolver.ResolveDirectJoinLink(null, savingItem.Description);
-        savingItem.IsLocked = false;
-        savingItem.OrganizerDisplayName = !string.IsNullOrWhiteSpace(calendarEvent.OrganizerDisplayName)
-            ? calendarEvent.OrganizerDisplayName
-            : organizerAccount?.SenderName ?? string.Empty;
-        savingItem.OrganizerEmail = !string.IsNullOrWhiteSpace(calendarEvent.OrganizerEmail)
-            ? calendarEvent.OrganizerEmail
-            : organizerAccount?.Address ?? string.Empty;
-        savingItem.AssignedCalendar = assignedCalendar;
-
-        if (savingItem.CreatedAt == default)
-            savingItem.CreatedAt = DateTimeOffset.UtcNow;
-
-        savingItem.UpdatedAt = DateTimeOffset.UtcNow;
+        CalDavEventMapper.Apply(savingItem, calendarEvent, assignedCalendar, organizerAccount);
 
         if (!string.IsNullOrWhiteSpace(calendarEvent.SeriesMasterRemoteEventId))
         {
@@ -106,29 +63,8 @@ public partial class CalDavChangeProcessor : DefaultChangeProcessor, ICalDavChan
             savingItem.RecurringCalendarItemId = null;
         }
 
-        var attendees = calendarEvent.Attendees?
-            .Where(a => !string.IsNullOrWhiteSpace(a.Email))
-            .Select(a => new CalendarEventAttendee
-            {
-                Id = Guid.NewGuid(),
-                CalendarItemId = savingItemId,
-                Name = a.Name,
-                Email = a.Email,
-                AttendenceStatus = a.AttendenceStatus,
-                IsOrganizer = a.IsOrganizer,
-                IsOptionalAttendee = a.IsOptionalAttendee
-            })
-            .ToList();
-
-        var reminders = calendarEvent.Reminders?
-            .Select(r => new Reminder
-            {
-                Id = Guid.NewGuid(),
-                CalendarItemId = savingItemId,
-                DurationInSeconds = r.DurationInSeconds,
-                ReminderType = r.ReminderType
-            })
-            .ToList();
+        var attendees = CalDavEventMapper.CreateAttendees(calendarEvent, savingItemId);
+        var reminders = CalDavEventMapper.CreateReminders(calendarEvent, savingItemId);
 
         if (isNewItem)
         {
@@ -143,7 +79,7 @@ public partial class CalDavChangeProcessor : DefaultChangeProcessor, ICalDavChan
         {
             await CalendarService.SaveRemindersAsync(savingItemId, reminders).ConfigureAwait(false);
         }
-        else if (reminders?.Count > 0)
+        else if (reminders.Count > 0)
         {
             // Alarms changed in another client replace the reminders the server holds; reminders kept
             // only in Wino stay. A resource without alarms leaves the stored reminders alone, because
@@ -192,39 +128,5 @@ public partial class CalDavChangeProcessor : DefaultChangeProcessor, ICalDavChan
             return;
 
         await DeleteCalendarItemAsync(item.Id).ConfigureAwait(false);
-    }
-
-    private static string NormalizeTimeZoneId(string timeZoneId, DateTimeOffset value, bool isFloating)
-    {
-        if (isFloating)
-            return string.Empty;
-
-        if (!string.IsNullOrWhiteSpace(timeZoneId))
-            return timeZoneId;
-
-        if (value != default && value.Offset == TimeSpan.Zero)
-            return TimeZoneInfo.Utc.Id;
-
-        return string.Empty;
-    }
-
-    private static DateTime ConvertToEventWallClock(DateTimeOffset value, string eventTimeZoneId)
-    {
-        if (value == default)
-            return default;
-
-        if (string.IsNullOrWhiteSpace(eventTimeZoneId))
-            return DateTime.SpecifyKind(value.DateTime, DateTimeKind.Unspecified);
-
-        try
-        {
-            var eventTimeZone = TimeZoneInfo.FindSystemTimeZoneById(eventTimeZoneId);
-            var inEventTimeZone = TimeZoneInfo.ConvertTime(value, eventTimeZone);
-            return DateTime.SpecifyKind(inEventTimeZone.DateTime, DateTimeKind.Unspecified);
-        }
-        catch
-        {
-            return DateTime.SpecifyKind(value.DateTime, DateTimeKind.Unspecified);
-        }
     }
 }

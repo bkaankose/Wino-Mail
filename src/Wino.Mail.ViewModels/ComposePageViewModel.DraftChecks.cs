@@ -15,6 +15,8 @@ namespace Wino.Mail.ViewModels;
 
 public partial class ComposePageViewModel
 {
+    private const int ReplyAllRecipientLimit = 10;
+
     private readonly IMailProviderRegistry? _providerRegistry;
 
     /// <summary>
@@ -35,8 +37,9 @@ public partial class ComposePageViewModel
         var readableText = PreferencesService.IsDraftReadableTextCheckEnabled;
         var maximumBytes = PreferencesService.IsDraftMessageSizeCheckEnabled ? GetAccountMessageLimit() : 0;
         var hasEngineChecks = imageDescriptions || readableText || maximumBytes > 0;
+        var hasManyReplyRecipients = PreferencesService.IsDraftReplyAllCheckEnabled && IsReplyToManyRecipients();
 
-        if (!hasEngineChecks && !IsAttachmentMissing(analysis))
+        if (!hasEngineChecks && !hasManyReplyRecipients && !IsAttachmentMissing(analysis))
             return true;
 
         try
@@ -48,6 +51,9 @@ public partial class ComposePageViewModel
                 var issues = hasEngineChecks
                     ? new List<ComposeDraftIssue>(await checks.CheckAsync(imageDescriptions, readableText, maximumBytes))
                     : [];
+
+                if (hasManyReplyRecipients)
+                    issues.Insert(0, new ComposeDraftIssue(ComposeDraftCheckKind.ReplyAllRecipients, 0, false, string.Empty));
 
                 if (IsAttachmentMissing(analysis))
                     issues.Insert(0, new ComposeDraftIssue(ComposeDraftCheckKind.MissingAttachment, 0, false, analysis));
@@ -98,6 +104,19 @@ public partial class ComposePageViewModel
         }
     }
 
+    /// <summary>
+    /// The draft does not record whether Reply or Reply all created it, so a reply with many recipients counts as one to
+    /// all. Some servers and mail apps also set In-Reply-To on forwards; those are told apart by their subject.
+    /// </summary>
+    private bool IsReplyToManyRecipients()
+        => !string.IsNullOrEmpty(CurrentMimeMessage?.InReplyTo)
+            && !IsForwardSubject(Subject)
+            && ToItems.Count + CCItems.Count + BCCItems.Count > ReplyAllRecipientLimit;
+
+    private static bool IsForwardSubject(string? subject)
+        => subject?.TrimStart() is { } text
+            && (text.StartsWith("FW:", StringComparison.OrdinalIgnoreCase) || text.StartsWith("Fwd:", StringComparison.OrdinalIgnoreCase));
+
     private long GetAccountMessageLimit()
     {
         var account = CurrentMailDraftItem?.MailCopy?.AssignedAccount ?? ComposingAccount;
@@ -120,6 +139,9 @@ public partial class ComposePageViewModel
                 ? Translator.DraftCheck_MissingAttachmentDetail
                 : string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_MissingAttachmentQuoteFormat, attachmentPhrase),
             CanShow: false, CanFix: false, CanDescribe: false, CanMarkNotNeeded: false, CanAttach: true),
+        ComposeDraftCheckKind.ReplyAllRecipients => new DraftCheckIssueItem(
+            Translator.DraftCheck_ReplyAllTitle, Translator.DraftCheck_ReplyAllDetail,
+            CanShow: false, CanFix: false, CanDescribe: false, CanMarkNotNeeded: false),
         _ => new DraftCheckIssueItem(
             string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_SizeTitleFormat, FormatBytes(issue.Measured)),
             string.Format(CultureInfo.CurrentCulture, Translator.DraftCheck_SizeDetailFormat, FormatBytes(maximumBytes)),

@@ -9,11 +9,14 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Tasks;
@@ -24,6 +27,17 @@ public interface IMailDialogService : IDialogServiceBase
 {
     /// <summary>Plays the Wino Assistant demo video. Only Windows ships the video; other heads keep this no-op.</summary>
     Task ShowWinoAssistantDemoAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Offers to turn the screen reader options on because a screen reader runs. True for Turn on, false for Not now or a
+    /// dismissal, null when the head has no such dialog (nothing was asked).
+    /// </summary>
+    Task<bool?> ShowAccessibilityModeOfferAsync() => Task.FromResult<bool?>(null);
+
+    /// <summary>
+    /// Announces the Product Hunt launch. True for Open Product Hunt, false for a dismissal, null when the dialog was not shown.
+    /// </summary>
+    Task<bool?> ShowProductHuntLaunchAsync() => Task.FromResult<bool?>(null);
 
     void ShowReadOnlyCalendarMessage();
 
@@ -126,6 +140,14 @@ public interface IMailDialogService : IDialogServiceBase
         => Task.FromResult<List<MailClientImportCandidate>?>(null);
 
     /// <summary>
+    /// Reads a mail file and lets the user pick its folders and the account that receives them. A head without the
+    /// dialog returns null.
+    /// </summary>
+    /// <returns>The import to start, or null when the user cancels.</returns>
+    Task<MailFileImportRequest?> ShowMailFileImportDialogAsync(string filePath)
+        => Task.FromResult<MailFileImportRequest?>(null);
+
+    /// <summary>
     /// Displays a dialog to the user for reordering accounts.
     /// </summary>
     /// <param name="availableAccounts">Available accounts in order.</param>
@@ -211,29 +233,18 @@ public interface IMailDialogService : IDialogServiceBase
     /// </summary>
     Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request);
 
-    Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync();
-
-    /// <summary>Asks where to buy <paramref name="productType"/>: the Microsoft Store or Stripe with the Wino Account.</summary>
-    Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
-        => ShowUnlimitedAccountsPurchaseChannelDialogAsync();
+    /// <summary>
+    /// The one window that sells Wino Plus, Wino Pro and the Pro upgrade. Returns the product and where to pay, or null
+    /// when the user closed it. A head that sells nothing keeps this default.
+    /// </summary>
+    Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
+        => Task.FromResult<WinoPurchaseChoice?>(null);
 
     /// <summary>
-    /// The free account limit is reached: offers Plus and Pro. Returns the product the user chose, or null when they
-    /// closed the dialog. Heads without their own dialog offer Plus only.
+    /// Thanks the user for a store purchase. Returns true when the user chose to add an account, which only Wino Plus offers.
     /// </summary>
-    async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
-        => await ShowConfirmationDialogAsync(Translator.DialogMessage_AccountLimitMessage, Translator.DialogMessage_AccountLimitTitle, Translator.WinoPlan_GetPlus).ConfigureAwait(false)
-            ? WinoAddOnProductType.PLUS
-            : null;
-
-    /// <summary>
-    /// The Upgrade dialog of the Manage accounts page: Wino Plus and Wino Pro side by side. Returns the product the user
-    /// chose to buy, or null when they closed the dialog. Heads without their own dialog offer Pro only.
-    /// </summary>
-    async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
-        => await ShowConfirmationDialogAsync(offer.ProDescription, Translator.WinoUpgradeDialog_Title, offer.ProButtonText).ConfigureAwait(false)
-            ? offer.ProProduct
-            : null;
+    Task<bool> ShowPurchaseCompletedAsync(WinoPurchaseCompletion completion)
+        => Task.FromResult(false);
 
     /// <summary>
     /// Shows where a link from a message goes before it opens.
@@ -278,4 +289,30 @@ public interface IMailDialogService : IDialogServiceBase
     /// <summary>Edits the icon and colors of a virtual folder, previewed with <paramref name="previewName"/>. Null when the user cancels or the head has no dialog.</summary>
     Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
         => Task.FromResult<VirtualFolderAppearance?>(null);
+
+    /// <summary>
+    /// Adds or edits a custom notification sound rule; null <paramref name="current"/> adds one. Null when the user
+    /// cancels or the head has no dialog.
+    /// </summary>
+    Task<CustomNotificationSoundDraft?> ShowCustomNotificationSoundDialogAsync(CustomNotificationSoundDraft? current)
+        => Task.FromResult<CustomNotificationSoundDraft?>(null);
+
+    /// <summary>
+    /// Asks for the name of an imported calendar and whether its events can be changed. Null when the user cancels or
+    /// the head has no dialog.
+    /// </summary>
+    Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)
+        => Task.FromResult<CalendarFileImportChoice?>(null);
+
+    /// <summary>
+    /// Sets up Wino Intelligence for a mail account: the folders it reads, then where it starts. With
+    /// <see cref="IntelligenceSetupDialogRequest.IsFoldersOnly"/> only the folders are chosen. Null when the user
+    /// cancels or the head has no dialog.
+    /// </summary>
+    Task<IntelligenceSetupDialogResult?> ShowIntelligenceSetupDialogAsync(IntelligenceSetupDialogRequest request)
+        => Task.FromResult<IntelligenceSetupDialogResult?>(null);
+
+    /// <summary>Confirms disconnecting a mail account from Wino Intelligence, and whether its data is deleted too.</summary>
+    Task<IntelligenceDisconnectChoice> ShowIntelligenceDisconnectDialogAsync(string accountAddress)
+        => Task.FromResult(new IntelligenceDisconnectChoice(false, false));
 }

@@ -13,7 +13,8 @@ namespace Wino.Mail.Linux.Views.Settings.Accounts;
 
 /// <summary>
 /// The Calendar app of an account (Windows AccountCalendarSettingsPage, macOS AccountCalendarPageViewController): the
-/// primary calendar, then one expander per calendar with its synchronization, default show-as, default reminder and colour.
+/// primary calendar, "Add additional calendar", then one expander per calendar with its synchronization, default show-as,
+/// default reminder and colour; a calendar the user added also has Remove calendar.
 /// Each change is stored at once through the ViewModel's update methods, as on Windows.
 /// </summary>
 internal sealed class AccountCalendarSettingsPage(AccountCalendarSettingsPageViewModel viewModel, WinoViewServices services)
@@ -32,10 +33,11 @@ internal sealed class AccountCalendarSettingsPage(AccountCalendarSettingsPageVie
             static s => s.AccountCalendars, static calendar => calendar.Name ?? string.Empty,
             nameof(vm.SelectedPrimaryCalendar), static s => s.SelectedPrimaryCalendar, static (s, v) => s.SelectedPrimaryCalendar = v,
             itemsCollection: vm.AccountCalendars);
-        Settings.Visible(primary, vm, nameof(vm.HasCalendars), static s => s.HasCalendars);
+        Settings.Visible(primary, vm, nameof(vm.HasPrimaryChoice), static s => s.HasPrimaryChoice);
+        var add = Settings.Command(Translator.AdditionalCalendars_Title, Translator.AdditionalCalendars_Description, WinoIconGlyph.Add, vm.AddCalendarCommand);
         var empty = WinoSettingsRows.Action(Translator.AccountApps_NoCalendars, null, WinoIconGlyph.Calendar);
         Settings.Visible(empty, vm, nameof(vm.HasCalendars), static s => !s.HasCalendars);
-        Page.AddGroup(Translator.AccountApps_CalendarsHeader, null, primary, empty);
+        Settings.Visible(Page.AddGroup(Translator.AccountApps_CalendarsHeader, null, primary, add, empty).Root, vm, nameof(vm.IsOn), static s => s.IsOn);
         _calendars = Page.AddGroup();
         Settings.Collection(vm.CalendarItems, RebuildCalendars);
     }
@@ -73,16 +75,19 @@ internal sealed class AccountCalendarSettingsPage(AccountCalendarSettingsPageVie
                     nameof(item.IsSynchronizationEnabled), static s => s.IsSynchronizationEnabled,
                     (s, value) => Observe(vm.UpdateCalendarSynchronizationAsync(s, value))));
             }
-            expander.AddRow(rows.Choice<AccountCalendarSettingsItemViewModel, AccountCalendarShowAsOption>(item, Translator.CalendarAccountSettings_DefaultShowAs,
-                Translator.CalendarAccountSettings_DefaultShowAsDescription, WinoIconGlyph.Calendar,
-                static s => s.ShowAsOptions, static option => option.DisplayText ?? string.Empty,
-                nameof(item.SelectedShowAsOption), static s => s.SelectedShowAsOption,
-                (s, value) => Observe(vm.UpdateCalendarDefaultShowAsAsync(s, value))));
-            expander.AddRow(rows.Choice<AccountCalendarSettingsItemViewModel, CalendarDefaultReminderOption>(item, Translator.CalendarAccountSettings_DefaultReminder,
-                Translator.CalendarAccountSettings_DefaultReminderDescription, WinoIconGlyph.Alert,
-                static s => s.DefaultReminderOptions, static option => option.DisplayText ?? string.Empty,
-                nameof(item.SelectedDefaultReminderOption), static s => s.SelectedDefaultReminderOption,
-                (s, value) => Observe(vm.UpdateCalendarDefaultReminderAsync(s, value))));
+            if (item.HasNewEventDefaults)
+            {
+                expander.AddRow(rows.Choice<AccountCalendarSettingsItemViewModel, AccountCalendarShowAsOption>(item, Translator.CalendarAccountSettings_DefaultShowAs,
+                    Translator.CalendarAccountSettings_DefaultShowAsDescription, WinoIconGlyph.Calendar,
+                    static s => s.ShowAsOptions, static option => option.DisplayText ?? string.Empty,
+                    nameof(item.SelectedShowAsOption), static s => s.SelectedShowAsOption,
+                    (s, value) => Observe(vm.UpdateCalendarDefaultShowAsAsync(s, value))));
+                expander.AddRow(rows.Choice<AccountCalendarSettingsItemViewModel, CalendarDefaultReminderOption>(item, Translator.CalendarAccountSettings_DefaultReminder,
+                    Translator.CalendarAccountSettings_DefaultReminderDescription, WinoIconGlyph.Alert,
+                    static s => s.DefaultReminderOptions, static option => option.DisplayText ?? string.Empty,
+                    nameof(item.SelectedDefaultReminderOption), static s => s.SelectedDefaultReminderOption,
+                    (s, value) => Observe(vm.UpdateCalendarDefaultReminderAsync(s, value))));
+            }
 
             var swatches = new WinoColorSwatches(Translator.CalendarAccountSettings_AccountColor)
             {
@@ -105,6 +110,13 @@ internal sealed class AccountCalendarSettingsPage(AccountCalendarSettingsPageVie
             };
             expander.AddRow(WinoSettingsRows.Action(Translator.CalendarAccountSettings_AccountColor, Translator.CalendarAccountSettings_AccountColorDescription, WinoIconGlyph.Color));
             expander.AddRow(WinoSettingsRows.Custom(swatches.Root, Translator.CalendarAccountSettings_AccountColor));
+            if (item.IsAdded)
+            {
+                var removeRow = WinoSettingsRows.Action(Translator.AdditionalCalendars_RemoveTitle, Translator.AdditionalCalendars_RemoveDescription, WinoIconGlyph.Delete);
+                var remove = WinoSettingsRows.Suffix(removeRow, rows.Button(Translator.Buttons_Remove, vm.RemoveCalendarCommand, () => item, destructive: true));
+                WinoA11y.Rename(remove, $"{Translator.AdditionalCalendars_RemoveTitle}, {item.Name}");
+                expander.AddRow(removeRow);
+            }
             WinoA11y.Rename(expander, $"{item.Name}, {item.TimeZone}");
             _calendars.Add(expander);
             _expanders.Add((item, expander));
@@ -146,7 +158,7 @@ internal sealed class AccountCalendarSettingsPage(AccountCalendarSettingsPageVie
     {
         var vm = ViewModel;
         return $"primary={vm.SelectedPrimaryCalendar?.Name} calendars=" + string.Join(" ; ", _expanders.Select(static entry =>
-            $"{entry.Item.Name}|sync={entry.Item.IsSynchronizationEnabled}|showas={entry.Item.SelectedShowAsOption?.ShowAs}|reminder={entry.Item.SelectedDefaultReminderOption?.Seconds}|color={entry.Item.SelectedColor?.Hex ?? entry.Item.BackgroundColorHex}")) + "\n";
+            $"{entry.Item.Name}|added={entry.Item.IsAdded}|sync={entry.Item.IsSynchronizationEnabled}|showas={entry.Item.SelectedShowAsOption?.ShowAs}|reminder={entry.Item.SelectedDefaultReminderOption?.Seconds}|color={entry.Item.SelectedColor?.Hex ?? entry.Item.BackgroundColorHex}")) + "\n";
     }
 #endif
 }

@@ -26,6 +26,13 @@ public static class WinoA11y
         else Update(widget, Gtk.AccessibleProperty.Description, description);
     }
 
+    /// <summary>The value of a slider in words.</summary>
+    public static void ValueText(Gtk.Widget widget, string? value)
+    {
+        if (string.IsNullOrEmpty(value)) widget.ResetProperty(Gtk.AccessibleProperty.ValueText);
+        else Update(widget, Gtk.AccessibleProperty.ValueText, value);
+    }
+
     /// <summary>For icon-only buttons: the accessible name and the tooltip carry the same text.</summary>
     public static T LabelWithTooltip<T>(T widget, string text) where T : Gtk.Widget
     {

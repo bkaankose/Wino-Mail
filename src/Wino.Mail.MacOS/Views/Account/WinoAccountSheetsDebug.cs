@@ -25,7 +25,7 @@ internal static class WinoAccountSheetsDebug
         MacDebugBridge.Register("register", args => Open(args, () => Services.GetRequiredService<IMailDialogService>().ShowWinoAccountRegistrationDialogAsync()));
         MacDebugBridge.Register("confirmemail", args =>
         {
-            var window = NSApplication.SharedApplication.KeyWindow ?? NSApplication.SharedApplication.MainWindow ?? NSApplication.SharedApplication.DangerousWindows.ToArray().FirstOrDefault(w => w.IsVisible && !w.IsSheet);
+            var window = NSApplication.SharedApplication.KeyWindow ?? NSApplication.SharedApplication.MainWindow ?? AppWindows.All().FirstOrDefault(w => w.IsVisible && !w.IsSheet);
             if (window is null) return Task.FromResult("no window");
             var details = new EmailConfirmationRequiredDetailsDto("debug", "debug", null, DateTimeOffset.UtcNow.AddSeconds(42));
             _ = new WinoAccountEmailConfirmationSheet(Services.GetRequiredService<IWinoAccountProfileService>(), "name@example.com", details).PresentAsync(window);

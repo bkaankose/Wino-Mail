@@ -30,9 +30,6 @@ public static class PushRelayDefaults
     /// </summary>
     public const string PolicyAcceptanceSourceConfigurationKey = "PushRelay.PolicyAcceptanceSource";
 
-    /// <summary>The configuration key of the pending desktop introduction window (non-roaming).</summary>
-    public const string IntroductionPendingConfigurationKey = "PushRelay.IntroductionPending";
-
     /// <summary>Longest device name and OS version the relay accepts.</summary>
     public const int MaxDeviceTextLength = 64;
 

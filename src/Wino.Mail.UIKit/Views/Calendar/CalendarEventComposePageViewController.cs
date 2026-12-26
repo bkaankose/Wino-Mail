@@ -145,6 +145,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
 
     // ---- Notes (Windows WinoMailEditor): untouched notes are saved exactly as they arrived ----
     private readonly EngineMailView _notesWebView = new() { TranslatesAutoresizingMaskIntoConstraints = false };
+    private EditorSourceView? _notesSourceView;
     private readonly UIView _notesHost = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly UIActivityIndicatorView _notesSpinner = new(UIActivityIndicatorViewStyle.Medium) { HidesWhenStopped = true, TranslatesAutoresizingMaskIntoConstraints = false };
     private UIKitEngineEditor? _notesEditor;
@@ -255,6 +256,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var titleLine = WinoLayout.HStack(12, _calendarBar, _title);
         titleLine.Alignment = UIStackViewAlignment.Center;
         _titleCard.AddRow(titleLine, rule: false, minimumHeight: 56);
+        BuildTitleSuggestions();
 
         _calendarButton.Menu = DeferredMenu(BuildCalendarMenu);
         _titleCard.AddRow(_calendarButton, insets: 0);
@@ -268,6 +270,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         };
         _location.ShouldReturn = _ => { FocusNotes(); return false; };
         _titleCard.AddRow(GlyphLine(WinoIconGlyph.Location, _location));
+        BuildLocationSuggestions();
     }
 
     private void BuildWhenCard()
@@ -293,6 +296,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _timeZoneRow = _whenCard.AddRow(ValueRow(Translator.CalendarEventCompose_TimeZone, _timeZoneButton));
         _localTimeHintRow = _whenCard.AddRow(_localTimeHint, rule: false, minimumHeight: 0);
         _localTimeHintRow.Hidden = true;
+        BuildSchedulingRow();
 
         _repeatButton.Menu = DeferredMenu(() => OptionMenu(ViewModel.RepeatOptions, ViewModel.SelectedRepeatOption, option => option.DisplayText, option => ViewModel.SelectedRepeatOption = option));
         _whenCard.AddRow(ValueRow(Translator.CalendarEventCompose_Repeat, _repeatButton));
@@ -353,7 +357,8 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         _notesCard.Title = Translator.CalendarEventCompose_Notes;
         _notesCard.ShowsChevron = false;
         _notesWebView.AccessibilityLabel = Translator.CalendarEventCompose_Notes;
-        WinoLayout.Fill(_notesWebView, _notesHost, 0, 10, 4, 10);
+        _notesSourceView = new EditorSourceView(_notesWebView);
+        WinoLayout.Fill(_notesSourceView, _notesHost, 0, 10, 4, 10);
         _notesHost.AddSubview(_notesSpinner);
         NSLayoutConstraint.ActivateConstraints(
         [
@@ -460,9 +465,11 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         var args = parameter as CalendarEventComposeNavigationArgs;
         _originalNotesHtml = args?.NotesHtml ?? string.Empty;
         ViewModel.GetHtmlNotesAsync = GetNotesHtmlAsync;
+        SetUpSuggestionNotes(args);
 
         var editor = new UIKitEngineEditor(_notesWebView, Dispatcher, services.GetRequiredService<MailEngineHost>(), services.GetRequiredService<IMailDialogService>());
         _notesEditor = editor;
+        _notesSourceView?.Attach(editor.Engine);
         editor.Configure(_launcher);
         editor.OperationFailed += NotesOperationFailed;
         editor.ContentChanged += NotesContentChanged;
@@ -542,6 +549,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
             Bindings.Own(new ActionDisposable(() => ViewModel.PropertyChanged -= changed));
             // Quick-event input carried over is unsaved work from the start.
             if (args is { HasPendingInput: true }) MarkEdited();
+            BindScheduling();
             if (string.IsNullOrEmpty(ViewModel.Title)) _title.BecomeFirstResponder();
         });
         Observe(LoadNotesAsync());
@@ -553,6 +561,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         await Dispatcher.ExecuteOnUIThread(() =>
         {
             ReleaseInvite();
+            ReleaseScheduling();
             _formatToolbar?.Detach();
             _notesWebView.InputAccessory = null;
         });
@@ -708,7 +717,7 @@ public sealed partial class CalendarEventComposePageViewController(CalendarEvent
         if (_released) return;
         _notesFailed = true;
         _notesSpinner.StopAnimating();
-        _notesWebView.Hidden = true;
+        _notesSourceView?.Hidden = true;
         var text = new UITextView
         {
             Editable = false,

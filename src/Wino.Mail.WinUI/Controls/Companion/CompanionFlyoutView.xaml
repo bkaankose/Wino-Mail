@@ -85,6 +85,7 @@
                             Orientation="Horizontal"
                             Spacing="6">
                             <coreControls:WinoFontIcon
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
                                 FontSize="12"
                                 Foreground="{ThemeResource CompanionSecondaryTextBrush}"
                                 Icon="Link"
@@ -95,6 +96,7 @@
                                 Visibility="{x:Bind winuiHelpers:XamlHelpers.BoolToVisibilityConverter(HasAttendees)}">
                                 <coreControls:WinoFontIcon
                                     VerticalAlignment="Center"
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
                                     FontSize="12"
                                     Foreground="{ThemeResource CompanionSecondaryTextBrush}"
                                     Icon="People" />

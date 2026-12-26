@@ -54,17 +54,24 @@ internal static class PhoneBarItems
 
     /// <summary>
     /// The Daily briefing button of the drawer bars, shown while the briefing is available (Wino Intelligence access),
-    /// like the Windows title-bar button; null when the head has no briefing presenter.
+    /// like the Windows title-bar button, with a dot while a category has new items; null when the head has no briefing
+    /// presenter.
     /// </summary>
     public static UIBarButtonItem? Briefing(IServiceProvider services, Action show)
     {
         if (services.GetService<IUIKitDailyBriefingPresenter>() is not { } presenter) return null;
-        var briefing = new UIBarButtonItem(WinoIcons.TemplateImage(WinoIconGlyph.WeatherSunny, 22), UIBarButtonItemStyle.Plain, (_, _) => show())
+        var briefing = new UIBarButtonItem(WinoIcons.TemplateImage(WinoIconGlyph.WeatherSunny, 22), UIBarButtonItemStyle.Plain, (_, _) => show());
+        void Apply()
         {
-            AccessibilityLabel = Translator.DailyBriefing_Title,
-            Hidden = !presenter.IsAvailable
-        };
-        presenter.UnseenItemsChanged += (_, _) => briefing.InvokeOnMainThread(() => briefing.Hidden = !presenter.IsAvailable);
+            briefing.Hidden = !presenter.IsAvailable;
+            briefing.AccessibilityLabel = presenter.HasUnseenItems
+                ? string.Format(Translator.BriefingOpenItems_CategoryHasNew, Translator.DailyBriefing_Title)
+                : Translator.DailyBriefing_Title;
+            if (OperatingSystem.IsIOSVersionAtLeast(26))
+                briefing.Badge = presenter.HasUnseenItems ? UIBarButtonItemBadge.CreateIndicatorBadge() : null;
+        }
+        Apply();
+        presenter.UnseenItemsChanged += (_, _) => briefing.InvokeOnMainThread(Apply);
         return briefing;
     }
 

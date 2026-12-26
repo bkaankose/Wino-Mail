@@ -141,6 +141,7 @@ internal sealed partial class ShellSidebarView : IDisposable
         SetUpDrop();
         SetUpCalendar();
         SetUpTaskListDrag();
+        SetUpFolderDrag();
         // Account group colours have a light and a dark value.
         WinoAppearance.Changed.Add(this, static view => view.Reload());
     }
@@ -169,6 +170,9 @@ internal sealed partial class ShellSidebarView : IDisposable
 
     /// <summary>The ViewModel of the shell content, to tell whether the selected folder is the one shown.</summary>
     public Func<object?>? ShownContent { get; set; }
+
+    /// <summary>The tooltip of the New mail, New event and New contact rows, naming their shortcut; null leaves the row without one.</summary>
+    public Func<IMenuItem, string?>? ShortcutTooltip { get; set; }
 
     public void SetTitle(string title) => _title.SetTitle(title);
 
@@ -787,6 +791,9 @@ internal sealed partial class ShellSidebarView : IDisposable
                 break;
             case NewTaskListMenuItem:
                 extras = extras with { ShowsAction = true };
+                break;
+            case NewMailMenuItem or NewContactMenuItem when ShortcutTooltip?.Invoke(item) is { } tooltip:
+                extras = extras with { Tooltip = tooltip };
                 break;
         }
         return new ShellSidebarRow(item, content, extras with { Weight = weight, AccentTitle = accent }, null, null, _separated.Contains(item));

@@ -6,7 +6,7 @@ See the [Windows](../docs/harness/development-windows.md), [macOS](../docs/harne
 
 | Category | Script | Platform | Shell | Purpose |
 | --- | --- | --- | --- | --- |
-| Development | `development/windows/start-wino.ps1` | Windows | PowerShell 7.2+ | Check build inputs and output, then build if needed and launch the packaged Debug app locally or in Windows Sandbox with the host's fixed-version WebView2 runtime and lab accounts leased for `<computer>/sandbox` seeded before Wino starts |
+| Development | `development/windows/start-wino.ps1` | Windows | PowerShell 7.2+ | Check build inputs and output, then build if needed and launch the packaged Debug app locally or in Windows Sandbox with the host's fixed-version WebView2 runtime and lab accounts leased for `<computer>/sandbox` seeded before Wino starts; `-RendererRoot` and `-AiRoot` build against a Wino-Tuval or Wino-AI checkout instead of the packages |
 | Development | `development/windows/generate-debug-artwork.py` | Windows | Python 3 with Pillow | Regenerate the plum (#6D214F) Debug package artwork in `development/windows/DebugAssets` from the stable branding files |
 | Development | `development/linux/install-desktop-entry.sh` | Linux | Bash | Install or remove the user-level `.desktop` file of a built Linux app with its desktop actions, icon and AppStream metainfo, register the `wino://` scheme (`--default-mail` also `mailto:`) and list `.eml`, `.ics` and `.vcf` files |
 | Release | `release/windows/build-releases.ps1` | Windows | PowerShell 7 | Optionally translate resources, then build and package Store, Beta, and sideload releases |
@@ -19,8 +19,7 @@ See the [Windows](../docs/harness/development-windows.md), [macOS](../docs/harne
 | Release | `release/linux/build-deb.sh` | Linux or WSL2 | Bash | Build the Debian package from a Native AOT publish, a staged tree or a beta `.deb` (used by `build-linux-release.sh`) |
 | Release | `release/linux/build-arch.sh` | Linux or WSL2 (Ubuntu with `makepkg`, or Arch) | Bash | Build the Arch Linux and Omarchy package with `makepkg` from a publish, a staged tree or a beta `.deb` (used by `build-linux-release.sh`) |
 | Release | `release/linux/build-rpm.sh` | Linux or WSL2 (Ubuntu with `rpm`, or Fedora) | Bash | Build the Fedora RPM with `rpmbuild` from a publish, a staged tree or a beta `.deb` (used by `build-linux-release.sh`) |
-| Release | `release/linux/publish-linux-release.sh` | Linux or WSL2 | Bash | Publish the built packages and their update feed to download.winomail.app, then update the AUR files |
-| Release | `release/linux/update-aur.sh` | Linux or WSL2 with `makepkg` | Bash | Point the AUR package `wino-mail-bin` (`release/linux/aur/wino-mail-bin`) at a published Arch package and regenerate its `.SRCINFO` |
+| Release | `release/linux/publish-linux-release.sh` | Linux or WSL2 | Bash | Publish the built packages and their update feed to download.winomail.app |
 | Release | `release/macos/build-macos-appstore.sh` | macOS | Bash | Optionally translate resources, then build, validate, and optionally upload the Mac App Store package |
 | Release | `release/macos/submit-macos-appstore.sh` | macOS (any host with `python3` and `openssl`) | Bash | Find or create the App Store version, attach the uploaded build once it has processed, set "What's New" and submit it for Mac App Review; `--dry-run` changes nothing |
 | Release | `release/release.ps1` | Both | PowerShell 7 | Bump the version, draft release notes with Claude Code, mark issues, and publish the GitHub release |

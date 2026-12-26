@@ -16,12 +16,15 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Authentication;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
 using Wino.Core.Domain.Models.Folders;
+using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.Notifications;
 using Wino.Core.Domain.Models.Personalization;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Core.Domain.Models.Synchronization;
@@ -31,7 +34,9 @@ using Wino.Mail.WinUI;
 using Wino.Mail.WinUI.Extensions;
 using Wino.Mail.WinUI.Interfaces;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Common;
 using Wino.Mail.ViewModels.Data;
+using Wino.Mail.ViewModels.Intelligence;
 using Wino.Mail.WinUI.Services;
 using Wino.Core.Domain.Messaging.Server;
 using Wino.Core.Domain.Messaging.UI;
@@ -209,6 +214,55 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
     public async Task<VirtualFolderAppearance?> ShowVirtualFolderAppearanceDialogAsync(VirtualFolderAppearance current, string? previewName)
     {
         var dialog = new VirtualFolderAppearanceDialog(current, previewName)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
+    public async Task<CustomNotificationSoundDraft?> ShowCustomNotificationSoundDialogAsync(CustomNotificationSoundDraft? current)
+    {
+        var dialog = new CustomNotificationSoundDialog(current, async () => (await PickFileAsync(".wav", ".mp3"))?.Path)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
+    public async Task<IntelligenceSetupDialogResult?> ShowIntelligenceSetupDialogAsync(IntelligenceSetupDialogRequest request)
+    {
+        var wizard = new IntelligenceSetupWizard(WinoApplication.Current.Services.GetRequiredService<IIntelligenceSetupService>(), request);
+        var dialog = new IntelligenceSetupDialog(wizard)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        await HandleDialogPresentationAsync(dialog);
+
+        return dialog.Result;
+    }
+
+    public async Task<IntelligenceDisconnectChoice> ShowIntelligenceDisconnectDialogAsync(string accountAddress)
+    {
+        var dialog = new IntelligenceDisconnectDialog(accountAddress)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        var isConfirmed = await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+
+        return new IntelligenceDisconnectChoice(isConfirmed, isConfirmed && dialog.DeleteData);
+    }
+
+    public async Task<CalendarFileImportChoice?> ShowImportCalendarDialogAsync(string suggestedName)
+    {
+        var dialog = new ImportCalendarDialog(suggestedName)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
@@ -461,6 +515,19 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return result == ContentDialogResult.Primary ? model.GetSelectedCandidates() : null;
     }
 
+    public async Task<MailFileImportRequest?> ShowMailFileImportDialogAsync(string filePath)
+    {
+        var model = new MailFileImportDialogModel(WinoApplication.Current.Services.GetRequiredService<IMailFileImportService>(), filePath);
+        var dialog = new MailFileImportDialog(model)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        var result = await HandleDialogPresentationAsync(dialog);
+
+        return result == ContentDialogResult.Primary ? model.CreateRequest() : null;
+    }
+
     /// <remarks>
     /// The dialog reads the current layout itself, because the flat account list the settings pages pass
     /// does not carry the groups.
@@ -595,54 +662,47 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return dialog.Result;
     }
 
-    public Task<UnlimitedAccountsPurchaseChannel?> ShowUnlimitedAccountsPurchaseChannelDialogAsync()
-        => ShowPurchaseChannelDialogAsync(WinoAddOnProductType.PLUS);
-
-    public async Task<WinoAddOnProductType?> ShowAccountLimitDialogAsync()
+    public async Task<WinoPurchaseChoice?> ShowPurchaseWindowAsync(WinoPurchaseOffer offer)
     {
-        var dialog = new AccountLimitDialog
+        using var viewModel = new WinoPurchaseViewModel(offer);
+        var dialog = new PurchaseDialog(viewModel)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
 
-        return await HandleDialogPresentationAsync(dialog) switch
-        {
-            ContentDialogResult.Primary => WinoAddOnProductType.PLUS,
-            ContentDialogResult.Secondary => WinoAddOnProductType.PRO,
-            _ => null
-        };
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary ? viewModel.Choice : null;
     }
 
-    public async Task<WinoAddOnProductType?> ShowUpgradeDialogAsync(WinoUpgradeOffer offer)
+    public async Task<bool> ShowPurchaseCompletedAsync(WinoPurchaseCompletion completion)
     {
-        var dialog = new UpgradeDialog(offer)
+        var viewModel = new WinoPurchaseCompletedViewModel(completion);
+        var dialog = new PurchaseCompletedDialog(viewModel)
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
 
-        await HandleDialogPresentationAsync(dialog);
-
-        return dialog.Result;
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary && viewModel.CanAddAccount;
     }
 
-    public async Task<UnlimitedAccountsPurchaseChannel?> ShowPurchaseChannelDialogAsync(WinoAddOnProductType productType)
+    public async Task<bool?> ShowAccessibilityModeOfferAsync()
     {
-        var isWinoAccountAvailable = await _winoAccountProfileService.HasSignedInAccountAsync();
-        var productName = productType switch
-        {
-            WinoAddOnProductType.PRO => Translator.WinoAddOn_PRO_Name,
-            WinoAddOnProductType.PLUS_UPGRADE => Translator.WinoAddOn_PLUS_UPGRADE_Name,
-            _ => Translator.WinoAddOn_PLUS_Name
-        };
-
-        var dialog = new UnlimitedAccountsPurchaseChannelDialog(isWinoAccountAvailable, productName)
+        var dialog = new AccessibilityModeOfferDialog
         {
             RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
         };
 
-        await HandleDialogPresentationAsync(dialog);
+        // Not now, Escape and closing the dialog are all an answer; the offer is never shown again.
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
+    }
 
-        return dialog.Result;
+    public async Task<bool?> ShowProductHuntLaunchAsync()
+    {
+        var dialog = new ProductHuntLaunchDialog
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
     }
 
     public async Task<bool> ShowOpenLinkConfirmationAsync(string? linkText, Uri originalUri, Uri cleanedUri, int removedParameterCount, string? browserName)

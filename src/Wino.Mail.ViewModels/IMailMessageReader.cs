@@ -35,6 +35,12 @@ public interface IMailMessageReader
     /// </summary>
     Task<MailRenderModel> RenderAsync(MailMessageRenderRequest request, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// The loaded message's own words as plain text, without the quoted earlier messages and the signature. Empty when
+    /// nothing is loaded or the message has no text. Called on the UI thread.
+    /// </summary>
+    string GetCurrentMessageText() => string.Empty;
+
     /// <summary>Removes the shown message. Called on the UI thread.</summary>
     Task ClearAsync();
 }

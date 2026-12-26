@@ -39,6 +39,9 @@
         </Setter>
     </Style>
 
+    <!--  About four rows of recipients; a longer list scrolls inside the field so the subject and body stay in view (#1330).  -->
+    <x:Double x:Key="ComposeRecipientBoxMaxHeight">148</x:Double>
+
     <toolkit:TokenizingTextBoxStyleSelector
         x:Key="ComposeRecipientItemStyleSelector"
         TextStyle="{StaticResource ComposeRecipientTextItemStyle}"

@@ -173,7 +173,7 @@ public class DialogServiceBase : IDialogServiceBase
         return returnList;
     }
 
-    private async Task<StorageFile?> PickFileAsync(params object[] typeFilters)
+    protected async Task<StorageFile?> PickFileAsync(params object[] typeFilters)
     {
         var picker = new FileOpenPicker
         {

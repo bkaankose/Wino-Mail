@@ -128,6 +128,7 @@ internal sealed class EditorFormatToolbar : IDisposable
         _formatItems.Add(EditorToolbarItem.Divider());
         _formatItems.Add(ColorItem(WinoIconGlyph.TextColor, Translator.Composer_TextColor, TextColors, false));
         if (features.Highlight) _formatItems.Add(ColorItem(WinoIconGlyph.Highlight, Translator.Composer_HighlightColor, HighlightColors, true));
+        _formatItems.Add(Toggle("painter", WinoIconGlyph.PaintBrush, Translator.Composer_FormatPainter, EditorCommand.ToggleFormatPainter, null, static s => s.IsFormatPainterArmed));
         if (features.ClearFormatting) _formatItems.Add(Command(WinoIconGlyph.TextClearFormatting, Translator.Composer_ClearFormatting, () => Run(EditorCommand.ClearFormatting())));
         if (features.Paragraph)
         {
@@ -163,6 +164,8 @@ internal sealed class EditorFormatToolbar : IDisposable
             _toggles["ltr"].IsActive = true;
         }
         if (features.LineSpacing) _formatItems.Add(LineSpacingItem());
+        _formatItems.Add(EditorToolbarItem.Divider());
+        _formatItems.Add(Toggle("source", WinoIconGlyph.Code, Translator.Composer_HtmlSource, EditorCommand.ToggleSource, null, static s => s.IsSourceVisible));
 
         if (layout == EditorToolbarLayout.Tabbed)
         {
@@ -333,6 +336,8 @@ internal sealed class EditorFormatToolbar : IDisposable
             SetActive("italic", state.IsItalic);
             SetActive("underline", state.IsUnderline);
             SetActive("strike", state.IsStrikethrough);
+            SetActive("painter", state.IsFormatPainterArmed);
+            SetActive("source", state.IsSourceVisible);
             SetActive("bullets", state.IsUnorderedList);
             SetActive("numbers", state.IsOrderedList);
             SetAlignmentActive(state.Alignment);

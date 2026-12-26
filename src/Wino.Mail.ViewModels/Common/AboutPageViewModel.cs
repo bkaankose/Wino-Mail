@@ -31,6 +31,7 @@ public partial class AboutPageViewModel : CoreBaseViewModel,
     public string WebsiteUrl => AppUrls.Website;
     public string DiscordChannelUrl => AppUrls.Discord;
     public string GitHubUrl => AppUrls.GitHub;
+    public string SupportEmailUrl => AppUrls.SupportEmail;
     public string PrivacyPolicyUrl => AppUrls.PrivacyPolicy;
     public string PaypalUrl => AppUrls.Paypal;
     public bool IsMicrosoftStoreAvailable => _platformCapabilities.MicrosoftStore;

@@ -26,6 +26,7 @@ public enum FolderSynchronizerOperation
     DeleteFolder,
     CreateSubFolder,
     CreateRootFolder,
+    MoveFolder,
 }
 
 public enum CalendarSynchronizerOperation
@@ -90,5 +91,7 @@ public enum MailOperation
     BlockSender,
     UnblockSender,
     FollowUp,
-    CancelFollowUp
+    CancelFollowUp,
+    ReadAloud,
+    StopReadAloud
 }

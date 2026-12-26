@@ -400,6 +400,8 @@ public sealed class ActivationFileImportService : IActivationFileImportService
         }
 
         MapBirthday(FirstValue(properties, "BDAY"), contact, ref unsupported);
+        if (properties.Any(property => property.Name == "BDAY" && property.GetParameterValues("X-APPLE-OMIT-YEAR").Count > 0))
+            contact.BirthdayYear = null;
         MapEmails(properties, contact, ref unsupported);
         MapPhones(properties, contact);
         MapPostalAddresses(properties, contact, ref unsupported);

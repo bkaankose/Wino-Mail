@@ -16,6 +16,8 @@ public sealed class WinoContactPicture : WinoSurfaceView
     private readonly NSImageView _image;
     private readonly NSLayoutConstraint _width;
     private readonly NSLayoutConstraint _height;
+    private readonly NSLayoutConstraint _initialsLeading;
+    private readonly NSLayoutConstraint _initialsTrailing;
     private double _size;
     private bool _isSquare;
     private NSColor? _identityFill;
@@ -31,8 +33,8 @@ public sealed class WinoContactPicture : WinoSurfaceView
         [
             _initials.CenterXAnchor.ConstraintEqualTo(CenterXAnchor),
             _initials.CenterYAnchor.ConstraintEqualTo(CenterYAnchor),
-            _initials.LeadingAnchor.ConstraintGreaterThanOrEqualTo(LeadingAnchor, 2),
-            _initials.TrailingAnchor.ConstraintLessThanOrEqualTo(TrailingAnchor, -2)
+            _initialsLeading = _initials.LeadingAnchor.ConstraintGreaterThanOrEqualTo(LeadingAnchor, 2),
+            _initialsTrailing = _initials.TrailingAnchor.ConstraintLessThanOrEqualTo(TrailingAnchor, -2)
         ]);
         _width = WidthAnchor.ConstraintEqualTo((nfloat)size);
         _height = HeightAnchor.ConstraintEqualTo((nfloat)size);
@@ -52,7 +54,11 @@ public sealed class WinoContactPicture : WinoSurfaceView
             if (_size == value) return;
             _size = value;
             _width.Constant = _height.Constant = (nfloat)value;
-            _initials.Font = NSFont.SystemFontOfSize((nfloat)Math.Max(9, Math.Round(value * 0.38)), NSFontWeight.Semibold);
+            // Below 24pt (single-line mail rows) two initials need a smaller font and the label's full width, or they truncate.
+            bool small = value < 24;
+            _initials.Font = NSFont.SystemFontOfSize((nfloat)Math.Max(small ? 8 : 9, Math.Round(value * 0.38)), NSFontWeight.Semibold);
+            _initialsLeading.Constant = small ? 0 : 2;
+            _initialsTrailing.Constant = small ? 0 : -2;
             UpdateShape();
         }
     }

@@ -6,6 +6,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Editor;
+using Wino.Mail.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Mail.Rendering;
 using AppKitHtmlMailEditorSession = Wino.Mail.MacOS.Views.Mail.Compose.MacEngineEditor;
@@ -136,7 +137,9 @@ internal sealed class WinoRichTextEditorView : NSView
         };
         if (options.Fused) EditorSurface.Corners = CACornerMask.MinXMaxYCorner | CACornerMask.MaxXMaxYCorner;
         EditorSurface.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Vertical);
-        WinoLayout.Fill(_webView, EditorSurface, 6, 8, 6, 8);
+        var sourceView = new EditorSourceView(_webView);
+        sourceView.Attach(_editor.Engine);
+        WinoLayout.Fill(sourceView, EditorSurface, 6, 8, 6, 8);
 
         // The editor is added last so that, when fused, its top hairline draws over the toolbar's bottom edge.
         AddSubview(toolbar);
@@ -161,6 +164,7 @@ internal sealed class WinoRichTextEditorView : NSView
 
     /// <summary>The web view that receives keyboard focus.</summary>
     public NSView EditorView => _webView;
+    public IComposeTemplateEditor TemplateEditor => _editor.Engine;
 
     /// <summary>True once <see cref="LoadAsync"/> rendered the initial HTML.</summary>
     public bool IsReady { get; private set; }

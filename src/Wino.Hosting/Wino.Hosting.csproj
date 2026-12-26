@@ -19,7 +19,6 @@
 		<PackageReference Include="System.Security.Cryptography.ProtectedData" />
 		<PackageReference Include="System.Security.Cryptography.Xml" />
 		<PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" />
-		<PackageReference Include="Wino.AI.Abstractions" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Wino.Core.Domain\Wino.Core.Domain.csproj" />
@@ -34,5 +33,6 @@
 		<ProjectReference Include="..\Wino.Providers.Dav\Wino.Providers.Dav.csproj" />
 		<ProjectReference Include="..\Wino.Mail.ViewModels\Wino.Mail.ViewModels.csproj" />
 	</ItemGroup>
+	<Import Project="..\..\build\Wino.AI.Abstractions.props" />
 	<Import Project="..\..\build\Wino.AI.Windows.props" />
 </Project>

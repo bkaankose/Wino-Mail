@@ -57,6 +57,7 @@ internal static class Composition
         services.AddPhoneShell();
 
         // Head lifecycle hooks, run in order after the runtime started (ApplicationLifecycleCoordinator).
+        services.AddSingleton<IApplicationLifecycleHook, KeychainAccessLifecycleHook>();
         services.AddSingleton<IApplicationLifecycleHook>(container => new NotificationsLifecycleHook(container, notificationResponses));
         services.AddSingleton<IApplicationLifecycleHook>(container => new ActivationLifecycleHook(container));
         services.AddSingleton<IApplicationLifecycleHook>(container => new QuickActionsLifecycleHook(container));

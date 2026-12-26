@@ -94,6 +94,34 @@ public partial class ContactCardMenuFlyout : WinoContextFlyout
                 null));
         }
 
+        items.Add(new ContextFlyoutSubMenuEntry
+        {
+            Text = Translator.ContactAction_VCard,
+            Icon = CreateIcon(WinoIconGlyph.ContactCard),
+            Items = new List<ContextFlyoutMenuEntry>
+            {
+                CreateCommandItem(
+                    Translator.Buttons_Export,
+                    WinoIconGlyph.Save,
+                    "ContactCardContextVCardExport",
+                    new AsyncRelayCommand(() => viewModel.ExportVCardAsync(contacts)),
+                    null),
+                CreateCommandItem(
+                    Translator.Buttons_Copy,
+                    WinoIconGlyph.Copy,
+                    "ContactCardContextVCardCopy",
+                    new AsyncRelayCommand(() => viewModel.CopyVCardAsync(contacts)),
+                    null),
+                CreateCommandItem(
+                    Translator.Buttons_Send,
+                    WinoIconGlyph.Send,
+                    "ContactCardContextVCardSend",
+                    new AsyncRelayCommand(() => viewModel.SendVCardAsync(contacts)),
+                    null)
+            },
+            AutomationId = "ContactCardContextVCard"
+        });
+
         if (assignableLists.Count > 0)
         {
             var assignItems = new List<ContextFlyoutMenuEntry>();

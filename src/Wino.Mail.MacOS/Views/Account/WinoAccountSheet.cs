@@ -16,6 +16,7 @@ internal abstract class WinoAccountSheet<TResult>
 {
     private readonly TaskCompletionSource<TResult?> _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private NSWindow? _parent;
+    private NSLayoutConstraint? _bodyWidth;
     private bool _busy;
 
     protected WinoAccountSheet(double width)
@@ -45,7 +46,16 @@ internal abstract class WinoAccountSheet<TResult>
         ButtonRow = WinoLayout.HStack(8, WinoLayout.Spacer(), Secondary, Primary);
     }
 
-    protected double Width { get; }
+    /// <summary>A change takes effect with the next <see cref="Resize"/>.</summary>
+    protected double Width
+    {
+        get;
+        set
+        {
+            field = value;
+            if (_bodyWidth is { } constraint) constraint.Constant = (nfloat)value;
+        }
+    }
     protected NSWindow Sheet { get; }
     protected NSStackView Body { get; }
     protected NSProgressIndicator Spinner { get; }
@@ -80,7 +90,8 @@ internal abstract class WinoAccountSheet<TResult>
         AddRow(SpinnerRow);
         AddRow(ButtonRow);
         WinoLayout.Fill(Body, Sheet.ContentView!);
-        Body.WidthAnchor.ConstraintEqualTo((nfloat)Width).Active = true;
+        _bodyWidth = Body.WidthAnchor.ConstraintEqualTo((nfloat)Width);
+        _bodyWidth.Active = true;
         if (InitialResponder is { } responder) Sheet.InitialFirstResponder = responder;
         Resize();
         parent.BeginSheet(Sheet, _ =>
@@ -97,12 +108,19 @@ internal abstract class WinoAccountSheet<TResult>
     protected virtual void Opened() { }
     protected virtual void Closed() { }
 
-    /// <summary>Fits the sheet height to the content after a mode change.</summary>
+    /// <summary>Fits the sheet to the content after a mode change. A sheet that becomes wider stays centred on its window.</summary>
     protected void Resize()
     {
         Body.LayoutSubtreeIfNeeded();
         var height = Body.FittingSize.Height;
-        Sheet.SetContentSize(new CGSize(Width, height));
+        var size = new CGSize(Width, height);
+        if (!Sheet.IsVisible || Sheet.ContentRectFor(Sheet.Frame).Width == size.Width)
+        {
+            Sheet.SetContentSize(size);
+            return;
+        }
+        var frame = Sheet.FrameRectFor(new CGRect(CGPoint.Empty, size));
+        Sheet.SetFrame(new CGRect(Sheet.Frame.GetMidX() - frame.Width / 2, Sheet.Frame.GetMaxY() - frame.Height, frame.Width, frame.Height), true);
     }
 
     protected void Finish(TResult? result)

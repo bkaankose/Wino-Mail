@@ -17,6 +17,7 @@ public partial class MailAccountPreferences
     private HashSet<string>? _selectedIntelligenceFolderIds;
     private List<SemanticIndexFolderCoverageRule>? _intelligenceFolderCoverageRules;
     private SemanticIndexFolderCoverageRule? _intelligenceDefaultCoverageRule;
+    private Dictionary<string, (bool SmartLabels, bool Briefing)>? _intelligenceFolderChoices;
     [PrimaryKey]
     public Guid Id { get; set; }
 
@@ -208,6 +209,18 @@ public partial class MailAccountPreferences
     public bool AutomaticallyIndexNewMessages { get; set; } = true;
 
     /// <summary>
+    /// Device-local. True once the account went through the Wino Intelligence setup. Accounts configured with the
+    /// earlier settings stay false until they are set up again.
+    /// </summary>
+    public bool IsIntelligenceSetUp { get; set; }
+
+    /// <summary>The folders Wino Intelligence reads, in <see cref="IntelligenceFolderChoiceStorage"/> format.</summary>
+    public string IntelligenceFolderChoicesStorage { get; set; } = string.Empty;
+
+    /// <summary>The date older mail is read from, chosen at setup. Null when only new mail is read.</summary>
+    public DateTime? IntelligenceStartDateUtc { get; set; }
+
+    /// <summary>
     /// Gets the local set of excluded intelligence indicator ids. Unknown and
     /// obsolete values are ignored when the set is materialized from storage.
     /// </summary>
@@ -221,6 +234,16 @@ public partial class MailAccountPreferences
     /// <summary>Compatibility alias for callers that prefer the plural noun form.</summary>
     [Ignore]
     public IReadOnlySet<string> ExcludedIntelligenceIndicators => ExcludedIntelligenceIndicatorIds;
+
+    /// <summary>Remote folder id to what Wino Intelligence reads there. Only folders with at least one flag are kept.</summary>
+    [Ignore]
+    public Dictionary<string, (bool SmartLabels, bool Briefing)> IntelligenceFolderChoices
+    {
+        get => _intelligenceFolderChoices ??= new Dictionary<string, (bool SmartLabels, bool Briefing)>(
+            IntelligenceFolderChoiceStorage.Parse(IntelligenceFolderChoicesStorage), StringComparer.Ordinal);
+        set => _intelligenceFolderChoices = new Dictionary<string, (bool SmartLabels, bool Briefing)>(
+            value?.Where(static pair => pair.Value.SmartLabels || pair.Value.Briefing) ?? [], StringComparer.Ordinal);
+    }
 
     [Ignore]
     public HashSet<string> SelectedIntelligenceFolderIds
@@ -262,6 +285,7 @@ public partial class MailAccountPreferences
         SelectedIntelligenceFolderIdsStorage = string.Join('\n', SelectedIntelligenceFolderIds.OrderBy(static id => id, StringComparer.Ordinal));
         IntelligenceFolderCoverageStorage = SemanticIndexCoverageRuleStorage.Serialize(IntelligenceFolderCoverageRules);
         IntelligenceDefaultCoverageStorage = SemanticIndexCoverageRuleStorage.SerializeDefault(IntelligenceDefaultCoverageRule);
+        IntelligenceFolderChoicesStorage = IntelligenceFolderChoiceStorage.Serialize(IntelligenceFolderChoices);
     }
 
     private static HashSet<string> ParseFolderIds(string? value)

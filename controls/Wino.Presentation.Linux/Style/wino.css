@@ -41,6 +41,8 @@
 .wino-mail-row { margin: 2px 4px; padding: 7px 10px 7px 0; min-height: 58px; border-radius: var(--wino-control-radius); }
 .wino-density-compact .wino-mail-row { padding-top: 6px; padding-bottom: 6px; min-height: 40px; }
 .wino-density-spacious .wino-mail-row { padding-top: 10px; padding-bottom: 10px; min-height: 64px; }
+/* Single Line Mode: 44 px rows (2 + 4 + 32 + 4 + 2), as on Windows. */
+.wino-density-single-line .wino-mail-row { padding-top: 4px; padding-bottom: 4px; min-height: 32px; }
 .wino-mail-row.wino-thread-child { margin-left: 24px; }
 .wino-density-compact .wino-mail-row.wino-thread-child { margin-left: 20px; }
 .wino-mail-list > row:hover .wino-mail-row { background-color: alpha(currentColor, 0.05); }
@@ -279,6 +281,10 @@ row.wino-drop-after { box-shadow: inset 0 -2px 0 0 @accent_bg_color; }
 .wino-hover-button { min-width: 24px; min-height: 24px; padding: 0; }
 .wino-hover-medium .wino-hover-button { min-width: 32px; min-height: 32px; }
 .wino-hover-large .wino-hover-button { min-width: 40px; min-height: 40px; }
+/* The bar overlays the row and never sizes it; in a 44 px single-line row it is kept inside the row (36 px after its margins). */
+.wino-density-single-line .wino-hover-actions { padding: 2px; }
+.wino-density-single-line .wino-hover-medium .wino-hover-button,
+.wino-density-single-line .wino-hover-large .wino-hover-button { min-width: 28px; min-height: 28px; }
 .wino-hover-button:hover { color: @accent_color; }
 
 /* ML-09 folder picker */
@@ -415,6 +421,9 @@ listview.wino-person-hub-files { background-color: transparent; }
 .wino-mini-day.wino-selected.wino-range-end:dir(ltr), .wino-mini-day.wino-selected.wino-range-start:dir(rtl) { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
 .wino-mini-day-label { min-width: 22px; min-height: 22px; border-radius: 11px; }
 .wino-mini-day.wino-today .wino-mini-day-label { background-color: @accent_bg_color; color: @accent_fg_color; font-weight: 600; opacity: 1; }
+.wino-mini-event-dot { min-width: 3px; min-height: 3px; margin-bottom: 2px; border-radius: 2px; background-color: alpha(currentColor, 0.6); }
+.wino-mini-day.wino-other-month .wino-mini-event-dot { opacity: 0.4; }
+.wino-mini-day.wino-today .wino-mini-event-dot { background-color: @accent_fg_color; opacity: 1; }
 .wino-mini-day:focus-visible { outline: 2px solid alpha(@accent_color, 0.6); outline-offset: -2px; border-radius: 6px; }
 .wino-year-card { padding: 4px 8px 6px 8px; }
 .wino-year-month { min-height: 0; padding: 2px 8px; font-size: 15px; font-weight: 600; }
@@ -466,6 +475,21 @@ button.wino-suggestion-pill:checked:active { background-color: mix(@accent_bg_co
 .wino-suggestion-pill-enter-5 { animation-delay: 200ms; }
 .wino-pill { padding: 1px 6px; border-radius: 4px; background-color: @accent_bg_color; color: @accent_fg_color; }
 .wino-event-title { background: none; box-shadow: none; outline: none; border-bottom: 1px solid alpha(currentColor, 0.15); border-radius: 0; padding-left: 0; }
+
+/* Scheduling assistant (#1349) */
+.wino-scheduling { padding: 14px; }
+button.wino-scheduling-day { min-width: 0; min-height: 52px; padding: 0; font-weight: normal; }
+.wino-scheduling-day-number { font-size: 17px; font-weight: 700; }
+button.wino-scheduling-suggestion { min-width: 0; padding: 8px 12px; font-weight: normal; }
+button.wino-scheduling-suggestion:not(:checked) .wino-scheduling-suggestion-label { color: @accent_color; }
+button.wino-scheduling-day:checked, button.wino-scheduling-suggestion:checked { color: @accent_fg_color; background-color: @accent_bg_color; }
+button.wino-scheduling-day:checked:hover, button.wino-scheduling-suggestion:checked:hover { background-color: mix(@accent_bg_color, @accent_fg_color, 0.1); }
+button.wino-scheduling-day:checked:active, button.wino-scheduling-suggestion:checked:active { background-color: mix(@accent_bg_color, @accent_fg_color, 0.18); }
+.wino-scheduling-timeline { border-radius: 6px; }
+.wino-keyboard .wino-scheduling-timeline:focus-within { outline: 2px solid alpha(@accent_color, 0.6); outline-offset: 3px; }
+/* The fill colour, as on the chosen day: the accent text colour of an orange or red accent looks like the conflict red. */
+.wino-scheduling-chosen { color: @accent_bg_color; }
+.wino-scheduling-name { font-size: 13px; }
 
 /* Calendar surface (CA-03) */
 .wino-calendar-tile:focus-visible { outline: 2px solid alpha(@accent_color, 0.7); outline-offset: 1px; border-radius: 5px; }
@@ -557,7 +581,6 @@ popover.wino-menu > contents { padding: 6px; min-width: 180px; }
 .wino-task-insert-line { min-height: 2px; border-radius: 1px; background-color: @accent_bg_color; }
 
 /* Wino Intelligence settings (AC-15) */
-.wino-intelligence-pill { border-radius: 999px; min-height: 22px; padding: 0; }
 .wino-intelligence-tile { border-radius: 10px; background-color: alpha(currentColor, 0.06); }
 .wino-intelligence-chip { padding: 1px 8px; border-radius: 999px; background-color: alpha(currentColor, 0.07); }
 .wino-intelligence-dot { min-width: 8px; min-height: 8px; border-radius: 999px; }
@@ -565,6 +588,7 @@ popover.wino-menu > contents { padding: 6px; min-width: 180px; }
 .wino-dot-warning { background-color: @warning_color; }
 .wino-dot-error { background-color: @error_color; }
 .wino-dot-accent { background-color: @accent_bg_color; }
+levelbar.wino-bar-warning block.filled { background-color: @warning_color; }
 levelbar.wino-bar-error block.filled { background-color: @error_color; }
 .wino-coverage-dot { min-width: 7px; min-height: 7px; border-radius: 999px; }
 .wino-coverage-indexed { background-color: @success_color; }
@@ -578,20 +602,77 @@ levelbar.wino-bar-error block.filled { background-color: @error_color; }
 .wino-coverage-preset-active { color: @accent_color; background-color: alpha(@accent_bg_color, 0.18); font-weight: 600; }
 .wino-intelligence-link { color: @accent_color; }
 
-/* IN-01 intelligence header */
-.wino-intelligence-header { border-radius: 12px; border: 1px solid alpha(@accent_bg_color, 0.35); background-color: alpha(@accent_bg_color, 0.04); }
-.wino-intelligence-header-row { min-height: 40px; padding: 5px 8px 5px 12px; }
-.wino-intelligence-header-body { padding: 12px; }
-.wino-intelligence-header-button { min-height: 26px; padding: 0 8px; font-size: 0.9em; }
+/* IN-01 intelligence card: one quiet row, opened by a click on the row. No accent border; links are flat text. */
+.wino-intelligence-card { border-radius: 10px; border: 1px solid alpha(currentColor, 0.10); background-color: alpha(currentColor, 0.03); }
+.wino-intelligence-card-row { min-height: 36px; padding: 2px 6px 2px 12px; }
+.wino-intelligence-card-body { padding: 4px 12px 12px 12px; }
+.wino-intelligence-card-sparkle { opacity: 0.75; }
+.wino-intelligence-card-tool { min-height: 26px; min-width: 26px; padding: 0; }
+.wino-intelligence-card-chevron { min-height: 26px; min-width: 26px; padding: 0; }
+.wino-intelligence-card-label { padding: 0; }
+button.wino-intelligence-link, button.wino-intelligence-lead { min-height: 24px; padding: 0 4px; background: none; box-shadow: none; color: @accent_color; }
+button.wino-intelligence-link:hover, button.wino-intelligence-lead:hover { text-decoration: underline; }
+button.wino-intelligence-link:focus-visible, button.wino-intelligence-lead:focus-visible { outline: 2px solid alpha(@accent_color, 0.6); outline-offset: 1px; }
+button.wino-intelligence-lead.wino-intelligence-lead-fact { color: inherit; }
+.wino-intelligence-suggestion { padding: 8px 10px; border-radius: 6px; background-color: alpha(currentColor, 0.04); }
+@media (prefers-contrast: more) { .wino-intelligence-card { border-color: alpha(currentColor, 0.5); } .wino-intelligence-card-sparkle { opacity: 1; } }
 .wino-intelligence-inner-card { padding: 8px 10px; border-radius: 6px; background-color: alpha(currentColor, 0.05); border: 1px solid alpha(currentColor, 0.08); }
 
-/* IN-02 briefing */
+/* IN-02 briefing: the open items panel. The category hues are the Windows panel's, light and dark. */
+.wino-briefing-panel { --briefing-todo: #A14A32; --briefing-waiting: #8A6A14; --briefing-goodtoknow: #4B6584; --briefing-done: #4C7A54; --briefing-done-fill: #4C7A54; }
+@media (prefers-color-scheme: dark) {
+  .wino-briefing-panel { --briefing-todo: #E8A08A; --briefing-waiting: #DDBF73; --briefing-goodtoknow: #A9BEDA; --briefing-done: #A3CDA9; --briefing-done-fill: #3F6E48; }
+}
 .wino-briefing-panel { background-color: @sidebar_bg_color; border-left: 1px solid alpha(currentColor, 0.1); }
 .wino-briefing-header { min-height: 48px; padding: 0 8px 0 16px; }
-.wino-date-pager { min-height: 40px; padding: 0 4px; border-top: 1px solid alpha(currentColor, 0.08); border-bottom: 1px solid alpha(currentColor, 0.08); }
-.wino-briefing-card { padding: 10px 12px; border-radius: 6px; background-color: alpha(@card_bg_color, 0.85); border: 1px solid alpha(currentColor, 0.08); }
-.wino-briefing-new { min-width: 6px; min-height: 6px; border-radius: 999px; background-color: @accent_bg_color; }
-.wino-briefing-action { min-height: 26px; padding: 0 8px; font-size: 0.9em; }
+.wino-briefing-code-card { margin: 0 12px 4px 12px; padding: 8px 8px 8px 12px; }
+.wino-briefing-code { font-family: monospace; letter-spacing: 0.08em; }
+.wino-briefing-categories { margin: 0 8px 4px 8px; }
+.wino-briefing-category { min-width: 80px; padding: 4px 0 2px 0; border-radius: 8px; }
+.wino-briefing-category:checked { background: none; }
+.wino-briefing-circle { min-width: 34px; min-height: 34px; border-radius: 999px; box-shadow: inset 0 0 0 1.5px transparent; }
+.wino-briefing-category:hover .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px alpha(currentColor, 0.15); }
+.wino-briefing-cat-todo .wino-briefing-circle { background-color: alpha(var(--briefing-todo), 0.15); }
+.wino-briefing-cat-waiting .wino-briefing-circle { background-color: alpha(var(--briefing-waiting), 0.15); }
+.wino-briefing-cat-goodtoknow .wino-briefing-circle { background-color: alpha(var(--briefing-goodtoknow), 0.15); }
+.wino-briefing-cat-done .wino-briefing-circle { background-color: alpha(var(--briefing-done), 0.15); }
+.wino-briefing-cat-todo .wino-briefing-category-glyph { color: var(--briefing-todo); }
+.wino-briefing-cat-waiting .wino-briefing-category-glyph { color: var(--briefing-waiting); }
+.wino-briefing-cat-goodtoknow .wino-briefing-category-glyph { color: var(--briefing-goodtoknow); }
+.wino-briefing-cat-done .wino-briefing-category-glyph { color: var(--briefing-done); }
+.wino-briefing-cat-todo:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-todo); }
+.wino-briefing-cat-waiting:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-waiting); }
+.wino-briefing-cat-goodtoknow:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-goodtoknow); }
+.wino-briefing-cat-done:checked .wino-briefing-circle { box-shadow: inset 0 0 0 1.5px var(--briefing-done); }
+.wino-briefing-category:checked label.caption { font-weight: 700; }
+.wino-briefing-dot { min-width: 9px; min-height: 9px; margin: 0 -2px 0 0; border-radius: 999px; background-color: @accent_bg_color; }
+.wino-briefing-count { min-width: 16px; min-height: 16px; margin: -4px -10px 0 0; padding: 0 4px; border-radius: 8px; font-size: 0.72em; font-weight: 700; background-color: @card_bg_color; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.35); }
+.wino-briefing-count.wino-briefing-count-new { background-color: @accent_bg_color; color: @accent_fg_color; box-shadow: none; }
+.wino-briefing-empty { margin: 20px 16px 0 16px; }
+.wino-briefing-sections { padding-bottom: 12px; }
+.wino-briefing-section-header { min-height: 32px; padding: 6px 12px 4px 16px; }
+.wino-briefing-section-toggle { padding: 0 4px; min-height: 26px; }
+.wino-briefing-mark-all { padding: 2px 8px; min-height: 26px; font-size: 0.85em; color: alpha(currentColor, 0.75); }
+.wino-briefing-list { background: none; }
+.wino-briefing-list > row { padding: 0; margin: 0 12px 4px 12px; border-radius: 8px; background: none; }
+.wino-briefing-card { min-height: 54px; padding: 6px 4px 6px 10px; border-radius: 8px; background-color: @card_bg_color; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.08); }
+.wino-briefing-list > row:hover .wino-briefing-card { background-color: mix(@card_bg_color, currentColor, 0.04); }
+.wino-briefing-list > row:active .wino-briefing-card { background-color: mix(@card_bg_color, currentColor, 0.08); }
+.wino-briefing-title { font-weight: 500; }
+.wino-briefing-action { min-height: 26px; padding: 2px 9px; font-size: 0.9em; }
+button.wino-briefing-done { min-width: 24px; min-height: 24px; margin: 0 4px; padding: 0; background: none; box-shadow: none; border: 1.5px solid alpha(@window_fg_color, 0.45); border-radius: 999px; }
+button.wino-briefing-done label { color: transparent; }
+button.wino-briefing-done:hover { border-color: var(--briefing-done); }
+button.wino-briefing-done:hover label { color: var(--briefing-done); }
+button.wino-briefing-done.wino-briefing-done-checked { background-color: var(--briefing-done-fill); border-color: var(--briefing-done-fill); }
+button.wino-briefing-done.wino-briefing-done-checked label { color: white; }
+.wino-briefing-undo { margin: 8px; padding: 6px 8px 6px 12px; }
+@media (prefers-contrast: more) {
+  .wino-briefing-circle { background-color: transparent; }
+  .wino-briefing-category-glyph { color: currentColor; }
+  .wino-briefing-category:checked .wino-briefing-circle { box-shadow: inset 0 0 0 2px currentColor; }
+  button.wino-briefing-done { border: 2px solid @window_fg_color; }
+}
 
 /* Agenda in Mail */
 .wino-agenda-panel { background-color: @sidebar_bg_color; border-left: 1px solid alpha(currentColor, 0.1); }
@@ -624,6 +705,16 @@ button.wino-source-card.wino-account-tile { padding: 8px 12px; }
 button.wino-account-tile .wino-account-tile-all { border-radius: 999px; background: alpha(@accent_bg_color, 0.15); color: @accent_color; }
 button.wino-account-tile .wino-account-tile-check { color: @accent_color; opacity: 0; }
 button.wino-account-tile:checked .wino-account-tile-check { opacity: 1; }
+
+/* Purchase window: account tiles, the offer between hairlines and the plan cards (radio buttons) */
+.wino-purchase-tile { border-radius: 12px; background: alpha(currentColor, 0.05); box-shadow: inset 0 0 0 1px alpha(currentColor, 0.12); }
+.wino-purchase-tile.add { background: none; box-shadow: none; border: 1.5px dashed @accent_color; color: @accent_color; }
+.wino-purchase-tile.done { background: none; box-shadow: inset 0 0 0 2px @success_color; color: @success_color; }
+.wino-purchase-offer { padding: 14px 0; border-top: 1px solid alpha(currentColor, 0.15); border-bottom: 1px solid alpha(currentColor, 0.15); }
+button.text-button.wino-purchase-link { padding-left: 6px; padding-right: 6px; margin: 0 -6px; }
+checkbutton.wino-purchase-card { padding: 14px; border-spacing: 10px; border-radius: 12px; background: @card_bg_color; color: @card_fg_color; box-shadow: inset 0 0 0 1px alpha(currentColor, 0.15); }
+checkbutton.wino-purchase-card:hover { background: mix(@card_bg_color, @card_fg_color, 0.04); }
+checkbutton.wino-purchase-card.selected { background: mix(@card_bg_color, @accent_bg_color, 0.08); box-shadow: inset 0 0 0 2px @accent_bg_color; }
 
 /* Keyboard pane focus: while the window shows keyboard focus, the pane that holds it gets an inner accent line. */
 .wino-keyboard .wino-pane:focus-within { outline: 2px solid alpha(@accent_color, 0.55); outline-offset: -2px; }

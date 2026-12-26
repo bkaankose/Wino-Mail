@@ -136,6 +136,43 @@ public sealed partial class CalendarEventComposePageViewController
             bool start = _startPickerRow is { Hidden: false }, end = _endPickerRow is { Hidden: false };
             return $"start={start} end={end}";
         });
+        // "cal-sched open|close|date yyyy-mm-dd|pick N|day N|next|prev|move FRACTION|step N|share N|guest ADDRESS|scroll X|state": Find a time.
+        UIKitDebugBridge.Register("cal-sched", async args =>
+        {
+            var assistant = ViewModel.Scheduling;
+            string value = args.Length > 1 ? args[1] : "0";
+            int number = int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0;
+            if (args.Length > 0 && args[0] == "guest") await TryAddAttendeeAsync(value, notifyErrors: false);
+            await Dispatcher.ExecuteOnUIThread(() =>
+            {
+                switch (args.FirstOrDefault())
+                {
+                    case "open": OpenScheduling(); break;
+                    case "close": if (_schedulingPage is { ParentViewController: not null }) NavigationController?.PopViewController(true); break;
+                    case "pick": assistant.PickSuggestionCommand.Execute(assistant.Suggestions[number]); break;
+                    case "day": assistant.PickDayCommand.Execute(assistant.Days[number]); break;
+                    case "next": assistant.ShowNextWeekCommand.Execute(null); break;
+                    case "prev": assistant.ShowPreviousWeekCommand.Execute(null); break;
+                    case "move": assistant.MoveTo(double.Parse(value, CultureInfo.InvariantCulture)); break;
+                    case "step": assistant.MoveBySteps(number); break;
+                    case "date":
+                        var day = DateTime.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                        var offset = new DateTimeOffset(day, TimeZoneInfo.Local.GetUtcOffset(day));
+                        ViewModel.StartDate = offset;
+                        ViewModel.EndDate = offset;
+                        break;
+                    case "share": assistant.SharedCalendars[number].IsShown = !assistant.SharedCalendars[number].IsShown; break;
+                    case "scroll": _schedulingPage?.Timeline.Scroll.SetContentOffset(new CoreGraphics.CGPoint(number, 0), false); break;
+                }
+            });
+            await Task.Delay(600);
+            await assistant.LoadTask;
+            string result = string.Empty;
+            await Dispatcher.ExecuteOnUIThread(() => result = $"open={assistant.IsOpen} page={_schedulingPage is { ParentViewController: not null }} status='{assistant.StatusText}' notice='{assistant.NoticeText}' conflict={assistant.HasConflict} " +
+                $"selection='{assistant.SelectionText}' start={StartLocal:yyyy-MM-dd HH:mm} offset={_schedulingPage?.Timeline.Scroll.ContentOffset.X:0} suggestions=[{string.Join("; ", assistant.Suggestions.Select(item => item.AutomationName))}] " +
+                $"rows=[{string.Join(" | ", assistant.Rows.Select(item => item.AutomationName))}] shared=[{string.Join("; ", assistant.SharedCalendars.Select(item => $"{item.Name}={item.IsShown}"))}]");
+            return result;
+        });
         UIKitDebugBridge.Register("cal-layout", async _ =>
         {
             string result = string.Empty;

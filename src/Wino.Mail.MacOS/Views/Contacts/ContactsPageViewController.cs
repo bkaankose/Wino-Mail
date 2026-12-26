@@ -40,9 +40,11 @@ public sealed partial class ContactsPageViewController : WinoViewController<Cont
     internal static Guid? PendingSelection { get; set; }
 
     public ContactsPageViewController(ContactsPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
-        AppKitNavigationService navigation, IPictureStorageService pictures, INotificationBuilder notifications, PersonHubPresenter personHub)
+        AppKitNavigationService navigation, IPictureStorageService pictures, INotificationBuilder notifications, PersonHubPresenter personHub,
+        Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior accessibility)
         : base(viewModel, dispatcher, logger)
     {
+        _accessibility = accessibility;
         _personHub = personHub;
         _navigation = navigation;
         _pictures = pictures;
@@ -58,7 +60,7 @@ public sealed partial class ContactsPageViewController : WinoViewController<Cont
         _zone.AttachTo(root, 2, 4, 7, 7);
         var content = _zone.ContentView;
 
-        var list = BuildListPane();
+        var list = _listPane = BuildListPane();
         _detailPane = BuildDetailPane();
         var stroke = new WinoSurfaceView { Fill = WinoStyle.ZoneStroke };
         content.AddSubview(list);

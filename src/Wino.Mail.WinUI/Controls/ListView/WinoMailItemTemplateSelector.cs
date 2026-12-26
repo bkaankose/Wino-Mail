@@ -32,6 +32,9 @@ public partial class WinoMailItemTemplateSelector : DataTemplateSelector, IRelea
     public DataTemplate? CompactCalendarMailItemTemplate { get; set; }
     public DataTemplate? MediumCalendarMailItemTemplate { get; set; }
     public DataTemplate? SpaciousCalendarMailItemTemplate { get; set; }
+    public DataTemplate? SingleLineSingleMailItemTemplate { get; set; }
+    public DataTemplate? SingleLineThreadMailItemTemplate { get; set; }
+    public DataTemplate? SingleLineCalendarMailItemTemplate { get; set; }
 
     private bool _isReleased;
 
@@ -50,6 +53,9 @@ public partial class WinoMailItemTemplateSelector : DataTemplateSelector, IRelea
         CompactCalendarMailItemTemplate = null;
         MediumCalendarMailItemTemplate = null;
         SpaciousCalendarMailItemTemplate = null;
+        SingleLineSingleMailItemTemplate = null;
+        SingleLineThreadMailItemTemplate = null;
+        SingleLineCalendarMailItemTemplate = null;
     }
 
     protected override DataTemplate SelectTemplateCore(object item, DependencyObject container)
@@ -91,6 +97,7 @@ public partial class WinoMailItemTemplateSelector : DataTemplateSelector, IRelea
     private DataTemplate? GetSingleMailTemplate()
         => GetDisplayMode() switch
         {
+            MailListDisplayMode.SingleLine => SingleLineSingleMailItemTemplate ?? CompactSingleMailItemTemplate ?? SingleMailItemTemplate,
             MailListDisplayMode.Compact => CompactSingleMailItemTemplate ?? SingleMailItemTemplate,
             MailListDisplayMode.Medium => MediumSingleMailItemTemplate ?? SingleMailItemTemplate,
             MailListDisplayMode.Spacious => SpaciousSingleMailItemTemplate ?? SingleMailItemTemplate,
@@ -100,6 +107,7 @@ public partial class WinoMailItemTemplateSelector : DataTemplateSelector, IRelea
     private DataTemplate? GetCalendarMailTemplate()
         => GetDisplayMode() switch
         {
+            MailListDisplayMode.SingleLine => SingleLineCalendarMailItemTemplate ?? CompactCalendarMailItemTemplate ?? CalendarMailItemTemplate,
             MailListDisplayMode.Compact => CompactCalendarMailItemTemplate ?? CalendarMailItemTemplate,
             MailListDisplayMode.Medium => MediumCalendarMailItemTemplate ?? CalendarMailItemTemplate,
             MailListDisplayMode.Spacious => SpaciousCalendarMailItemTemplate ?? CalendarMailItemTemplate,
@@ -109,6 +117,7 @@ public partial class WinoMailItemTemplateSelector : DataTemplateSelector, IRelea
     private DataTemplate? GetThreadMailTemplate()
         => GetDisplayMode() switch
         {
+            MailListDisplayMode.SingleLine => SingleLineThreadMailItemTemplate ?? CompactThreadMailItemTemplate ?? ThreadMailItemTemplate,
             MailListDisplayMode.Compact => CompactThreadMailItemTemplate ?? ThreadMailItemTemplate,
             MailListDisplayMode.Medium => MediumThreadMailItemTemplate ?? ThreadMailItemTemplate,
             MailListDisplayMode.Spacious => SpaciousThreadMailItemTemplate ?? ThreadMailItemTemplate,

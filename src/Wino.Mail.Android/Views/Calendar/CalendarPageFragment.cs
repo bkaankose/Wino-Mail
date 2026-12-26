@@ -129,6 +129,7 @@ public sealed partial class CalendarPageFragment : WinoFragment<CalendarPageView
         if (view.FindViewById(Resource.Id.calendar_title) is not null) BuildPhone(view, context, viewModel);
         else BuildSurface(view, context, viewModel);
         BuildYear(view, context);
+        WatchCalendarList(viewModel);
         if (_toolbar is not null)
         {
             Extras.DailyBriefingToolbarAction.Add(_toolbar.Menu);

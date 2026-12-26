@@ -19,12 +19,14 @@ namespace Wino.Mail.Linux.Views.Shell;
 internal sealed partial class ShellSidebarView
 {
     private const int AutoscrollEdge = 28;
+    private const uint HoverExpandDelay = 700;
 
     private readonly List<ISidebarDropHandler> _dropHandlers = [];
     private readonly Dictionary<ShellSidebarCell, IDisposable> _dropCells = new(ReferenceEqualityComparer.Instance);
     private Gtk.Widget? _dropRow;
     private uint _autoscrollSource;
     private double _autoscrollSpeed;
+    private IMenuItem? _hoverExpandItem;
 
     public void AddDropHandler(ISidebarDropHandler handler) => _dropHandlers.Add(handler);
 
@@ -66,6 +68,7 @@ internal sealed partial class ShellSidebarView
             _dropCells.Clear();
             _dropHandlers.Clear();
             _dropRow = null;
+            _hoverExpandItem = null;
         }));
     }
 
@@ -115,8 +118,10 @@ internal sealed partial class ShellSidebarView
         if (ItemAt(cell.Root) is not { } item || ActiveDropHandler() is not { } handler)
         {
             SetDropRow(null);
+            TrackHoverExpand(null);
             return default;
         }
+        TrackHoverExpand(item);
         var verdict = handler.Validate(item, IsSelectedForDrop(item));
         handler.ShowCaption(verdict);
         SetDropRow(verdict.Action != default ? cell.Root.GetParent() : null);
@@ -126,13 +131,29 @@ internal sealed partial class ShellSidebarView
     private void LeaveDrop(ShellSidebarCell cell)
     {
         if (_dropRow is not null && ReferenceEquals(_dropRow, cell.Root.GetParent())) SetDropRow(null);
+        if (ReferenceEquals(ItemAt(cell.Root), _hoverExpandItem)) TrackHoverExpand(null);
         ActiveDropHandler()?.ShowCaption(SidebarDropVerdict.None);
+    }
+
+    /// <summary>A collapsed row expands when a drag stays on it, so a folder inside it can take the drop.</summary>
+    private void TrackHoverExpand(IMenuItem? item)
+    {
+        if (ReferenceEquals(item, _hoverExpandItem)) return;
+        _hoverExpandItem = item;
+        if (item is null || _disposed || !CanToggle(item) || item.IsExpanded) return;
+        GLib.Functions.TimeoutAdd(GLib.Constants.PRIORITY_DEFAULT, HoverExpandDelay, () =>
+        {
+            if (!_disposed && ReferenceEquals(_hoverExpandItem, item) && ActiveDropHandler() is not null && CanToggle(item))
+                item.IsExpanded = true;
+            return false;
+        });
     }
 
     private bool DropOn(ShellSidebarCell cell, string? text)
     {
         SetDropRow(null);
         SetAutoscroll(0);
+        TrackHoverExpand(null);
         return ItemAt(cell.Root) is { } item && ActiveDropHandler() is { } handler && handler.Drop(item, IsSelectedForDrop(item), text);
     }
 

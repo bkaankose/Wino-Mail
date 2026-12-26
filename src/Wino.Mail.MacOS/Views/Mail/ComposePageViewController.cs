@@ -44,9 +44,11 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
     private readonly IPictureStorageService _pictures;
     private AppKitHtmlMailEditorSession? _editor;
     private EngineMailView _webView = null!;
+    private EditorSourceView _sourceView = null!;
     private readonly MailEngineHost _engineHost;
     private readonly IMailDialogService _dialogs;
     private WinoInfoBar _syncFailedBar = null!;
+    private WinoInfoBar _placeholdersBar = null!;
     private NSButton _sendButton = null!;
     private NSButton _sendToServerButton = null!;
     private NSPopUpButton _importance = null!;
@@ -107,6 +109,17 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         var syncFailedHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
         WinoLayout.Fill(_syncFailedBar, syncFailedHost, 10, 12, 0, 12);
 
+        // ---- Template placeholders that could not be filled in (Windows PlaceholdersInfoBar) ----
+        _placeholdersBar = new WinoInfoBar(WinoInfoBarSeverity.Warning, Translator.Composer_PlaceholdersTitle)
+        {
+            TranslatesAutoresizingMaskIntoConstraints = false,
+            IsClosable = false,
+            ActionTitle = Translator.Buttons_TryAgain
+        };
+        _placeholdersBar.ActionInvoked += (_, _) => Observe(RetryPlaceholdersAsync());
+        var placeholdersHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false, Hidden = true };
+        WinoLayout.Fill(_placeholdersBar, placeholdersHost, 10, 12, 0, 12);
+
         var scheduledSendHost = BuildScheduledSendBar();
 
         // ---- Command row ----
@@ -157,7 +170,15 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _fromPopup.Activated += (_, _) =>
         {
             int index = (int)_fromPopup.IndexOfSelectedItem;
-            if (ViewModel.AvailableAliases is { } aliases && index >= 0 && index < aliases.Count) ViewModel.SelectedAlias = aliases[index];
+            if (ViewModel.AvailableAliases is not { } aliases || index < 0) return;
+            if (index < aliases.Count)
+            {
+                ViewModel.SelectedAlias = aliases[index];
+                return;
+            }
+
+            UpdateFrom();
+            Observe(ViewModel.PromptFromAddressAsync());
         };
         _recipientDelegate = new RecipientDelegate(this);
         WinoAccessibility.Label(_fromPopup, Translator.ComposerFrom.Trim().TrimEnd(':'));
@@ -189,9 +210,9 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _fromLabel.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
         WinoAccessibility.Label(_fromLabel, Translator.ComposerFrom.Trim().TrimEnd(':'));
         var fromRow = FieldRow(Translator.ComposerFrom.Trim().TrimEnd(':'), _fromPopup, _fromLabel);
-        var toRow = FieldRow(Translator.ComposerTo.Trim().TrimEnd(':'), _toField, _ccBccButtons);
-        _ccRow = FieldRow("Cc", _ccField);
-        _bccRow = FieldRow("Bcc", _bccField);
+        var toRow = FieldRow(Translator.ComposerTo.Trim().TrimEnd(':'), RecipientScroller(_toField), _ccBccButtons);
+        _ccRow = FieldRow("Cc", RecipientScroller(_ccField));
+        _bccRow = FieldRow("Bcc", RecipientScroller(_bccField));
         var subjectRow = FieldRow(Translator.ComposerSubject.Trim().TrimEnd(':'), _subjectField);
         var fields = WinoLayout.VStack(0, fromRow, toRow, _ccRow, _bccRow, subjectRow);
         foreach (var row in fields.ArrangedSubviews) row.WidthAnchor.ConstraintEqualTo(fields.WidthAnchor).Active = true;
@@ -203,7 +224,8 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         _webView = new EngineMailView { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoAccessibility.Label(_webView, Translator.Reader_MessageBodyAutomationName);
         var editorHost = new NSView { TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(_webView, editorHost, 6, 12, 0, 12);
+        _sourceView = new EditorSourceView(_webView);
+        WinoLayout.Fill(_sourceView, editorHost, 6, 12, 0, 12);
         editorHost.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Vertical);
 
         // ---- Attachment tray ----
@@ -220,7 +242,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         var rewriteStrip = BuildRewriteStrip();
         var findBar = BuildFindBar();
         var suggestionHost = BuildSuggestionStrip();
-        foreach (var view in new NSView[] { syncFailedHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, suggestionHost, editorHost, _attachmentHost })
+        foreach (var view in new NSView[] { syncFailedHost, placeholdersHost, scheduledSendHost, commandRow, new WinoSeparator(), fields, rewriteStrip, new WinoSeparator(), editorToolbar, new WinoSeparator(), findBar, suggestionHost, editorHost, _attachmentHost })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -298,6 +320,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
     protected override async Task InitializeAsync(NavigationMode mode, object? parameter)
     {
         _editor = new AppKitHtmlMailEditorSession(_webView, Dispatcher, _engineHost, _dialogs);
+        _sourceView.Attach(_editor.Engine);
         _editor.Configure(_launcher);
         _editor.OperationFailed += (_, exception) => ReportError(exception);
         _editor.ContentChanged += (_, _) => ScheduleAutosave();
@@ -305,6 +328,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         ViewModel.BodyWriter = _editor.Engine;
         ViewModel.DraftChecks = _editor.Engine;
         ViewModel.Mentions = _editor.Engine;
+        ViewModel.TemplateEditor = _editor.Engine;
         InitializeSuggestions();
         // The local model marks dates in the user's own text and reads it once at Send (missing attachment).
         _ = _editor.Engine.EnableTextAnalysisAsync();
@@ -363,6 +387,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
         Bind(nameof(ViewModel.IsDraftBusy), vm => vm.IsDraftBusy, _ => { UpdateSendButtons(); UpdateDraftStatus(); });
         Bind(nameof(ViewModel.LastSavedText), vm => vm.LastSavedText, _ => UpdateDraftStatus());
         Bind(nameof(ViewModel.IsDraftSyncFailed), vm => vm.IsDraftSyncFailed, _ => UpdateSyncFailedBar());
+        Bind(nameof(ViewModel.UnresolvedPlaceholders), vm => vm.UnresolvedPlaceholders, _ => UpdatePlaceholdersBar());
         Bind(nameof(ViewModel.DraftSyncErrorMessage), vm => vm.DraftSyncErrorMessage, _ => UpdateSyncFailedBar());
         Bind(nameof(ViewModel.SelectedMessageImportance), vm => vm.SelectedMessageImportance, importance =>
             _importance.SelectItem(importance switch { MessageImportance.High => 0, MessageImportance.Low => 2, _ => 1 }));
@@ -416,6 +441,7 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             ViewModel.BodyWriter = null;
             ViewModel.DraftChecks = null;
             ViewModel.Mentions = null;
+            ViewModel.TemplateEditor = null;
             SuggestionsDispose();
             await DisposeEditorAsync();
             ViewModel.OnNavigatedFrom(NavigationMode.New, null);
@@ -491,12 +517,14 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             }
             int selected = ViewModel.SelectedAlias is null ? 0 : aliases.IndexOf(ViewModel.SelectedAlias);
             if (selected >= 0) _fromPopup.SelectItem(selected);
+            _fromPopup.Menu.AddItem(NSMenuItem.SeparatorItem);
+            _fromPopup.AddItem(Translator.Composer_FromOtherAddress);
         }
         else if (account is not null)
         {
             _fromPopup.AddItem(string.IsNullOrWhiteSpace(account.SenderName) ? account.Address : $"{account.SenderName} <{account.Address}>");
         }
-        bool choice = aliases is { Count: > 1 };
+        bool choice = aliases is { Count: > 0 };
         _fromPopup.Enabled = choice;
         _fromPopup.Hidden = !choice;
         _fromLabel.StringValue = _fromPopup.TitleOfSelectedItem ?? string.Empty;
@@ -522,6 +550,23 @@ public sealed partial class ComposePageViewController : WinoViewController<Compo
             _draftSpinner.StopAnimation(null);
             _draftStatus.StringValue = ViewModel.LastSavedText ?? string.Empty;
         }
+    }
+
+    private async Task RetryPlaceholdersAsync()
+    {
+        await SyncAllRecipientsAsync();
+        await ViewModel.RetryPlaceholdersCommand.ExecuteAsync(null);
+    }
+
+    private void UpdatePlaceholdersBar()
+    {
+        if (_placeholdersBar.Superview is not { } host) return;
+        _placeholdersBar.Message = ViewModel.UnresolvedPlaceholders;
+        if (host.Hidden == !ViewModel.HasUnresolvedPlaceholders) return;
+        host.Hidden = !ViewModel.HasUnresolvedPlaceholders;
+        if (!host.Hidden)
+            NSAccessibility.PostNotification(_placeholdersBar, new NSString("AXAnnouncementRequested"),
+                NSDictionary.FromObjectAndKey(new NSString($"{Translator.Composer_PlaceholdersTitle}. {ViewModel.UnresolvedPlaceholders}"), NSAccessibilityNotificationUserInfoKeys.AnnouncementKey));
     }
 
     /// <summary>Windows DraftSyncFailedInfoBar: open while the upload failed, with the server's error.</summary>

@@ -36,6 +36,7 @@ public static class WinoIcons
     private static readonly int[] Sizes = [.. Enumerable.Range(8, 57), 72, 80, 96, 128];
 
     private static WinoIconStyle _style = WinoIconStyle.Monochrome;
+    private static double _scale = 1;
     private static bool _registered;
     private static string _registrationDetail = "the fonts were not registered";
     private static string? _parsingError;
@@ -50,6 +51,22 @@ public static class WinoIcons
         {
             if (_style == value) return;
             _style = value;
+            Refresh();
+        }
+    }
+
+    /// <summary>
+    /// The app's interface scale (1 is 100 %). Glyph sizes are pixels, so GTK's text scale (<c>gtk-xft-dpi</c>) does not
+    /// reach them; this multiplies them in the one icon stylesheet.
+    /// </summary>
+    public static double Scale
+    {
+        get => _scale;
+        set
+        {
+            value = Math.Clamp(value, 0.5, 3);
+            if (Math.Abs(_scale - value) < 0.001) return;
+            _scale = value;
             Refresh();
         }
     }
@@ -220,7 +237,8 @@ public static class WinoIcons
         foreach (var size in Sizes)
         {
             var value = size.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            css.Append(".wino-icon-s").Append(value).Append(" { font-size: ").Append(value).Append("px; }\n");
+            var pixels = (size * _scale).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            css.Append(".wino-icon-s").Append(value).Append(" { font-size: ").Append(pixels).Append("px; }\n");
         }
         return css.ToString();
     }

@@ -231,7 +231,7 @@
         AllowDrop="True"
         DragLeave="OnComposeGridDragLeave"
         DragOver="OnComposeGridDragOver"
-        RowSpacing="7">
+        RowSpacing="{ThemeResource ReadingPaneRowSpacing}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -256,6 +256,23 @@
             </muxc:InfoBar>
 
             <muxc:InfoBar
+                x:Name="PlaceholdersInfoBar"
+                Title="{x:Bind domain:Translator.Composer_PlaceholdersTitle, Mode=OneTime}"
+                x:Load="{x:Bind ViewModel.HasUnresolvedPlaceholders, Mode=OneWay}"
+                AutomationProperties.AutomationId="ComposePlaceholdersInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasUnresolvedPlaceholders, Mode=OneWay}"
+                Message="{x:Bind ViewModel.UnresolvedPlaceholders, Mode=OneWay}"
+                Severity="Warning">
+                <muxc:InfoBar.ActionButton>
+                    <Button
+                        AutomationProperties.AutomationId="ComposeRetryPlaceholdersButton"
+                        Command="{x:Bind ViewModel.RetryPlaceholdersCommand}"
+                        Content="{x:Bind domain:Translator.Buttons_TryAgain, Mode=OneTime}" />
+                </muxc:InfoBar.ActionButton>
+            </muxc:InfoBar>
+
+            <muxc:InfoBar
                 x:Name="ScheduledSendInfoBar"
                 Title="{x:Bind ViewModel.ScheduledSendInfoTitle, Mode=OneWay}"
                 x:Load="{x:Bind ViewModel.IsSendScheduled, Mode=OneWay}"
@@ -273,12 +290,22 @@
             </muxc:InfoBar>
         </StackPanel>
 
+        <!--  Header background as theme-controlled layers, like the reading pane header (Classic: blurred wallpaper).  -->
         <Border
             Grid.Row="1"
+            Background="{ThemeResource ReadingPaneHeaderBlurBrush}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}" />
+        <Border
+            x:Name="ComposeHeaderPane"
+            Grid.Row="1"
             Background="{ThemeResource WinoContentZoneBackgroud}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}"
+            Opacity="{ThemeResource ReadingPaneHeaderBackgroundOpacity}" />
+        <Border
+            Grid.Row="1"
             BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="7">
+            BorderThickness="{ThemeResource ReadingPaneCardBorderThickness}"
+            CornerRadius="{ThemeResource ReadingPaneCardCornerRadius}">
             <Grid>
                 <Grid.Resources>
                     <SolidColorBrush x:Key="AutoSuggestBoxBorderThemeBrush">Transparent</SolidColorBrush>
@@ -410,6 +437,8 @@
                                     Height="32"
                                     Margin="4,0,8,0"
                                     VerticalAlignment="Center"
+                                    winuiHelpers:ShortcutToolTip.Action="Send"
+                                    winuiHelpers:ShortcutToolTip.Label="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}"
                                     AutomationProperties.AutomationId="ComposePageAppBarButton4"
                                     AutomationProperties.Name="{x:Bind domain:Translator.Buttons_Send, Mode=OneTime}"
                                     Command="{x:Bind ViewModel.SendCommand}">
@@ -772,9 +801,10 @@
                         Grid.Column="1"
                         AutomationProperties.AutomationId="AccountsComboBox"
                         AutomationProperties.Name="{x:Bind domain:Translator.ComposerFrom, Mode=OneTime}"
-                        IsEditable="False"
+                        IsEditable="True"
                         ItemsSource="{x:Bind ViewModel.AvailableAliases, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}">
+                        SelectedItem="{x:Bind ViewModel.SelectedAlias, Mode=TwoWay}"
+                        TextSubmitted="FromAddressSubmitted">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="mail:MailAccountAlias">
                                 <TextBlock Text="{x:Bind AliasAddress}" />
@@ -802,6 +832,7 @@
                         <coreControls:RecipientTokenBox
                             x:Name="ToBox"
                             Grid.Column="0"
+                            MaxHeight="{StaticResource ComposeRecipientBoxMaxHeight}"
                             VerticalAlignment="Center"
                             AllowDrop="True"
                             AutomationProperties.AutomationId="ToBox"
@@ -820,7 +851,10 @@
                             LostFocus="AddressBoxLostFocus"
                             PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                             PreviewKeyDown="AddressBoxPreviewKeyDown"
+                            RecipientListPasted="RecipientListPasted"
                             RecipientRemoveRequested="RecipientRemoveRequested"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                            ScrollViewer.VerticalScrollMode="Enabled"
                             SelectionMode="Extended"
                             SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                             Tag="ToBox"
@@ -863,6 +897,7 @@
                         x:Name="CCBox"
                         Grid.Row="2"
                         Grid.Column="1"
+                        MaxHeight="{StaticResource ComposeRecipientBoxMaxHeight}"
                         VerticalAlignment="Center"
                         AllowDrop="True"
                         AutomationProperties.AutomationId="CCBox"
@@ -880,7 +915,10 @@
                         LostFocus="AddressBoxLostFocus"
                         PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
+                        RecipientListPasted="RecipientListPasted"
                         RecipientRemoveRequested="RecipientRemoveRequested"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        ScrollViewer.VerticalScrollMode="Enabled"
                         SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                         Tag="CCBox"
@@ -902,6 +940,7 @@
                         x:Name="BccBox"
                         Grid.Row="3"
                         Grid.Column="1"
+                        MaxHeight="{StaticResource ComposeRecipientBoxMaxHeight}"
                         VerticalAlignment="Center"
                         AllowDrop="True"
                         AutomationProperties.AutomationId="BccBox"
@@ -919,7 +958,10 @@
                         LostFocus="AddressBoxLostFocus"
                         PlaceholderText="{x:Bind domain:Translator.ComposerToPlaceholder}"
                         PreviewKeyDown="AddressBoxPreviewKeyDown"
+                        RecipientListPasted="RecipientListPasted"
                         RecipientRemoveRequested="RecipientRemoveRequested"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        ScrollViewer.VerticalScrollMode="Enabled"
                         SelectionMode="Extended"
                         SuggestedItemTemplate="{StaticResource RecipientSuggestionTemplate}"
                         Tag="BCCBox"
@@ -1150,12 +1192,13 @@
             </Grid>
         </Border>
         <Border
+            x:Name="ComposeEditorPane"
             Grid.Row="2"
             Background="{ThemeResource ReadingPaneBackgroundColorBrush}"
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-            BorderThickness="1"
-            CornerRadius="{ThemeResource ControlCornerRadius}">
-            <Grid CornerRadius="{ThemeResource ControlCornerRadius}">
+            BorderThickness="{ThemeResource ReadingPaneBodyBorderThickness}"
+            CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}">
+            <Grid CornerRadius="{ThemeResource ReadingPaneBodyCornerRadius}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
@@ -1170,10 +1213,11 @@
                     DismissRequested="Suggestions_DismissRequested"
                     ItemsSource="{x:Bind ViewModel.Suggestions, Mode=OneTime}" />
 
+                <!--  Keep "email", "name", "code", "number", "search", "date" and "key" out of this id: Grammarly treats a field whose id contains one of them as personal information and does not check it.  -->
                 <rendering:EngineMailEditorView
                     x:Name="ComposeEditor"
                     Grid.Row="1"
-                    AutomationProperties.AutomationId="ComposeMailEditor"
+                    AutomationProperties.AutomationId="MessageBodyEditor"
                     DateActionRequested="ComposeEditor_DateActionRequested"
                     FilesReceived="ComposeEditor_FilesReceived"
                     LinkOpenRequested="EditorLinkOpenRequested"

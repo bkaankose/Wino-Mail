@@ -63,6 +63,7 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
     {
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         ViewModel.PropertyChanged += ViewModelPropertyChanged;
+        AttachAccessibility();
 
         LoadPersonHub();
 
@@ -106,6 +107,7 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
     /// </summary>
     private void DetachFromViewModel()
     {
+        DetachAccessibility();
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         ContactPersonHub.ViewModel.Detach();
         _searchCancellationTokenSource?.Cancel();

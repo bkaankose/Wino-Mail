@@ -46,6 +46,16 @@ public class AccountCalendar : IAccountCalendar
     public bool IsBackgroundColorUserOverridden { get; set; }
     public string TimeZone { get; set; }
 
+    /// <summary>Set for a calendar the user added from a file or the holiday list. See <see cref="IsAdded"/>.</summary>
+    public AddedCalendarKind AddedKind { get; set; }
+
+    /// <summary>
+    /// The calendar exists only in Wino whatever the account synchronizes with: no server list, event or color sync
+    /// touches it, it is never the primary calendar, and its events are never sent anywhere.
+    /// </summary>
+    [Ignore]
+    public bool IsAdded => AddedKind != AddedCalendarKind.None;
+
     [Ignore]
     public MailAccount MailAccount { get; set; }
 }

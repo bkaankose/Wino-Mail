@@ -35,6 +35,8 @@ public sealed partial class ComposeFragment
     private RecipientRow? _bccRow;
     private CancellationTokenSource? _suggestionDebounce;
     private int _suggestionVersion;
+    private readonly HashSet<RecipientRow> _batchingRecipientRows = [];
+    private bool _applyingPastedText;
 
     /// <summary>One recipient field: its views, its ViewModel collection and its suggestion adapter.</summary>
     private sealed class RecipientRow(View root, ChipGroup chips, ComposeRecipientInput input, MaterialButton toggle,
@@ -83,7 +85,7 @@ public sealed partial class ComposeFragment
         input.Adapter = adapter;
         var row = new RecipientRow(root, chips, input, toggle, collection, adapter);
 
-        EventHandler<global::Android.Text.TextChangedEventArgs> changed = (_, _) => RecipientTextChanged(row);
+        EventHandler<global::Android.Text.TextChangedEventArgs> changed = (_, args) => RecipientTextChanged(row, args.AfterCount > 1);
         // Typing invalidates the shown suggestions before the widget reacts to the new text.
         EventHandler<global::Android.Text.TextChangedEventArgs> changing = (_, _) => input.ShowsSuggestions = false;
         input.BeforeTextChanged += changing;
@@ -119,7 +121,11 @@ public sealed partial class ComposeFragment
         input.ItemClick += picked;
         input.KeyPress += key;
 
-        NotifyCollectionChangedEventHandler recipients = (_, _) => _ = dispatcher.ExecuteOnUIThread(() => { if (!Bindings.IsDisposed) WriteChips(row); });
+        NotifyCollectionChangedEventHandler recipients = (_, _) =>
+        {
+            if (_batchingRecipientRows.Contains(row)) return;
+            _ = dispatcher.ExecuteOnUIThread(() => { if (!Bindings.IsDisposed) WriteChips(row); });
+        };
         collection.CollectionChanged += recipients;
         Bindings.Own(new ActionDisposable(() =>
         {
@@ -266,6 +272,46 @@ public sealed partial class ComposeFragment
         await CommitTypedTextAsync(row, typed, true);
     }
 
+    /// <summary>
+    /// A list pasted into To, Cc or Bcc (a spreadsheet column, #1330) through the shared <see cref="ComposeRecipientRules.ParseList"/>:
+    /// the valid entries become recipients, the others stay in the field to fix, with one notice.
+    /// </summary>
+    private async Task AddPastedListAsync(RecipientRow row, string text)
+    {
+        if (ViewModel is not { } viewModel || _dispatcher is not { } dispatcher) return;
+        _suggestionDebounce?.Cancel();
+        CloseSuggestions();
+        var entries = ComposeRecipientRules.ParseList(text);
+        var recipients = await viewModel.ResolveTypedRecipientsAsync(entries, row.Collection.ToList());
+        await dispatcher.ExecuteOnUIThread(() =>
+        {
+            if (Bindings.IsDisposed) return;
+            var added = 0;
+            _batchingRecipientRows.Add(row);
+            try
+            {
+                foreach (var recipient in recipients)
+                    if (viewModel.TryAddRecipient(row.Collection, recipient)) added++;
+            }
+            finally { _batchingRecipientRows.Remove(row); }
+            WriteChips(row);
+
+            var invalid = entries.Where(entry => !entry.IsValid).Select(entry => entry.Text.Trim()).Where(entry => entry.Length > 0).ToList();
+            if (invalid.Count == 1) viewModel.NotifyInvalidEmail(invalid[0]);
+            else if (invalid.Count > 1) viewModel.NotifyInvalidPastedEmails(invalid.Count);
+            else if (added < entries.Count) viewModel.NotifyAddressExists();
+
+            _applyingPastedText = true;
+            try
+            {
+                row.Input.Text = string.Join(", ", invalid);
+                row.Input.SetSelection(row.Input.Text?.Length ?? 0);
+            }
+            finally { _applyingPastedText = false; }
+            if (added > 0) ScheduleAutosave();
+        });
+    }
+
     private void MoveFocusAfter(RecipientRow row)
     {
         if (ReferenceEquals(row, _toRow) && ViewModel?.IsCCBCCVisible == true) FocusRecipientInput(_ccRow);
@@ -275,11 +321,19 @@ public sealed partial class ComposeFragment
 
     // ---- Suggestions ----
 
-    /// <summary>Typed text changed: a comma or semicolon commits it; otherwise suggest after a short pause.</summary>
-    private void RecipientTextChanged(RecipientRow row)
+    /// <summary>
+    /// Typed text changed: a pasted list becomes one recipient per address, a comma or semicolon commits the typed text;
+    /// otherwise suggest after a short pause.
+    /// </summary>
+    private void RecipientTextChanged(RecipientRow row, bool inserted)
     {
-        if (Bindings.IsDisposed) return;
+        if (Bindings.IsDisposed || _applyingPastedText) return;
         var text = row.TypedText;
+        if (inserted && ComposeRecipientRules.IsList(text))
+        {
+            Observe(AddPastedListAsync(row, text));
+            return;
+        }
         if (text.Length > 1 && (text.EndsWith(',') || text.EndsWith(';')))
         {
             Observe(CommitTypedTextAsync(row, text, true));

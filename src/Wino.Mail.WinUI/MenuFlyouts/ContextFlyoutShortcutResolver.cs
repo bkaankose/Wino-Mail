@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Wino.Core.Domain.Enums;
@@ -81,8 +80,19 @@ internal sealed class ContextFlyoutShortcutResolver(IKeyboardShortcutService sho
         if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Alt)) parts.Add("Alt");
         if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
         if (shortcut.ModifierKeys.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
-        parts.Add(shortcut.Key.Equals("DELETE", StringComparison.OrdinalIgnoreCase) ? "Delete" : shortcut.Key);
+        parts.Add(GetKeyDisplayName(shortcut.Key));
 
         return string.Join("+", parts);
+    }
+
+    // Stored keys are upper case ("DELETE", "ENTER"); names of more than one letter read as "Delete" and "Enter".
+    private static string GetKeyDisplayName(string key)
+    {
+        if (key.Length <= 1 || !key.All(char.IsLetter))
+        {
+            return key;
+        }
+
+        return char.ToUpperInvariant(key[0]) + key[1..].ToLowerInvariant();
     }
 }

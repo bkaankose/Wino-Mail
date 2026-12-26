@@ -20,8 +20,11 @@ using Wino.Authentication;
 
 namespace Wino.Providers.Outlook.Authentication;
 
-public class OutlookAuthenticator : BaseAuthenticator, IOutlookAuthenticator, ISubstrateTaskTokenProvider, IMailImportTokenProvider
+public class OutlookAuthenticator : BaseAuthenticator, IOutlookAuthenticator, ISubstrateTaskTokenProvider, IMailImportTokenProvider, IMicrosoftAccountKindProvider
 {
+    // The tenant every personal Microsoft account belongs to.
+    private const string PersonalAccountsTenantId = "9188040d-6c67-4c5b-b112-36a304b66dad";
+
     // Exchange Online, not Graph. MSAL issues one token per resource, so this can never be
     // folded into GetScope and has to be acquired on its own.
     private static readonly string[] SubstrateTaskScopes = ["https://outlook.office.com/Tasks.ReadWrite"];
@@ -536,6 +539,15 @@ public class OutlookAuthenticator : BaseAuthenticator, IOutlookAuthenticator, IS
         return AddressesMatch(mailboxAddress, account.Address)
             ? new TokenInformationEx(authResult.AccessToken, mailboxAddress, authResult.Account.Username, clientId)
             : null;
+    }
+
+    public async Task<bool> IsPersonalAccountAsync(MailAccount account, CancellationToken cancellationToken = default)
+    {
+        var clientId = ResolveClientId(account);
+        await _host.EnsureTokenCacheAttachedAsync(clientId, cancellationToken).ConfigureAwait(false);
+
+        var cachedAccounts = await _host.GetClient(clientId).GetAccountsAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
+        return string.Equals(FindStoredAccount(cachedAccounts, account)?.HomeAccountId?.TenantId, PersonalAccountsTenantId, StringComparison.OrdinalIgnoreCase);
     }
 
     private static IAccount FindStoredAccount(IEnumerable<IAccount> cachedAccounts, MailAccount account)

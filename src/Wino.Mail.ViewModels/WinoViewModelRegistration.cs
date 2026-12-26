@@ -105,6 +105,7 @@ public static class WinoViewModelRegistration
 
         // Extras.
         services.AddTransient<DailyBriefingPanelViewModel>();
+        services.AddTransient<BriefingOpenItemsPanelViewModel>();
         services.AddTransient<Common.Attachments.MailAttachmentActions>();
         services.AddTransient<PersonHubViewModel>();
         services.AddTransient<AgendaPaneViewModel>();
@@ -129,10 +130,15 @@ public static class WinoViewModelRegistration
         services.AddTransient<ReadComposePanePageViewModel>();
         services.AddTransient<ReaderActionsPageViewModel>();
         services.AddTransient<NotificationSettingsPageViewModel>();
+        services.AddTransient<CustomNotificationSoundsPageViewModel>();
         services.AddTransient<UnreadBadgeSettingsPageViewModel>();
         services.AddTransient<AccountUnreadBadgePageViewModel>();
         services.AddTransient<KeyboardShortcutsPageViewModel>();
         services.AddTransient<CommandPalette.CommandPaletteSettingsPageViewModel>();
+        services.AddTransient<AccessibilityPageViewModel>();
+        services.AddSingleton<AccessibilityAnnouncements>();
+        services.AddSingleton<AccessibilityModeOffer>();
+        services.AddSingleton<ProductHuntLaunchAnnouncement>();
         services.AddTransient<BackupRestorePageViewModel>();
         services.AddTransient<CompanionSettingsPageViewModel>();
         services.AddTransient<StoragePageViewModel>();
@@ -142,6 +148,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<AccountHubPageViewModel>();
         services.AddTransient<AccountMailSettingsPageViewModel>();
         services.AddTransient<AccountCalendarSettingsPageViewModel>();
+        services.AddTransient<AddCalendarPageViewModel>();
         services.AddTransient<AccountPeopleSettingsPageViewModel>();
         services.AddTransient<AccountToDoSettingsPageViewModel>();
         services.AddTransient<AccountSignInPageViewModel>();
@@ -163,6 +170,7 @@ public static class WinoViewModelRegistration
         services.AddTransient<CreateEmailTemplatePageViewModel>();
         services.AddTransient<WinoAccountManagementPageViewModel>();
         services.AddTransient<WinoIntelligenceManagementPageViewModel>();
+        services.AddTransient<IntelligenceAccountPageViewModel>();
         services.AddTransient<IntelligenceCoveragePageViewModel>();
         services.AddTransient<CalendarPreferenceSettingsPageViewModel>();
         services.AddTransient<CalendarRenderingSettingsPageViewModel>();

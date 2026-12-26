@@ -48,9 +48,12 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
     public MailListPageViewController(MailListPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger,
         AppKitNavigationService navigation, IFolderService folderService,
         IWinoAccountIntelligenceSnapshotService entitlementService, IKeyboardShortcutService shortcuts,
-        MacSenderPictureProvider pictures, Contacts.PersonHubPresenter personHub)
+        MacSenderPictureProvider pictures, Contacts.PersonHubPresenter personHub,
+        Wino.Core.Domain.Models.Accessibility.AccessibilityBehavior accessibility, Wino.Mail.ViewModels.Common.AccessibilityAnnouncements accessibilityAnnouncements)
         : base(viewModel, dispatcher, logger)
     {
+        _accessibility = accessibility;
+        _accessibilityAnnouncements = accessibilityAnnouncements;
         _personHub = personHub;
         _navigation = navigation;
         _folderService = folderService;

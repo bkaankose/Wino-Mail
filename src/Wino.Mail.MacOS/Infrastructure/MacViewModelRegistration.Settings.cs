@@ -25,6 +25,7 @@ public static partial class MacViewModelRegistration
         services.AddTransient<AccountHubPageViewController>();
         services.AddTransient<AccountMailPageViewController>();
         services.AddTransient<AccountCalendarPageViewController>();
+        services.AddTransient<AddCalendarPageViewController>();
         services.AddTransient<AccountPeoplePageViewController>();
         services.AddTransient<AccountToDoPageViewController>();
         services.AddTransient<AccountSignInPageViewController>();
@@ -37,10 +38,12 @@ public static partial class MacViewModelRegistration
         services.AddTransient<RemoteContentRulesPageViewController>();
         services.AddTransient<ReaderActionsPageViewController>();
         services.AddTransient<NotificationSettingsPageViewController>();
+        services.AddTransient<CustomNotificationSoundsPageViewController>();
         services.AddTransient<UnreadBadgeSettingsPageViewController>();
         services.AddTransient<ContactsPreferenceSettingsPageViewController>();
         services.AddTransient<ToDoPreferenceSettingsPageViewController>();
         services.AddTransient<StoragePageViewController>();
+        services.AddTransient<AccessibilityPageViewController>();
         services.AddTransient<KeyboardShortcutsPageViewController>();
         services.AddTransient<CommandPaletteSettingsPageViewController>();
         services.AddTransient<CalendarPreferenceSettingsPageViewController>();
@@ -49,7 +52,6 @@ public static partial class MacViewModelRegistration
         services.AddTransient<SharedMailboxesPageViewController>();
         services.AddTransient<WinoIntelligencePageViewController>();
         services.AddTransient<WinoIntelligenceManagementPageViewController>();
-        services.AddTransient<IntelligenceCoveragePageViewController>();
         services.AddTransient<MailClassificationPageViewController>();
 #if DEBUG
         WinoIntelligenceDebug.Register();

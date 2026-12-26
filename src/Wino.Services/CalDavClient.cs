@@ -20,6 +20,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.CardDav;
 using Wino.Services.Dav;
+using CultureInfo = System.Globalization.CultureInfo;
 
 namespace Wino.Services;
 
@@ -498,180 +499,206 @@ public sealed partial class CalDavClient : ICalDavClient
             if (calendar?.Events == null || calendar.Events.Count == 0)
                 return [];
 
-            var allEvents = calendar.Events.ToList();
-            var result = new List<CalDavCalendarEvent>();
-
-            var masters = allEvents
-                .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Uid) && GetRecurrenceId(e) == null)
-                .GroupBy(e => e.Uid, StringComparer.OrdinalIgnoreCase)
-                .Select(g => g.First())
-                .ToList();
-
-            var mastersByUid = masters.ToDictionary(m => m.Uid, StringComparer.OrdinalIgnoreCase);
-
-            var exceptionsByUid = allEvents
-                .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Uid) && GetRecurrenceId(e) != null)
-                .GroupBy(e => e.Uid, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
-
-            var rangeExceptions = allEvents
-                .Where(e => e?.RecurrenceIdentifier?.Range == RecurrenceRange.ThisAndFuture &&
-                            !string.IsNullOrWhiteSpace(e.Uid) && GetRecurrenceId(e) != null)
-                .GroupBy(e => e.Uid, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(
-                    group => group.Key,
-                    group => group.OrderBy(value => ToDateTimeOffset(GetRecurrenceId(value))).ToList(),
-                    StringComparer.OrdinalIgnoreCase);
-
-            var consumedExceptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            foreach (var master in masters)
-            {
-                var masterRemoteId = BuildRemoteEventId(master.Uid, null);
-                var hasRecurrence = HasRecurrence(master);
-
-                if (hasRecurrence)
-                {
-                    result.Add(CreateCalendarEvent(
-                        sourceEvent: master,
-                        start: ToDateTimeOffset(master.Start),
-                        end: GetEffectiveEventEnd(master),
-                        remoteEventId: masterRemoteId,
-                        resourceHref: resourceHref,
-                        eTag: eTag,
-                        icsContent: icsContent,
-                        isSeriesMaster: true,
-                        isRecurringInstance: false,
-                        seriesMasterRemoteEventId: string.Empty,
-                        recurrence: BuildRecurrenceString(master)));
-
-                    // Exception keys are normalized to the master's value type (see CalDavOccurrenceKey).
-                    var exceptionMap = new Dictionary<string, CalendarEvent>(StringComparer.OrdinalIgnoreCase);
-                    if (exceptionsByUid.TryGetValue(master.Uid, out var masterExceptions))
-                    {
-                        foreach (var exception in masterExceptions)
-                            exceptionMap.TryAdd($"{master.Uid}|{GetOccurrenceKey(GetRecurrenceId(exception), master.Start)}", exception);
-                    }
-
-                    var occurrences = master
-                        .GetOccurrences(
-                            new CalDateTime(windowStartUtc.UtcDateTime, true),
-                            new Ical.Net.Evaluation.EvaluationOptions())
-                        .TakeWhile(o => ToDateTimeOffset(o.Period.StartTime) < windowEndUtc)
-                        .Where(o => Overlaps(
-                            ToDateTimeOffset(o.Period.StartTime),
-                            ToDateTimeOffset(o.Period.EffectiveEndTime ?? o.Period.StartTime),
-                            windowStartUtc,
-                            windowEndUtc));
-
-                    foreach (var occurrence in occurrences)
-                    {
-                        var key = GetOccurrenceKey(occurrence.Period.StartTime, master.Start);
-                        var mapKey = $"{master.Uid}|{key}";
-
-                        exceptionMap.TryGetValue(mapKey, out var exceptionEvent);
-                        var rangeException = exceptionEvent == null
-                            ? FindApplicableRangeException(rangeExceptions, master.Uid, occurrence.Period.StartTime)
-                            : null;
-                        var sourceEvent = exceptionEvent ?? rangeException ?? master;
-
-                        if (exceptionEvent != null)
-                            consumedExceptions.Add(mapKey);
-
-                        var occurrenceStart = ToDateTimeOffset(occurrence.Period.StartTime);
-                        var occurrenceEnd = ToDateTimeOffset(occurrence.Period.EffectiveEndTime ?? occurrence.Period.StartTime);
-                        if (exceptionEvent != null)
-                        {
-                            occurrenceStart = ToDateTimeOffset(exceptionEvent.Start);
-                            occurrenceEnd = GetEffectiveEventEnd(exceptionEvent);
-                        }
-                        else if (rangeException != null)
-                        {
-                            var rangeStart = ToDateTimeOffset(rangeException.Start);
-                            var rangeRecurrenceStart = ToDateTimeOffset(GetRecurrenceId(rangeException));
-                            var rangeDuration = GetEffectiveEventEnd(rangeException) - rangeStart;
-                            occurrenceStart += rangeStart - rangeRecurrenceStart;
-                            occurrenceEnd = occurrenceStart + rangeDuration;
-                        }
-
-                        if (!Overlaps(occurrenceStart, occurrenceEnd, windowStartUtc, windowEndUtc))
-                            continue;
-
-                        result.Add(CreateCalendarEvent(
-                            sourceEvent: sourceEvent,
-                            start: occurrenceStart,
-                            end: occurrenceEnd,
-                            remoteEventId: BuildRemoteEventId(master.Uid, key),
-                            resourceHref: resourceHref,
-                            eTag: eTag,
-                            icsContent: icsContent,
-                            isSeriesMaster: false,
-                            isRecurringInstance: true,
-                            seriesMasterRemoteEventId: masterRemoteId,
-                            recurrence: string.Empty));
-                    }
-                }
-                else
-                {
-                    var start = ToDateTimeOffset(master.Start);
-                    var end = GetEffectiveEventEnd(master);
-
-                    if (!Overlaps(start, end, windowStartUtc, windowEndUtc))
-                        continue;
-
-                    result.Add(CreateCalendarEvent(
-                        sourceEvent: master,
-                        start: start,
-                        end: end,
-                        remoteEventId: masterRemoteId,
-                        resourceHref: resourceHref,
-                        eTag: eTag,
-                        icsContent: icsContent,
-                        isSeriesMaster: false,
-                        isRecurringInstance: false,
-                        seriesMasterRemoteEventId: string.Empty,
-                        recurrence: string.Empty));
-                }
-            }
-
-            foreach (var exceptionEvent in allEvents.Where(e => e != null && GetRecurrenceId(e) != null && !string.IsNullOrWhiteSpace(e.Uid)))
-            {
-                var recurrenceId = GetRecurrenceId(exceptionEvent);
-                mastersByUid.TryGetValue(exceptionEvent.Uid, out var exceptionMaster);
-                var occurrenceKey = GetOccurrenceKey(recurrenceId, exceptionMaster?.Start);
-                var key = $"{exceptionEvent.Uid}|{occurrenceKey}";
-                if (consumedExceptions.Contains(key))
-                    continue;
-
-                var start = ToDateTimeOffset(exceptionEvent.Start);
-                var end = GetEffectiveEventEnd(exceptionEvent);
-
-                if (!Overlaps(start, end, windowStartUtc, windowEndUtc))
-                    continue;
-
-                var masterRemoteId = BuildRemoteEventId(exceptionEvent.Uid, null);
-
-                result.Add(CreateCalendarEvent(
-                    sourceEvent: exceptionEvent,
-                    start: start,
-                    end: end,
-                    remoteEventId: BuildRemoteEventId(exceptionEvent.Uid, occurrenceKey),
-                    resourceHref: resourceHref,
-                    eTag: eTag,
-                    icsContent: icsContent,
-                    isSeriesMaster: false,
-                    isRecurringInstance: true,
-                    seriesMasterRemoteEventId: masterRemoteId,
-                    recurrence: string.Empty));
-            }
-
-            return result;
+            return ParseEvents(calendar.Events.ToList(), icsContent, resourceHref, eTag, windowStartUtc, windowEndUtc);
         }
         catch (Exception ex)
         {
             throw new CalDavCalendarDataException(resourceHref, ex);
         }
     }
+
+    /// <summary>The events, series masters and occurrences of one iCalendar object.</summary>
+    /// <param name="isWholeFile">
+    /// For a calendar file that is stored completely: the window limits only the occurrences of a series, a series gets
+    /// at most <see cref="MaximumFileOccurrences"/> of them, and EXDATE and RDATE keep the value type of DTSTART.
+    /// </param>
+    internal static List<CalDavCalendarEvent> ParseEvents(
+        List<CalendarEvent> allEvents,
+        string icsContent,
+        string resourceHref,
+        string eTag,
+        DateTimeOffset windowStartUtc,
+        DateTimeOffset windowEndUtc,
+        bool isWholeFile = false)
+    {
+        bool IsInWindow(DateTimeOffset start, DateTimeOffset end)
+            => isWholeFile || Overlaps(start, end, windowStartUtc, windowEndUtc);
+
+        var result = new List<CalDavCalendarEvent>();
+
+        var masters = allEvents
+            .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Uid) && GetRecurrenceId(e) == null)
+            .GroupBy(e => e.Uid, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
+
+        var mastersByUid = masters.ToDictionary(m => m.Uid, StringComparer.OrdinalIgnoreCase);
+
+        var exceptionsByUid = allEvents
+            .Where(e => e != null && !string.IsNullOrWhiteSpace(e.Uid) && GetRecurrenceId(e) != null)
+            .GroupBy(e => e.Uid, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
+
+        var rangeExceptions = allEvents
+            .Where(e => e?.RecurrenceIdentifier?.Range == RecurrenceRange.ThisAndFuture &&
+                        !string.IsNullOrWhiteSpace(e.Uid) && GetRecurrenceId(e) != null)
+            .GroupBy(e => e.Uid, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderBy(value => ToDateTimeOffset(GetRecurrenceId(value))).ToList(),
+                StringComparer.OrdinalIgnoreCase);
+
+        var consumedExceptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var master in masters)
+        {
+            var masterRemoteId = BuildRemoteEventId(master.Uid, null);
+            var hasRecurrence = HasRecurrence(master);
+
+            if (hasRecurrence)
+            {
+                result.Add(CreateCalendarEvent(
+                    sourceEvent: master,
+                    start: ToDateTimeOffset(master.Start),
+                    end: GetEffectiveEventEnd(master),
+                    remoteEventId: masterRemoteId,
+                    resourceHref: resourceHref,
+                    eTag: eTag,
+                    icsContent: icsContent,
+                    isSeriesMaster: true,
+                    isRecurringInstance: false,
+                    seriesMasterRemoteEventId: string.Empty,
+                    recurrence: BuildRecurrenceString(master, isWholeFile)));
+
+                // Exception keys are normalized to the master's value type (see CalDavOccurrenceKey).
+                var exceptionMap = new Dictionary<string, CalendarEvent>(StringComparer.OrdinalIgnoreCase);
+                if (exceptionsByUid.TryGetValue(master.Uid, out var masterExceptions))
+                {
+                    foreach (var exception in masterExceptions)
+                        exceptionMap.TryAdd($"{master.Uid}|{GetOccurrenceKey(GetRecurrenceId(exception), master.Start)}", exception);
+                }
+
+                var occurrences = master
+                    .GetOccurrences(
+                        new CalDateTime(windowStartUtc.UtcDateTime, true),
+                        new Ical.Net.Evaluation.EvaluationOptions())
+                    .TakeWhile(o => ToDateTimeOffset(o.Period.StartTime) < windowEndUtc)
+                    .Where(o => Overlaps(
+                        ToDateTimeOffset(o.Period.StartTime),
+                        ToDateTimeOffset(o.Period.EffectiveEndTime ?? o.Period.StartTime),
+                        windowStartUtc,
+                        windowEndUtc));
+
+                if (isWholeFile)
+                    occurrences = occurrences.Take(MaximumEvaluatedOccurrences).TakeLast(MaximumFileOccurrences);
+
+                foreach (var occurrence in occurrences)
+                {
+                    var key = GetOccurrenceKey(occurrence.Period.StartTime, master.Start);
+                    var mapKey = $"{master.Uid}|{key}";
+
+                    exceptionMap.TryGetValue(mapKey, out var exceptionEvent);
+                    var rangeException = exceptionEvent == null
+                        ? FindApplicableRangeException(rangeExceptions, master.Uid, occurrence.Period.StartTime)
+                        : null;
+                    var sourceEvent = exceptionEvent ?? rangeException ?? master;
+
+                    if (exceptionEvent != null)
+                        consumedExceptions.Add(mapKey);
+
+                    var occurrenceStart = ToDateTimeOffset(occurrence.Period.StartTime);
+                    var occurrenceEnd = ToDateTimeOffset(occurrence.Period.EffectiveEndTime ?? occurrence.Period.StartTime);
+                    if (exceptionEvent != null)
+                    {
+                        occurrenceStart = ToDateTimeOffset(exceptionEvent.Start);
+                        occurrenceEnd = GetEffectiveEventEnd(exceptionEvent);
+                    }
+                    else if (rangeException != null)
+                    {
+                        var rangeStart = ToDateTimeOffset(rangeException.Start);
+                        var rangeRecurrenceStart = ToDateTimeOffset(GetRecurrenceId(rangeException));
+                        var rangeDuration = GetEffectiveEventEnd(rangeException) - rangeStart;
+                        occurrenceStart += rangeStart - rangeRecurrenceStart;
+                        occurrenceEnd = occurrenceStart + rangeDuration;
+                    }
+
+                    if (!IsInWindow(occurrenceStart, occurrenceEnd))
+                        continue;
+
+                    result.Add(CreateCalendarEvent(
+                        sourceEvent: sourceEvent,
+                        start: occurrenceStart,
+                        end: occurrenceEnd,
+                        remoteEventId: BuildRemoteEventId(master.Uid, key),
+                        resourceHref: resourceHref,
+                        eTag: eTag,
+                        icsContent: icsContent,
+                        isSeriesMaster: false,
+                        isRecurringInstance: true,
+                        seriesMasterRemoteEventId: masterRemoteId,
+                        recurrence: string.Empty));
+                }
+            }
+            else
+            {
+                var start = ToDateTimeOffset(master.Start);
+                var end = GetEffectiveEventEnd(master);
+
+                if (!IsInWindow(start, end))
+                    continue;
+
+                result.Add(CreateCalendarEvent(
+                    sourceEvent: master,
+                    start: start,
+                    end: end,
+                    remoteEventId: masterRemoteId,
+                    resourceHref: resourceHref,
+                    eTag: eTag,
+                    icsContent: icsContent,
+                    isSeriesMaster: false,
+                    isRecurringInstance: false,
+                    seriesMasterRemoteEventId: string.Empty,
+                    recurrence: string.Empty));
+            }
+        }
+
+        foreach (var exceptionEvent in allEvents.Where(e => e != null && GetRecurrenceId(e) != null && !string.IsNullOrWhiteSpace(e.Uid)))
+        {
+            var recurrenceId = GetRecurrenceId(exceptionEvent);
+            mastersByUid.TryGetValue(exceptionEvent.Uid, out var exceptionMaster);
+            var occurrenceKey = GetOccurrenceKey(recurrenceId, exceptionMaster?.Start);
+            var key = $"{exceptionEvent.Uid}|{occurrenceKey}";
+            if (consumedExceptions.Contains(key))
+                continue;
+
+            var start = ToDateTimeOffset(exceptionEvent.Start);
+            var end = GetEffectiveEventEnd(exceptionEvent);
+
+            if (!IsInWindow(start, end))
+                continue;
+
+            var masterRemoteId = BuildRemoteEventId(exceptionEvent.Uid, null);
+
+            result.Add(CreateCalendarEvent(
+                sourceEvent: exceptionEvent,
+                start: start,
+                end: end,
+                remoteEventId: BuildRemoteEventId(exceptionEvent.Uid, occurrenceKey),
+                resourceHref: resourceHref,
+                eTag: eTag,
+                icsContent: icsContent,
+                isSeriesMaster: false,
+                isRecurringInstance: true,
+                seriesMasterRemoteEventId: masterRemoteId,
+                recurrence: string.Empty));
+        }
+
+        return result;
+    }
+
+    // Bounds for rules without an end that repeat very often. The latest occurrences are kept.
+    private const int MaximumEvaluatedOccurrences = 200_000;
+    private const int MaximumFileOccurrences = 20_000;
 
     private static bool HasRecurrence(CalendarEvent calendarEvent)
         => calendarEvent.RecurrenceRule != null
@@ -832,7 +859,7 @@ public sealed partial class CalDavClient : ICalDavClient
         return string.Empty;
     }
 
-    private static string BuildRecurrenceString(CalendarEvent sourceEvent)
+    private static string BuildRecurrenceString(CalendarEvent sourceEvent, bool keepValueTypes)
     {
         var recurrenceLines = new List<string>();
 
@@ -843,31 +870,33 @@ public sealed partial class CalDavClient : ICalDavClient
 
         if (sourceEvent.ExceptionDates != null)
         {
-            var dates = sourceEvent.ExceptionDates
-                .GetAllDates()
-                .Where(d => d != null)
-                .Select(d => d.AsUtc.ToString("yyyyMMdd'T'HHmmss'Z'"))
-                .ToList();
-
-            if (dates.Count > 0)
-                recurrenceLines.Add($"EXDATE:{string.Join(",", dates)}");
+            AddDates("EXDATE", sourceEvent.ExceptionDates.GetAllDates());
         }
 
         if (sourceEvent.RecurrenceDates != null)
         {
-            var dates = sourceEvent.RecurrenceDates
-                .GetAllPeriods()
-                .Where(p => p.StartTime != null)
-                .Select(p => p.StartTime.AsUtc.ToString("yyyyMMdd'T'HHmmss'Z'"))
-                .ToList();
-
-            if (dates.Count > 0)
-                recurrenceLines.Add($"RDATE:{string.Join(",", dates)}");
+            AddDates("RDATE", sourceEvent.RecurrenceDates.GetAllPeriods().Select(p => p.StartTime));
         }
 
         return recurrenceLines.Count == 0
             ? string.Empty
             : string.Join(Constants.CalendarEventRecurrenceRuleSeperator, recurrenceLines);
+
+        void AddDates(string name, IEnumerable<CalDateTime> values)
+        {
+            foreach (var group in values.Where(d => d != null).GroupBy(d => (IsDate: keepValueTypes && !d.HasTime, IsFloating: keepValueTypes && d.IsFloating)))
+            {
+                var (parameter, format) = group.Key switch
+                {
+                    { IsDate: true } => (";VALUE=DATE", "yyyyMMdd"),
+                    { IsFloating: true } => (string.Empty, "yyyyMMdd'T'HHmmss"),
+                    _ => (string.Empty, "yyyyMMdd'T'HHmmss'Z'")
+                };
+
+                var dates = group.Select(d => (group.Key.IsDate || group.Key.IsFloating ? d.Value : d.AsUtc).ToString(format, CultureInfo.InvariantCulture));
+                recurrenceLines.Add($"{name}{parameter}:{string.Join(",", dates)}");
+            }
+        }
     }
 
     private static CalendarItemStatus MapStatus(string status)

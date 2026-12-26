@@ -160,7 +160,7 @@ public sealed partial class MailListPageViewController
         MailSearchFilterKind.Subject => WinoIconGlyph.TextDescription,
         MailSearchFilterKind.Date => WinoIconGlyph.Calendar,
         MailSearchFilterKind.ReadStatus => WinoIconGlyph.MarkUnread,
-        MailSearchFilterKind.Attachments => WinoIconGlyph.Attachment,
+        MailSearchFilterKind.Attachments or MailSearchFilterKind.FileName => WinoIconGlyph.Attachment,
         _ => WinoIconGlyph.Flag
     };
 

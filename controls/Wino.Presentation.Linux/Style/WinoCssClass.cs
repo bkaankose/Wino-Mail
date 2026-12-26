@@ -11,6 +11,9 @@ public static class WinoCssClass
     public const string DensityMedium = "wino-density-medium";
     public const string DensityCompact = "wino-density-compact";
 
+    /// <summary>Added with <see cref="DensityCompact"/> for Single Line Mode, which takes the compact rules and shortens the row.</summary>
+    public const string DensitySingleLine = "wino-density-single-line";
+
     public const string MailRow = "wino-mail-row";
     public const string Unread = "wino-unread";
     public const string UnreadDot = "wino-unread-dot";
@@ -144,6 +147,7 @@ public static class WinoCssClass
     public const string MiniWeekday = "wino-mini-weekday";
     public const string MiniDay = "wino-mini-day";
     public const string MiniDayLabel = "wino-mini-day-label";
+    public const string MiniEventDot = "wino-mini-event-dot";
     public const string MiniButton = "wino-mini-button";
     public const string OtherMonth = "wino-other-month";
     public const string Today = "wino-today";
@@ -200,6 +204,15 @@ public static class WinoCssClass
     public const string StepRow = "wino-step-row";
     public const string StepCompleted = "wino-step-completed";
     public const string TaskInsertLine = "wino-task-insert-line";
+
+    public const string Scheduling = "wino-scheduling";
+    public const string SchedulingDay = "wino-scheduling-day";
+    public const string SchedulingDayNumber = "wino-scheduling-day-number";
+    public const string SchedulingSuggestion = "wino-scheduling-suggestion";
+    public const string SchedulingSuggestionLabel = "wino-scheduling-suggestion-label";
+    public const string SchedulingTimeline = "wino-scheduling-timeline";
+    public const string SchedulingChosen = "wino-scheduling-chosen";
+    public const string SchedulingName = "wino-scheduling-name";
 
     public const string SuggestionPillBar = "wino-suggestion-pill-bar";
     public const string SuggestionPill = "wino-suggestion-pill";

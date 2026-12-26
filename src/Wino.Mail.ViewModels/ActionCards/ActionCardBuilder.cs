@@ -354,6 +354,23 @@ public static class ActionCardBuilder
         var due = Moment(invoice, "paymentDueDate");
         var number = FirstText(Text(invoice, "confirmationNumber"), Text(invoice, "identifier"), Text(invoice, "accountId"));
         var title = string.Format(CultureInfo.CurrentCulture, Translator.ActionCard_InvoiceTitleFormat, provider);
+        var status = Text(invoice, "paymentStatus");
+
+        // A paid invoice has nothing to pay or to do: no Pay button, no task and no amount due.
+        if (IsPaid(status))
+        {
+            return new ActionCardModel
+            {
+                Kind = ActionCardKind.Invoice,
+                Glyph = WinoIconGlyph.Receipt,
+                Title = title,
+                Summary = Join(" · ", amount, Translator.ActionCard_StatusPaid),
+                Fields = Fields(
+                    (Translator.ActionCard_Status, PaymentStatus(status), false),
+                    (Translator.ActionCard_Invoice, number, true)),
+                PrimaryAction = SenderLink(invoice, Translator.ActionCard_ViewInvoice, "url")
+            };
+        }
 
         return new ActionCardModel
         {
@@ -365,7 +382,7 @@ public static class ActionCardBuilder
             Amount = amount,
             Fields = Fields(
                 (Translator.ActionCard_Due, FormatDate(due), false),
-                (Translator.ActionCard_Status, PaymentStatus(Text(invoice, "paymentStatus")), false),
+                (Translator.ActionCard_Status, PaymentStatus(status), false),
                 (Translator.ActionCard_Invoice, number, true)),
             PrimaryAction = FirstSenderAction(invoice, "PayAction", Translator.ActionCard_PayInvoice, "paymentUrl") ?? TaskAction(title, due),
             MoreActions = Actions(TaskAction(title, due), SenderLink(invoice, Translator.ActionCard_ViewInvoice, "url"))
@@ -636,6 +653,8 @@ public static class ActionCardBuilder
         "OrderDelivered" => 2,
         _ => -1
     };
+
+    private static bool IsPaid(string status) => status is "PaymentComplete" or "PaymentAutomaticallyApplied";
 
     private static string PaymentStatus(string status) => status switch
     {

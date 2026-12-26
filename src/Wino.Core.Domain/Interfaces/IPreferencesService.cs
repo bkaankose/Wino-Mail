@@ -300,6 +300,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     WinoIconStyle IconStyle { get; set; }
 
     /// <summary>
+    /// Setting: Flat layout on Windows. Removes the rounded corners, gaps and shadows of the mail list,
+    /// reading pane and composer cards and draws thin lines between the panes instead. Default off.
+    /// </summary>
+    bool IsFlatLayoutEnabled { get; set; }
+
+    /// <summary>
     /// Setting: How the app mode switcher marks the selected mode. Defaults to the underline.
     /// </summary>
     ModeSwitcherStyle ModeSwitcherStyle { get; set; }
@@ -355,6 +361,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// Setting: For changing the mail display container mode.
     /// </summary>
     MailListDisplayMode MailItemDisplayMode { get; set; }
+
+    /// <summary>Setting: the mail list sorting the user chose last. It stays for every folder and after a restart (issue 1312).</summary>
+    SortingOptionType MailListSortingOption { get; set; }
+
+    /// <summary>Setting: interface scale in percent (100 = the monitor's own scale).</summary>
+    int UiScalePercent { get; set; }
 
     /// <summary>True once the mail list density has been written; a platform default applies until then.</summary>
     bool IsMailItemDisplayModeChosen { get; }
@@ -596,6 +608,12 @@ public interface IPreferencesService : INotifyPropertyChanged
     NotificationSoundEvent MailNotificationSoundEvent { get; set; }
 
     /// <summary>
+    /// Setting: The ordered custom sound rules for received mail, as JSON. Read and write them through
+    /// <see cref="ICustomNotificationSoundService"/>.
+    /// </summary>
+    string CustomNotificationSoundRules { get; set; }
+
+    /// <summary>
     /// Setting: Display font for the mail reader.
     /// </summary>
     string ReaderFont { get; set; }
@@ -678,6 +696,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// </summary>
     bool IsDraftMessageSizeCheckEnabled { get; set; }
 
+    /// <summary>
+    /// Setting: Before sending, point out a reply to all that goes to many recipients.
+    /// </summary>
+    bool IsDraftReplyAllCheckEnabled { get; set; }
+
 
 
     /// <summary>
@@ -715,6 +738,40 @@ public interface IPreferencesService : INotifyPropertyChanged
     /// Setting: The position of the account nickname indicator.
     /// </summary>
     AccountNicknamePosition AccountNicknamePosition { get; set; }
+
+    #endregion
+
+    #region Accessibility
+
+    // The options below (Settings, General, Accessibility) are read through Models.Accessibility.AccessibilityBehavior,
+    // which adds the platform support. Each one is off by default and works on its own.
+
+    /// <summary>Setting: focus the main list on launch, on showing the window and on every mode switch.</summary>
+    bool IsAccessibilityStartInListEnabled { get; set; }
+
+    /// <summary>Setting: focus the list after a folder, list or group is chosen with the keyboard or a screen reader.</summary>
+    bool IsAccessibilityFocusListAfterFolderEnabled { get; set; }
+
+    /// <summary>Setting: keep focus next to an item that a delete, archive, move or completion removed.</summary>
+    bool IsAccessibilityKeepFocusAfterRemovalEnabled { get; set; }
+
+    /// <summary>Setting: register the pane, mode and message keys of the Accessibility page.</summary>
+    bool IsAccessibilityPaneKeysEnabled { get; set; }
+
+    /// <summary>Setting: hand action results and empty lists to the screen reader as notifications.</summary>
+    bool IsAccessibilityAnnounceResultsEnabled { get; set; }
+
+    /// <summary>Setting: whether the arrow keys in the message list only move focus or open each message.</summary>
+    MailListArrowKeyBehavior AccessibilityMailListArrowKeyBehavior { get; set; }
+
+    /// <summary>Setting: Enter on a message opens it and moves focus into its text.</summary>
+    bool IsAccessibilityEnterOpensMessageTextEnabled { get; set; }
+
+    /// <summary>Setting: the reading pane's header sections are one Tab stop each, with arrow keys inside.</summary>
+    bool IsAccessibilityFewerReaderTabStopsEnabled { get; set; }
+
+    /// <summary>Whether the user answered the one-time offer to turn the screen reader options on, shown when a screen reader runs.</summary>
+    bool IsAccessibilityModeOfferAnswered { get; set; }
 
     #endregion
 
