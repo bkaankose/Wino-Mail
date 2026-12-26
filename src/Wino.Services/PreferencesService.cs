@@ -1259,6 +1259,24 @@ public partial class PreferencesService(IConfigurationService configurationServi
         set => SetPropertyAndSave(nameof(IsLocalAiEnabled), value);
     }
 
+    public bool IsDeviceAiEnabled
+    {
+        get => _configurationService.Get(nameof(IsDeviceAiEnabled), true);
+        set => SetPropertyAndSave(nameof(IsDeviceAiEnabled), value);
+    }
+
+    public bool IsDeviceSummaryEnabled
+    {
+        get => _configurationService.Get(nameof(IsDeviceSummaryEnabled), true);
+        set => SetPropertyAndSave(nameof(IsDeviceSummaryEnabled), value);
+    }
+
+    public bool IsDeviceAiTipHidden
+    {
+        get => _configurationService.Get(nameof(IsDeviceAiTipHidden), false);
+        set => SetPropertyAndSave(nameof(IsDeviceAiTipHidden), value);
+    }
+
     public bool IsVoiceAutoConfirmEnabled
     {
         get => _configurationService.Get(nameof(IsVoiceAutoConfirmEnabled), false);

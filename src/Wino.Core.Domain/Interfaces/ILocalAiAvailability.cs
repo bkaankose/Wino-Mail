@@ -17,6 +17,9 @@ public interface ILocalAiAvailability
 
     bool IsAvailable { get; }
 
+    /// <summary>The last known answer to whether the user's plan has the features, whatever the switch says.</summary>
+    bool IsEntitled { get; }
+
     event EventHandler? StateChanged;
 
     /// <summary>Returns the state, checking the entitlement first when it was not checked yet.</summary>

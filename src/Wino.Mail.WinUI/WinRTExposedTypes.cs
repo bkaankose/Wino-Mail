@@ -253,6 +253,7 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<CommandPaletteOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(CommandPaletteSettingsPageViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.DeviceAi.OnDeviceAiPageViewModel))]
 
 // Items linked to the open message, task or event.
 [assembly: GeneratedWinRTExposedExternalType(typeof(LinkedItemViewModel))]

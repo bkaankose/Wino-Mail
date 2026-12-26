@@ -3,6 +3,9 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <!-- Windows gives the AI model only to a package tested with 26226 or later, so the versions in the manifest stay. -->
+    <AppxOSMinVersionReplaceManifestVersion>false</AppxOSMinVersionReplaceManifestVersion>
+    <AppxOSMaxVersionTestedReplaceManifestVersion>false</AppxOSMaxVersionTestedReplaceManifestVersion>
     <RootNamespace>Wino.Mail.WinUI</RootNamespace>
     <!-- Version-resource strings. Windows labels the tray icon in Settings > Taskbar with FileDescription. -->
     <AssemblyTitle>Wino Mail</AssemblyTitle>

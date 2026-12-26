@@ -882,6 +882,8 @@ public sealed partial class WinoIntelligenceHeader : Control
     {
         var parts = new List<string> { AccessibleTitle };
         if (hasBriefingFact) parts.Add(BriefingFactText);
+        else if (HasDeviceLine) parts.Add(DeviceLineText);
+        else if (ShowsDeviceProgress) parts.Add(SummarizingText);
         else if (HasLineSuggestion) parts.Add(string.IsNullOrWhiteSpace(LineKindText) ? LineValueText : $"{LineKindText} {LineValueText}");
         else
         {

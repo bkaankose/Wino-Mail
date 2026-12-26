@@ -36,6 +36,9 @@ public enum PlatformSetting
     /// <summary>The app-wide choice between timer-based and relay-based sync. Mobile always uses the relay.</summary>
     SyncMethod,
 
-    /// <summary>The AI Features switch (Wino's local models).</summary>
-    LocalAi
+    /// <summary>The Wino AI features switch (Wino's local models).</summary>
+    LocalAi,
+
+    /// <summary>The switches for the operating system's own text model.</summary>
+    DeviceTextModel
 }

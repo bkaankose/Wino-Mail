@@ -2541,6 +2541,12 @@
       "codepoint": "E0E0",
       "svg": "WinoPro.svg",
       "source": "fluent:premium"
+    },
+    {
+      "name": "Chip",
+      "codepoint": "E0E1",
+      "svg": "Chip.svg",
+      "source": "custom"
     }
   ]
 }

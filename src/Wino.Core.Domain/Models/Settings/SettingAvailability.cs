@@ -24,6 +24,7 @@ public static class SettingAvailability
         PlatformSetting.BadgeLaunchNavigation => capabilities.BadgeLaunchNavigation,
         PlatformSetting.SyncMethod => capabilities.ConfigurableSyncIntervals,
         PlatformSetting.LocalAi => capabilities.LocalAi,
+        PlatformSetting.DeviceTextModel => capabilities.DeviceTextModel,
         _ => true
     };
 }

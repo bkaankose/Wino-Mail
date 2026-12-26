@@ -357,6 +357,8 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
                 return Translator.SettingsEmailTemplates_NewTemplateDescription;
             case WinoPage.CustomNotificationSoundsPage:
                 return Translator.NotificationSettings_Mail_Custom_Description;
+            case WinoPage.OnDeviceAiPage:
+                return Translator.OnDeviceAi_Description;
             case WinoPage.ReaderActionsPage:
                 return Translator.ReaderActions_Description;
             case WinoPage.CalendarAccountSettingsPage:

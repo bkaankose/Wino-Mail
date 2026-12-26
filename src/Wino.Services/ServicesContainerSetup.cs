@@ -12,6 +12,7 @@ using Wino.Services.Dav;
 using Wino.Services.Exchange;
 using Wino.Services.Security;
 using Wino.AI;
+using Wino.Services.DeviceAi;
 using Wino.Services.LocalAi;
 using Wino.Services.Activation;
 using Wino.Services.Interfaces;
@@ -59,6 +60,8 @@ public static class ServicesContainerSetup
         services.AddSingleton<ILocalAiEntitlement, ProLocalAiEntitlement>();
         services.AddSingleton<ILocalAiAvailability, LocalAiAvailability>();
         services.AddSingleton<ILocalAiService, LocalAiService>();
+        // Heads with an operating system text model register an IDeviceTextModel; without one the state is Unsupported.
+        services.AddSingleton<IDeviceAiService, DeviceAiService>();
         services.AddSingleton<LocalMailAnalysisService>();
         services.AddSingleton<ILocalMailAnalysisService>(provider => provider.GetRequiredService<LocalMailAnalysisService>());
         services.AddSingleton<IStartupInitializer>(provider => provider.GetRequiredService<LocalMailAnalysisService>());

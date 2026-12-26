@@ -28,6 +28,12 @@ public interface IWinoIntelligenceCoordinator
     /// Cancel it with <see cref="CancelRequest"/>.
     /// </summary>
     Task<WinoIntelligenceOperationResult<string>> RewriteDraftAsync(Guid localAccountId, Guid requestId, string html, string mode, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Whether Wino Intelligence reads this account's mail: AI Pack, current consent and the account's own switch.
+    /// Never contacts the server.
+    /// </summary>
+    Task<bool> IsOnForAccountAsync(Guid localAccountId, bool isSemanticIndexingEnabled, CancellationToken cancellationToken = default);
+
     void CancelRequest(Guid requestId);
     void CancelContext(string contentKey);
     void InvalidateAccess();

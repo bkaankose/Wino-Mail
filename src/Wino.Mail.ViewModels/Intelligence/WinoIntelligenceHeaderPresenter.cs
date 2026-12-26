@@ -51,6 +51,8 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     private readonly IMailDialogService _dialogService;
     private readonly IMailContentProjector _contentProjector;
     private readonly IDispatcher _dispatcher;
+    private readonly IDeviceAiService _deviceAi;
+    private readonly IExternalLauncher _externalLauncher;
     private readonly HashSet<Guid> _liveFeatureRequestIds = [];
 
     private string _currentRenderedHtml = string.Empty;
@@ -81,7 +83,9 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
                                            IMailDialogService dialogService,
                                            IMailContentProjector contentProjector,
                                            IDispatcher dispatcher,
-                                           IMessenger messenger)
+                                           IMessenger messenger,
+                                           IDeviceAiService deviceAi,
+                                           IExternalLauncher externalLauncher)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
         _intelligenceCoordinator = intelligenceCoordinator;
@@ -91,6 +95,8 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         _dialogService = dialogService;
         _contentProjector = contentProjector;
         _dispatcher = dispatcher;
+        _deviceAi = deviceAi;
+        _externalLauncher = externalLauncher;
 
         TranslationLanguages = new[]
         {
@@ -314,8 +320,10 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     /// Builds the intelligence context of the rendered message and loads its snapshot. Calls
     /// <see cref="SetRenderedContent"/> first when <paramref name="html"/> was not recorded yet.
     /// </summary>
-    public Task OnHtmlRendered(string? html, string? subject, string? from, DateTime created)
+    /// <param name="isEncrypted">An encrypted message gets no on-device line, because the line is stored as plain text.</param>
+    public Task OnHtmlRendered(string? html, string? subject, string? from, DateTime created, bool isEncrypted = false)
     {
+        _isEncrypted = isEncrypted;
         if (!string.Equals(html ?? string.Empty, _currentRenderedHtml, StringComparison.Ordinal))
             SetRenderedContent(html);
 
@@ -355,6 +363,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
                 return;
             _intelligenceSnapshot = snapshot;
             ApplyIntelligenceSnapshot(snapshot);
+            await UpdateDeviceSummaryAsync(context, cancellation.Token);
         }
         catch (OperationCanceledException)
         {
@@ -708,6 +717,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         _intelligenceSnapshot = null;
         IsVisible = false;
         VerificationCode = string.Empty;
+        ClearDeviceSummary();
     }
 
     #endregion

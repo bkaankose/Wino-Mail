@@ -44,6 +44,12 @@
       <SmartLink>false</SmartLink>
       <Frameworks>StoreKit</Frameworks>
     </NativeReference>
+    <!-- FoundationModels starts at macOS 26 and iOS 26; the module links it weakly and checks the system itself. -->
+    <NativeReference Include="DeviceAi/Native/WinoDeviceAi.xcframework">
+      <Kind>Framework</Kind>
+      <SmartLink>false</SmartLink>
+      <WeakFrameworks>FoundationModels</WeakFrameworks>
+    </NativeReference>
   </ItemGroup>
   <ItemGroup Condition="'$(WinoIncludeSparkle)' == 'true'">
     <ObjcBindingApiDefinition Include="Sparkle/SparkleApiDefinition.cs" />

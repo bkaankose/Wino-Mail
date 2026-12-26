@@ -147,6 +147,29 @@ public sealed class BriefingIgnoreRow
         => $"{localAccountId:D}|{remoteMessageId}";
 }
 
+/// <summary>
+/// The one-line summary the operating system's text model made of a message. Kept apart from the server's artifacts, so
+/// such a message never counts as processed by Wino Intelligence.
+/// </summary>
+[Table("DeviceSummary")]
+public sealed class DeviceSummaryRow
+{
+    /// <summary>"{localAccountId:D}|{fileId:D}".</summary>
+    [PrimaryKey]
+    public string Key { get; set; } = string.Empty;
+
+    [Indexed]
+    public Guid LocalAccountId { get; set; }
+
+    /// <summary>The hash of the text and the instructions the line was made from; another hash makes the line stale.</summary>
+    public string ContentHash { get; set; } = string.Empty;
+
+    public string Line { get; set; } = string.Empty;
+    public DateTime CreatedUtc { get; set; }
+
+    public static string BuildKey(Guid localAccountId, Guid fileId) => $"{localAccountId:D}|{fileId:D}";
+}
+
 /// <summary>When the briefing was last opened and viewed, per account.</summary>
 [Table("BriefingViewState")]
 public sealed class BriefingViewStateRow

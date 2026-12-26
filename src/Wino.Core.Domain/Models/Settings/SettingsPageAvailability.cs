@@ -33,6 +33,7 @@ public static class SettingsPageAvailability
         WinoPage.BackupRestorePage => capabilities.FileBackup,
         WinoPage.AppLockPage => capabilities.AppLock,
         WinoPage.CommandPaletteSettingsPage => capabilities.CommandPalette,
+        WinoPage.OnDeviceAiPage => capabilities.LocalAi || capabilities.DeviceTextModel,
         WinoPage.AccessibilityPage => capabilities.AccessibilityMode,
         WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
         WinoPage.VirtualFoldersPage => capabilities.VirtualFolders,

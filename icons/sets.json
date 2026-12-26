@@ -1227,6 +1227,9 @@
     "Code": {
       "material": "code",
       "framework7": "chevron_left_slash_chevron_right"
+    },
+    "Chip": {
+      "material": "memory"
     }
   }
 }

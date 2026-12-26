@@ -63,6 +63,20 @@ public sealed class LocalAiAvailability : ILocalAiAvailability, IDisposable
 
     public bool IsAvailable => State == LocalAiState.Available;
 
+    public bool IsEntitled
+    {
+        get
+        {
+#if DEBUG
+            // Debug builds skip the Pro check so the local models can be tested without an entitled account.
+            return true;
+#else
+            lock (_gate)
+                return _entitled == true;
+#endif
+        }
+    }
+
     public async ValueTask<LocalAiState> GetStateAsync(CancellationToken cancellationToken = default)
     {
         if (!HasEntitlement)
@@ -130,16 +144,7 @@ public sealed class LocalAiAvailability : ILocalAiAvailability, IDisposable
         if (!_preferences.IsLocalAiEnabled)
             return LocalAiState.TurnedOff;
 
-        bool entitled;
-        lock (_gate)
-            entitled = _entitled == true;
-
-#if DEBUG
-        // Debug builds skip the Pro check so the local models can be tested without an entitled account.
-        entitled = true;
-#endif
-
-        return entitled ? LocalAiState.Available : LocalAiState.NotEntitled;
+        return IsEntitled ? LocalAiState.Available : LocalAiState.NotEntitled;
     }
 
     private void StartRefresh() => _ = RefreshSafelyAsync();

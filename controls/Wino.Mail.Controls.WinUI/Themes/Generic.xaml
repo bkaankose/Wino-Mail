@@ -1064,6 +1064,18 @@
                                 Fill="{ThemeResource TextFillColorSecondaryBrush}"
                                 IsHitTestVisible="False"
                                 Stretch="Uniform" />
+                            <!--  Takes the sparkle's place while the line comes from the model of this PC.  -->
+                            <accountIcon:WinoFontIcon
+                                x:Name="PART_CompactChip"
+                                Margin="12,8,0,0"
+                                HorizontalAlignment="Left"
+                                VerticalAlignment="Top"
+                                AutomationProperties.AccessibilityView="Raw"
+                                FontSize="16"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Glyph="&#xE0E1;"
+                                IsHitTestVisible="False"
+                                Visibility="Collapsed" />
                             <!--  Laid over the row button: their clicks never reach it.  -->
                             <StackPanel
                                 x:Name="PART_CompactLeadHost"
@@ -1409,6 +1421,11 @@
                                         IsTextSelectionEnabled="True"
                                         LineHeight="18"
                                         TextWrapping="WrapWholeWords"
+                                        Visibility="Collapsed" />
+                                    <ContentPresenter
+                                        x:Name="PART_DeviceLineDetailsPresenter"
+                                        HorizontalContentAlignment="Stretch"
+                                        Content="{TemplateBinding DeviceLineDetails}"
                                         Visibility="Collapsed" />
                                     <intelligenceTiles:WinoMailIntelligenceTileBar x:Name="PART_IntelligenceTileBar" AutomationProperties.AutomationId="WinoIntelligenceHeaderTileBar" />
                                     <StackPanel x:Name="PART_FactsPanel" Spacing="6">

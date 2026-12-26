@@ -64,6 +64,7 @@ public sealed partial class MailIntelligenceStore(
             await connection.CreateTableAsync<IntelligenceResultKeyRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<LocalInsightArtifactRow>().ConfigureAwait(false);
             await connection.CreateTableAsync<LocalAnalysisStateRow>().ConfigureAwait(false);
+            await connection.CreateTableAsync<DeviceSummaryRow>().ConfigureAwait(false);
 
             _connection = connection;
             return connection;
@@ -734,6 +735,32 @@ public sealed partial class MailIntelligenceStore(
         await lease.Connection.ExecuteAsync("DELETE FROM IntelligenceResultKey").ConfigureAwait(false);
     }
 
+    // ---- summaries of the operating system's text model -------------------------------
+
+    public async Task<string?> GetDeviceSummaryAsync(
+        Guid localAccountId, Guid fileId, string contentHash, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        return await lease.Connection.ExecuteScalarAsync<string?>(
+            "SELECT Line FROM DeviceSummary WHERE Key = ? AND ContentHash = ?",
+            DeviceSummaryRow.BuildKey(localAccountId, fileId),
+            contentHash).ConfigureAwait(false);
+    }
+
+    public async Task SaveDeviceSummaryAsync(
+        Guid localAccountId, Guid fileId, string contentHash, string line, CancellationToken cancellationToken = default)
+    {
+        using var lease = await GetConnectionLeaseAsync(cancellationToken).ConfigureAwait(false);
+        await lease.Connection.InsertOrReplaceAsync(new DeviceSummaryRow
+        {
+            Key = DeviceSummaryRow.BuildKey(localAccountId, fileId),
+            LocalAccountId = localAccountId,
+            ContentHash = contentHash,
+            Line = line,
+            CreatedUtc = DateTime.UtcNow,
+        }, typeof(DeviceSummaryRow)).ConfigureAwait(false);
+    }
+
     // ---- lifecycle -----------------------------------------------------------------
 
     public async Task DeleteAccountAsync(Guid localAccountId, CancellationToken cancellationToken = default)
@@ -748,6 +775,7 @@ public sealed partial class MailIntelligenceStore(
             connection.Execute("DELETE FROM MailIntelligenceAccess WHERE LocalAccountId = ?", localAccountId);
             connection.Execute("DELETE FROM LocalInsightArtifact WHERE LocalAccountId = ?", localAccountId);
             connection.Execute("DELETE FROM LocalAnalysisState WHERE LocalAccountId = ?", localAccountId);
+            connection.Execute("DELETE FROM DeviceSummary WHERE LocalAccountId = ?", localAccountId);
             DeleteBriefingAccount(connection, localAccountId);
         }).ConfigureAwait(false);
     }

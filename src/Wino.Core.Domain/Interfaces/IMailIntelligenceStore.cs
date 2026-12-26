@@ -108,6 +108,10 @@ public interface IMailIntelligenceStore : IInitializeAsync
     // Lifecycle.
     Task DeleteAccountAsync(Guid localAccountId, CancellationToken cancellationToken = default);
 
+    /// <summary>The line the operating system's text model made of exactly this content, or null.</summary>
+    Task<string?> GetDeviceSummaryAsync(Guid localAccountId, Guid fileId, string contentHash, CancellationToken cancellationToken = default);
+    Task SaveDeviceSummaryAsync(Guid localAccountId, Guid fileId, string contentHash, string line, CancellationToken cancellationToken = default);
+
     /// <summary>Deletes what Wino Intelligence made for the account; on-device AI results stay.</summary>
     Task DeleteServerResultsAsync(Guid localAccountId, CancellationToken cancellationToken = default);
     Task DeleteDatabaseAsync(CancellationToken cancellationToken = default);

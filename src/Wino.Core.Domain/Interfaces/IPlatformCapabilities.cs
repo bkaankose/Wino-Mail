@@ -114,9 +114,15 @@ public interface IPlatformCapabilities
 
     /// <summary>
     /// The device can run Wino's local AI models and Magika (ONNX Runtime on the CPU): Windows, macOS on Apple silicon,
-    /// Linux and iOS; never Android. Heads with a Settings > General page show the AI Features switch there.
+    /// Linux and iOS; never Android. The switch is on Settings > General > On-Device AI.
     /// </summary>
     bool LocalAi => false;
+
+    /// <summary>
+    /// The head can use the operating system's own text model (Apple Intelligence or the Windows AI model). Whether this
+    /// device has it is asked at run time through <see cref="IDeviceTextModel"/>.
+    /// </summary>
+    bool DeviceTextModel => false;
 
     /// <summary>
     /// The local text model reads mail here, so dates, times and requests are found (Windows, macOS on Apple silicon and

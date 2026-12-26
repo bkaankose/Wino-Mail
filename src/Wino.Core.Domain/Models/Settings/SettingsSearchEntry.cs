@@ -414,7 +414,23 @@ public static class SettingsNavigationInfoProvider
                 searchKeywords: Translator.CommandPalette_Keywords_Language,
                 id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.CurrentLanguage)),
                 kind: SettingsSearchEntryKind.Choice,
-                preferenceKey: nameof(Interfaces.IPreferencesService.CurrentLanguage))
+                preferenceKey: nameof(Interfaces.IPreferencesService.CurrentLanguage)),
+            new(WinoPage.OnDeviceAiPage,
+                Translator.OnDeviceAi_WinoFeatures_Title,
+                Translator.OnDeviceAi_WinoFeatures_Description,
+                WinoIconGlyph.Chip,
+                searchKeywords: Translator.OnDeviceAi_SearchKeywords,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.IsLocalAiEnabled)),
+                kind: SettingsSearchEntryKind.Page,
+                availability: PlatformSetting.LocalAi),
+            new(WinoPage.OnDeviceAiPage,
+                Translator.OnDeviceAi_ShortSummary_Title,
+                Translator.OnDeviceAi_ShortSummary_Description,
+                WinoIconGlyph.Chip,
+                searchKeywords: Translator.OnDeviceAi_SearchKeywords,
+                id: SettingsSearchIds.Setting(nameof(Interfaces.IPreferencesService.IsDeviceSummaryEnabled)),
+                kind: SettingsSearchEntryKind.Page,
+                availability: PlatformSetting.DeviceTextModel)
         ];
     }
 
@@ -504,6 +520,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.ReadComposePanePage => Translator.SettingsReadComposePane_Title,
             WinoPage.ReaderActionsPage => Translator.ReaderActions_Title,
             WinoPage.AppPreferencesPage => Translator.SettingsGeneral_Title,
+            WinoPage.OnDeviceAiPage => Translator.OnDeviceAi_Title,
             WinoPage.CompanionSettingsPage => Translator.CompanionSettings_Title,
             WinoPage.CommandPaletteSettingsPage => Translator.CommandPaletteSettings_Title,
             WinoPage.VoiceControlSettingsPage => Translator.VoiceControlSettings_Title,
@@ -550,6 +567,7 @@ public static class SettingsNavigationInfoProvider
             WinoPage.ImapCalDavSettingsPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountUnreadBadgePage => WinoPage.UnreadBadgeSettingsPage,
             WinoPage.ReaderActionsPage => WinoPage.ReadComposePanePage,
+            WinoPage.OnDeviceAiPage => WinoPage.AppPreferencesPage,
             WinoPage.ProviderSelectionPage => WinoPage.ManageAccountsPage,
             WinoPage.AccountSetupPage => WinoPage.ManageAccountsPage,
             WinoPage.ExchangeSettingsPage => WinoPage.ManageAccountsPage,

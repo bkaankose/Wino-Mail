@@ -128,6 +128,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         _ = RefreshDailyBriefingStateAsync();
         _ = RefreshWhatsNewButtonAsync();
+        if (!_isAppLocked)
+            _ = ShowDeviceAiTipIfNeededAsync();
         AttachRelayFallbackIndicator();
         _ = EntitlementService.RefreshEntitlementAsync();
 
@@ -293,7 +295,10 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         // The side pane manages its own visibility; it stays closed because nothing can open it while locked.
         if (_isAppLocked)
+        {
             SidePaneHost.Close();
+            DeviceAiTip.IsOpen = false;
+        }
 
         UpdateShellTitles();
         RefreshBackButtonVisibility();
@@ -348,6 +353,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         if (!ShellInfoBar.IsOpen && _pendingInfoBarMessages.TryDequeue(out var infoBarMessage))
             ShowInfoBarMessage(infoBarMessage);
+
+        _ = ShowDeviceAiTipIfNeededAsync();
 
         if (_isWhatsNewPending)
         {

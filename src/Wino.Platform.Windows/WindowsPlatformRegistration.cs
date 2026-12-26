@@ -45,6 +45,7 @@ public static class WindowsPlatformRegistration
         services.AddSingleton<IInstalledBrowserService, WindowsInstalledBrowserService>();
         services.AddSingleton<IMicrophoneService, WindowsMicrophoneService>();
         services.AddSingleton<IReadAloudService, WindowsReadAloudService>();
+        services.AddSingleton<IDeviceTextModel, WindowsDeviceTextModel>();
         services.AddSingleton<IPushRelayDeviceIdentityStore, WindowsPushRelayDeviceIdentityStore>();
         services.AddSingleton<IPushRelayDeviceInfo, WindowsPushRelayDeviceInfo>();
         services.AddSingleton<IPushTokenProvider, NullPushTokenProvider>();
