@@ -55,6 +55,12 @@ Swift code that needs a UI framework branches with `#if canImport(AppKit)` / `#e
   `core.symlinks` stores them as small text files, which the Mac build rejects (MT7091). Build the Mac
   app from a checkout made on the Mac, or restore the links before building.
 
+## DeviceAi
+
+`DeviceAiClient` asks Apple's on-device language model (the Swift-only FoundationModels framework) for its state
+and for one short text answer. The framework is linked weakly: macOS 14 and iOS 17 still load the module and
+report that the system must be updated. The Intel slice always reports an unsupported device.
+
 ## StoreKit2
 
 `StoreKit2Client` covers the storefront, products, purchase with an `appAccountToken`, current and
