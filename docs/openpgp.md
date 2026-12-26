@@ -22,4 +22,4 @@
 
 - One public file and one protected private file for each key, in the `openpgp` folder of the app data. `ISecretProtector` protects the private key, so the user types a passphrase only for import and backup.
 - New keys are Ed25519 with a Curve25519 encryption key. RSA and NIST keys can be imported.
-- The keys are not part of Wino's backup and do not sync. Back up a private key from the settings page.
+- The keys are not part of Wino's backup and do not sync. Back up a private key from the settings page. The backup is encrypted with AES-256 and the highest passphrase hashing count of OpenPGP (`OpenPgpKeyBackup`), because BouncyCastle's own count is low. On macOS and Linux only the user can read the file.

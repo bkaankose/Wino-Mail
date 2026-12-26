@@ -117,7 +117,7 @@ public partial class SignatureAndEncryptionPageViewModel
 
         if (string.IsNullOrEmpty(passphrase)) return;
 
-        if (await SaveFileAsync($"{GetFileName(item)}-private.asc", () => _openPgp.ExportPrivateKey(item.Identifier, passphrase)))
+        if (await SaveFileAsync($"{GetFileName(item)}-private.asc", () => _openPgp.ExportPrivateKey(item.Identifier, passphrase), isPrivate: true))
             _dialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.SecurityItems_Saved, InfoBarMessageType.Success);
     });
 }

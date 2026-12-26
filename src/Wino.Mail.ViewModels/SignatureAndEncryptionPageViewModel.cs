@@ -228,7 +228,7 @@ public partial class SignatureAndEncryptionPageViewModel : MailBaseViewModel
     });
 
     /// <summary>False when the user cancels the save dialog.</summary>
-    private async Task<bool> SaveFileAsync(string fileName, Func<byte[]> export)
+    private async Task<bool> SaveFileAsync(string fileName, Func<byte[]> export, bool isPrivate = false)
     {
         var path = await _dialogService.PickFilePathAsync(fileName);
         if (string.IsNullOrEmpty(path)) return false;
@@ -238,8 +238,26 @@ public partial class SignatureAndEncryptionPageViewModel : MailBaseViewModel
         // Write to the exact picked path; a sandboxed save panel grants no other name.
         await using var stream = await _fileService.GetFileStreamAsync(Path.GetDirectoryName(path) ?? string.Empty, Path.GetFileName(path))
             ?? throw new IOException(path);
+
+        if (isPrivate && !OperatingSystem.IsWindows() && stream is FileStream file)
+            RestrictToOwner(file);
+
         await stream.WriteAsync(data);
         return true;
+    }
+
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static void RestrictToOwner(FileStream file)
+    {
+        try
+        {
+            File.SetUnixFileMode(file.SafeFileHandle, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Some drives have no file permissions; the passphrase still protects the key.
+            Log.Warning(ex, "The key backup file could not be limited to its owner.");
+        }
     }
 
     private static string GetFileName(SecurityItemViewModel item)

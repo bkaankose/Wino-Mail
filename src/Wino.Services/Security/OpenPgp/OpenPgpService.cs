@@ -140,10 +140,10 @@ public sealed class OpenPgpService(IApplicationConfiguration configuration, ISec
 
         foreach (var key in secret.Ring.GetSecretKeys())
         {
-            var exported = key.IsPrivateKeyEmpty
-                ? key
-                : PgpSecretKey.CopyWithNewPasswordRaw(key, secret.Passphrase, newPassphrase, SymmetricKeyAlgorithmTag.Aes256, new SecureRandom());
-            exported.Encode(buffer);
+            if (key.IsPrivateKeyEmpty)
+                key.Encode(buffer);
+            else
+                OpenPgpKeyBackup.Write(key, secret.Passphrase, newPassphrase, buffer);
         }
 
         return Armor(buffer.ToArray());
