@@ -33,9 +33,6 @@ internal sealed record ReaderIntelligenceCardState(
 
     public bool IsDeviceLineBusy { get; init; }
 
-    /// <summary>Whose model made <see cref="DeviceLineText"/>, shown with the opened card.</summary>
-    public string DeviceLineSource { get; init; } = string.Empty;
-
     public bool HasSummary => IsIntelligenceVisible && Header.HasBriefingFact;
 
     public bool HasDeviceLine => !HasSummary && DeviceLineText.Length > 0;
@@ -91,8 +88,6 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
     private readonly UIButton _chevron;
     private readonly UIStackView _body;
     private readonly UILabel _fullLine;
-    private readonly UIStackView _deviceDetails;
-    private readonly UILabel _deviceSource;
     private readonly UIStackView _facts;
     private readonly UIView _summaryPanel;
     private readonly UIActivityIndicatorView _summarySpinner = Spinner();
@@ -184,16 +179,6 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
         _row.IsAccessibilityElement = false;
 
         _fullLine = WinoStyle.Label(string.Empty, WinoStyle.Subheadline, WinoStyle.PrimaryText, 0);
-        _deviceSource = WinoStyle.Label(string.Empty, WinoStyle.Description, QuietText, 0);
-        var deviceCopy = LinkButton(Translator.WinoIntelligence_Copy, WinoIconGlyph.Copy);
-        deviceCopy.PrimaryActionTriggered += (_, _) => CopyRequested?.Invoke(this, _state.DeviceLineText);
-        var deviceRemake = LinkButton(Translator.OnDeviceAi_MakeAgain, WinoIconGlyph.ArrowClockwise);
-        deviceRemake.PrimaryActionTriggered += (_, _) => DeviceLineRemakeRequested?.Invoke(this, EventArgs.Empty);
-        var deviceReport = LinkButton(Translator.OnDeviceAi_ReportProblem, WinoIconGlyph.None);
-        deviceReport.PrimaryActionTriggered += (_, _) => DeviceLineReportRequested?.Invoke(this, EventArgs.Empty);
-        // The report link has its own row, so three links never run out of width on an iPhone.
-        _deviceDetails = WinoLayout.VStack(0, _deviceSource, WinoLayout.HStack(16, deviceCopy, deviceRemake), deviceReport);
-        _deviceDetails.Alignment = UIStackViewAlignment.Leading;
         _facts = WinoLayout.VStack(8);
         _facts.Alignment = UIStackViewAlignment.Fill;
 
@@ -270,7 +255,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
         _translateErrorText.WidthAnchor.ConstraintEqualTo(_translateError.WidthAnchor).Active = true;
         _translatePanel = translateStack;
 
-        _body = WinoLayout.VStack(10, _fullLine, _deviceDetails, _facts, _translatePanel, _summaryPanel);
+        _body = WinoLayout.VStack(10, _fullLine, _facts, _translatePanel, _summaryPanel);
         _body.Alignment = UIStackViewAlignment.Fill;
         _bodyHost = WinoLayout.Insets(FillStack(_body), 0, 12 + TextInset, 12, 12);
 
@@ -288,8 +273,6 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
     public event EventHandler? SummaryRequested;
     public event EventHandler<string>? CopyRequested;
     public event EventHandler? SummaryCancelRequested;
-    public event EventHandler? DeviceLineRemakeRequested;
-    public event EventHandler? DeviceLineReportRequested;
     public event EventHandler? TranslateRequested;
     public event EventHandler? TranslationToggleRequested;
     public event EventHandler? TranslationRemoveRequested;
@@ -321,7 +304,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
 #if DEBUG
     public string Dump()
         => $"content={HasContent} row={!_row.Hidden} expanded={_expanded} lead=\"{_lead.Configuration?.Title}\" line=\"{_line.Text}\" tiles={_tiles.ArrangedSubviews.Length} " +
-           $"facts={_facts.ArrangedSubviews.Length} translate={!_translate.Hidden} summarize={!_summarize.Hidden} chevron={!_chevron.Hidden} corner={!CornerButtons.Hidden} device={!_deviceIcon.Hidden} details={!_deviceDetails.Hidden}";
+           $"facts={_facts.ArrangedSubviews.Length} translate={!_translate.Hidden} summarize={!_summarize.Hidden} chevron={!_chevron.Hidden} corner={!CornerButtons.Hidden} device={!_deviceIcon.Hidden}";
 #endif
 
     public void ToggleExpanded()
@@ -355,7 +338,7 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
 
     private bool HasFactRows => _state.Suggestions.Count > 1 || (_state.Primary is { } primary && primary.Actions.Count > 1);
 
-    private bool CanExpand => _lineCut || _state.HasDeviceLine || HasFactRows || _summaryOpen || _translateOpen;
+    private bool CanExpand => _lineCut || HasFactRows || _summaryOpen || _translateOpen;
 
     private bool HasLead => _state.HasSuggestions || _state.CanProcess;
 
@@ -407,8 +390,6 @@ internal sealed class ReaderIntelligenceCard : WinoSurfaceView
             // Without the row the form starts the card, on the card's own edge.
             _bodyHost.DirectionalLayoutMargins = rowEmpty ? new NSDirectionalEdgeInsets(12, 14, 12, 12) : new NSDirectionalEdgeInsets(0, (nfloat)(12 + TextInset), 12, 12);
             _fullLine.Hidden = !(expanded && _lineCut);
-            _deviceDetails.Hidden = !(expanded && state.HasDeviceLine);
-            _deviceSource.Text = state.DeviceLineSource;
             SyncFacts(state, expanded);
             SyncSummary(state, expanded);
             SyncTranslate(state, expanded);

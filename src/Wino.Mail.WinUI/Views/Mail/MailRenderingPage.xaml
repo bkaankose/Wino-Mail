@@ -1325,39 +1325,6 @@
                     </StackPanel>
                 </Grid>
             </intelligenceControls:WinoIntelligenceHeader.HeaderActions>
-            <intelligenceControls:WinoIntelligenceHeader.DeviceLineDetails>
-                <StackPanel Spacing="2">
-                    <TextBlock
-                        x:Name="DeviceSummarySourceTextBlock"
-                        AutomationProperties.AutomationId="MailReaderDeviceSummarySource"
-                        FontSize="12"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        TextWrapping="WrapWholeWords" />
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <HyperlinkButton
-                            Height="28"
-                            Padding="0"
-                            AutomationProperties.AutomationId="MailReaderDeviceSummaryCopy"
-                            Click="CopyDeviceSummary_Click"
-                            Content="{x:Bind domain:Translator.WinoIntelligence_Copy, Mode=OneTime}"
-                            FontSize="12" />
-                        <HyperlinkButton
-                            Height="28"
-                            Padding="0"
-                            AutomationProperties.AutomationId="MailReaderDeviceSummaryMakeAgain"
-                            Click="RemakeDeviceSummary_Click"
-                            Content="{x:Bind domain:Translator.OnDeviceAi_MakeAgain, Mode=OneTime}"
-                            FontSize="12" />
-                        <HyperlinkButton
-                            Height="28"
-                            Padding="0"
-                            AutomationProperties.AutomationId="MailReaderDeviceSummaryReport"
-                            Click="ReportDeviceSummary_Click"
-                            Content="{x:Bind domain:Translator.OnDeviceAi_ReportProblem, Mode=OneTime}"
-                            FontSize="12" />
-                    </StackPanel>
-                </StackPanel>
-            </intelligenceControls:WinoIntelligenceHeader.DeviceLineDetails>
             <intelligenceControls:WinoIntelligenceHeader.ExpandedActions>
                 <coreControls:MailSuggestionPresenter
                     ActionInvoked="Suggestions_ActionInvoked"

@@ -1106,7 +1106,6 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
                 SyncLeadBesideSummary();
                 break;
             case nameof(WinoIntelligenceHeaderPresenter.DeviceSummaryText):
-                DeviceSummarySourceTextBlock.Text = _intelligence.DeviceSummarySourceText;
                 IntelligenceHeader.DeviceLineText = _intelligence.DeviceSummaryText;
                 SyncLeadBesideSummary();
                 break;
@@ -1191,12 +1190,6 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         IntelligenceHeader.IsIntelligenceVisible = _intelligence.IsVisible;
         IntelligenceHeader.Visibility = _intelligence.IsVisible || _intelligence.IsDeviceSummaryVisible || ViewModel.HasSuggestions ? Visibility.Visible : Visibility.Collapsed;
     }
-
-    private async void CopyDeviceSummary_Click(object sender, RoutedEventArgs e) => await _intelligence.CopyDeviceSummaryAsync();
-
-    private async void RemakeDeviceSummary_Click(object sender, RoutedEventArgs e) => await _intelligence.RemakeDeviceSummaryAsync();
-
-    private async void ReportDeviceSummary_Click(object sender, RoutedEventArgs e) => await _intelligence.ReportDeviceSummaryAsync();
 
     private void PrimarySuggestion_Click(object sender, RoutedEventArgs e)
     {

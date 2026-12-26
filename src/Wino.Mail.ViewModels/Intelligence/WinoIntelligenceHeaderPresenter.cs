@@ -52,7 +52,6 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
     private readonly IMailContentProjector _contentProjector;
     private readonly IDispatcher _dispatcher;
     private readonly IDeviceAiService _deviceAi;
-    private readonly IExternalLauncher _externalLauncher;
     private readonly HashSet<Guid> _liveFeatureRequestIds = [];
 
     private string _currentRenderedHtml = string.Empty;
@@ -84,8 +83,7 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
                                            IMailContentProjector contentProjector,
                                            IDispatcher dispatcher,
                                            IMessenger messenger,
-                                           IDeviceAiService deviceAi,
-                                           IExternalLauncher externalLauncher)
+                                           IDeviceAiService deviceAi)
     {
         _messenger = messenger ?? throw new ArgumentNullException(nameof(messenger));
         _intelligenceCoordinator = intelligenceCoordinator;
@@ -96,7 +94,6 @@ public sealed partial class WinoIntelligenceHeaderPresenter : ObservableObject, 
         _contentProjector = contentProjector;
         _dispatcher = dispatcher;
         _deviceAi = deviceAi;
-        _externalLauncher = externalLauncher;
 
         TranslationLanguages = new[]
         {

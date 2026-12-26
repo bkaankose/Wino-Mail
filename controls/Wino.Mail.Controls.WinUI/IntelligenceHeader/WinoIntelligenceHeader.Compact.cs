@@ -87,7 +87,6 @@ public sealed partial class WinoIntelligenceHeader
     private TextBlock? _compactFullLineTextBlock;
     private FrameworkElement? _compactSparkle;
     private FrameworkElement? _compactChip;
-    private ContentPresenter? _deviceLineDetailsPresenter;
     private FrameworkElement? _bodyFeatureHost;
     private ContentPresenter? _expandedActionsPresenter;
     private WinoIntelligenceTile[] _compactRowTiles = [];
@@ -135,10 +134,6 @@ public sealed partial class WinoIntelligenceHeader
     [GeneratedDependencyProperty(DefaultValue = false)]
     public partial bool IsDeviceLineBusy { get; set; }
 
-    /// <summary>The host's content under an opened <see cref="DeviceLineText"/>: who made it and what can be done with it.</summary>
-    [GeneratedDependencyProperty]
-    public partial object? DeviceLineDetails { get; set; }
-
     /// <summary>The host's suggestions, shown in the opened card after the labels.</summary>
     [GeneratedDependencyProperty]
     public partial object? ExpandedActions { get; set; }
@@ -153,7 +148,6 @@ public sealed partial class WinoIntelligenceHeader
     partial void OnHostActionsTitleChanged(string newValue) => OnStatePropertyChanged(this, HostActionsTitleProperty);
     partial void OnDeviceLineTextChanged(string newValue) => OnStatePropertyChanged(this, DeviceLineTextProperty);
     partial void OnIsDeviceLineBusyChanged(bool newValue) => OnStatePropertyChanged(this, IsDeviceLineBusyProperty);
-    partial void OnDeviceLineDetailsChanged(object? newValue) => OnStatePropertyChanged(this, DeviceLineDetailsProperty);
     partial void OnExpandedActionsChanged(object? newValue) => OnStatePropertyChanged(this, ExpandedActionsProperty);
 
     private bool IsCompactCard => IsCompact && !HasHostContent;
@@ -180,7 +174,7 @@ public sealed partial class WinoIntelligenceHeader
     private bool HasBodyFeature => HasInsights && (IsSuggestedRepliesAvailable || IsFindSimilarMailAvailable);
 
     /// <summary>The opened part would show something the row does not: a cut summary, a fact or a feature.</summary>
-    private bool CanExpandCompact => HasHostActions || _isLineCut || HasDeviceLine
+    private bool CanExpandCompact => HasHostActions || _isLineCut
         || (HasInsights && (NeedsReply || !string.IsNullOrWhiteSpace(DeadlineText)))
         || HasBodyFeature;
 
@@ -218,7 +212,6 @@ public sealed partial class WinoIntelligenceHeader
         _compactFullLineTextBlock = GetTemplateChild("PART_CompactFullLineTextBlock") as TextBlock;
         _compactSparkle = GetTemplateChild("PART_CompactSparkle") as FrameworkElement;
         _compactChip = GetTemplateChild("PART_CompactChip") as FrameworkElement;
-        _deviceLineDetailsPresenter = GetTemplateChild("PART_DeviceLineDetailsPresenter") as ContentPresenter;
         _bodyFeatureHost = GetTemplateChild(PartBodyFeatureHostName) as FrameworkElement;
         _expandedActionsPresenter = GetTemplateChild(PartExpandedActionsPresenterName) as ContentPresenter;
         _compactRowTiles = [];
@@ -407,7 +400,6 @@ public sealed partial class WinoIntelligenceHeader
         var showChip = HasDeviceLine || ShowsDeviceProgress;
         if (_compactSparkle is not null) _compactSparkle.Visibility = ToVisibility(!showChip);
         if (_compactChip is not null) _compactChip.Visibility = ToVisibility(showChip);
-        if (_deviceLineDetailsPresenter is not null) _deviceLineDetailsPresenter.Visibility = ToVisibility(HasDeviceLine && DeviceLineDetails is not null);
 
         SyncCompactRowTiles();
         PlaceCompactLine(wraps, showSummary || showSuggestion || showStatus);

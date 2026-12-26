@@ -42,34 +42,6 @@ public sealed partial class WinoIntelligenceHeaderPresenter
     /// <summary>Whose model makes the line; the header draws its icon after this.</summary>
     public DeviceTextModelKind DeviceModelKind => _deviceAi.Kind;
 
-    /// <summary>"Made on this device by …", shown with the full line.</summary>
-    public string DeviceSummarySourceText => DeviceAiText.MadeBy(_deviceAi.Kind);
-
-    [RelayCommand]
-    public async Task CopyDeviceSummaryAsync()
-    {
-        if (DeviceSummaryText.Length > 0)
-            (await _clipboardService.CopyTextAsync(DeviceSummaryText)).ThrowIfNotSucceeded();
-    }
-
-    [RelayCommand]
-    public async Task RemakeDeviceSummaryAsync()
-    {
-        if (_deviceSummaryRequest is not { } request || IsDeviceSummaryBusy)
-            return;
-
-        var previous = DeviceSummaryText;
-        await RunDeviceSummaryAsync(request with { IgnoreStored = true }, TimeSpan.Zero);
-        if (DeviceSummaryText.Length == 0 && _deviceSummaryRequest == request)
-            DeviceSummaryText = previous;
-    }
-
-    /// <summary>Opens a new message to Wino support. It carries nothing from the mail; the user writes what is wrong.</summary>
-    [RelayCommand]
-    public async Task ReportDeviceSummaryAsync()
-        => (await _externalLauncher.LaunchUriAsync(new Uri(
-            $"{AppUrls.SupportEmail}?subject={Uri.EscapeDataString(Translator.OnDeviceAi_ReportSubject)}"))).ThrowIfNotSucceeded();
-
     private async Task UpdateDeviceSummaryAsync(WinoIntelligenceContext context, CancellationToken cancellationToken)
     {
         var mail = _currentMailItem?.MailCopy;
@@ -106,23 +78,23 @@ public sealed partial class WinoIntelligenceHeaderPresenter
         ClearDeviceSummary();
         _deviceSummaryRequest = request;
         if (_deviceAi.IsWorthSummarizing(request))
-            _ = RunDeviceSummaryAsync(request, DeviceSummaryDelay);
+            _ = RunDeviceSummaryAsync(request);
     }
 
-    private async Task RunDeviceSummaryAsync(DeviceMailSummaryRequest request, TimeSpan delay)
+    private async Task RunDeviceSummaryAsync(DeviceMailSummaryRequest request)
     {
         _deviceSummaryCancellation?.Cancel();
         var cancellation = _deviceSummaryCancellation = new CancellationTokenSource();
         try
         {
-            if (!request.IgnoreStored && await _deviceAi.GetStoredSummaryAsync(request, cancellation.Token) is { Length: > 0 } stored)
+            if (await _deviceAi.GetStoredSummaryAsync(request, cancellation.Token) is { Length: > 0 } stored)
             {
                 if (_deviceSummaryCancellation == cancellation)
                     DeviceSummaryText = stored;
                 return;
             }
 
-            await Task.Delay(delay, cancellation.Token);
+            await Task.Delay(DeviceSummaryDelay, cancellation.Token);
             if (_deviceSummaryCancellation != cancellation)
                 return;
 

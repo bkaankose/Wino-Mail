@@ -1422,11 +1422,6 @@
                                         LineHeight="18"
                                         TextWrapping="WrapWholeWords"
                                         Visibility="Collapsed" />
-                                    <ContentPresenter
-                                        x:Name="PART_DeviceLineDetailsPresenter"
-                                        HorizontalContentAlignment="Stretch"
-                                        Content="{TemplateBinding DeviceLineDetails}"
-                                        Visibility="Collapsed" />
                                     <intelligenceTiles:WinoMailIntelligenceTileBar x:Name="PART_IntelligenceTileBar" AutomationProperties.AutomationId="WinoIntelligenceHeaderTileBar" />
                                     <StackPanel x:Name="PART_FactsPanel" Spacing="6">
                                         <Border

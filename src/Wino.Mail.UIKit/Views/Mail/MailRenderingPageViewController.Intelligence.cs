@@ -61,8 +61,6 @@ public sealed partial class MailRenderingPageViewController
             QueueIntelligenceSync();
         };
         card.SummaryCancelRequested += (_, _) => presenter.CancelSummary();
-        card.DeviceLineRemakeRequested += (_, _) => Observe(presenter.RemakeDeviceSummaryCommand.ExecuteAsync(null));
-        card.DeviceLineReportRequested += (_, _) => Observe(presenter.ReportDeviceSummaryCommand.ExecuteAsync(null));
         card.CopyRequested += (_, text) => Observe(ViewModel.CopyClipboardCommand.ExecuteAsync(text));
         card.TranslateRequested += (_, _) => Observe(presenter.ShowSelectedTranslationAsync());
         card.TranslationToggleRequested += (_, _) => Observe(presenter.TranslateCommand.ExecuteAsync(null));
@@ -271,8 +269,7 @@ public sealed partial class MailRenderingPageViewController
             _summaryError)
         {
             DeviceLineText = presenter.DeviceSummaryText,
-            IsDeviceLineBusy = presenter.IsDeviceSummaryBusy,
-            DeviceLineSource = presenter.DeviceSummarySourceText
+            IsDeviceLineBusy = presenter.IsDeviceSummaryBusy
         });
         _intelligenceHost.Hidden = !card.HasContent;
     }

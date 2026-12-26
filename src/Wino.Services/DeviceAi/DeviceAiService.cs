@@ -189,8 +189,7 @@ public sealed class DeviceAiService : IDeviceAiService, IDisposable
         if (_model is null || !IsSummaryOn || !DeviceSummaryPrompt.IsWorthSummarizing(request))
             return null;
 
-        if (!request.IgnoreStored
-            && await GetStoredSummaryAsync(request, cancellationToken).ConfigureAwait(false) is { Length: > 0 } stored)
+        if (await GetStoredSummaryAsync(request, cancellationToken).ConfigureAwait(false) is { Length: > 0 } stored)
         {
             return stored;
         }

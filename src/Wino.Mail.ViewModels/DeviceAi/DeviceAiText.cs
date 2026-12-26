@@ -9,13 +9,6 @@ namespace Wino.Mail.ViewModels.DeviceAi;
 /// <summary>The wording of on-device AI, which names the model after the system it comes from.</summary>
 public static class DeviceAiText
 {
-    public static string MadeBy(DeviceTextModelKind kind) => kind switch
-    {
-        DeviceTextModelKind.AppleIntelligence => Translator.OnDeviceAi_MadeByApple,
-        DeviceTextModelKind.WindowsAi => Translator.OnDeviceAi_MadeByWindows,
-        _ => string.Empty
-    };
-
     /// <summary>Why the model cannot be used now; empty while it can or while the answer is not known yet.</summary>
     public static string Problem(DeviceTextModelKind kind, DeviceTextModelStatus status, double downloadProgress)
     {
