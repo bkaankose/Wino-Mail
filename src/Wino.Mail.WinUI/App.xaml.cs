@@ -81,7 +81,6 @@ public partial class App : WinoApplication,
     IRecipient<TrayUnreadIndicatorChanged>
 {
     private IApplicationRuntime? _applicationRuntime;
-    private const string ToggleDefaultModeLaunchArgument = "--mode=toggle-default";
     private IPreferencesService? _preferencesService;
     private IAccountService? _accountService;
     private bool _windowManagerConfigured;
@@ -1700,11 +1699,6 @@ public partial class App : WinoApplication,
 
         if (ActivationArgumentsReader.TryReadLaunch(activationArgs, out var launchArguments, out var launchTileId))
         {
-            if (Program.TryConsumeCurrentProcessAlternateModeOverride())
-            {
-                launchArguments = AppendLaunchArgument(launchArguments, ToggleDefaultModeLaunchArgument);
-            }
-
             shellWindow.HandleAppActivation(launchArguments, launchTileId, Environment.CommandLine);
             return;
         }
@@ -2331,13 +2325,6 @@ public partial class App : WinoApplication,
                 Translator.FileActivation_ContactImportFailedMessage,
                 InfoBarMessageType.Warning);
         }
-    }
-
-    private static string AppendLaunchArgument(string? launchArguments, string launchArgument)
-    {
-        return string.IsNullOrWhiteSpace(launchArguments)
-            ? launchArgument
-            : $"{launchArguments} {launchArgument}";
     }
 
     private static bool TryResolveActivationMode(AppActivationArguments? activationArgs, WinoApplicationMode defaultMode, out WinoApplicationMode mode)

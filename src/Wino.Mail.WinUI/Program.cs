@@ -17,12 +17,8 @@ namespace Wino.Mail.WinUI;
 public class Program
 {
     private static string SingleInstanceKey => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.SingleInstanceKey;
-    private static string ForceAlternateModeSignalEventName => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.AlternateModeEventName;
     private static string MailHostRunningMutexName => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.MailHostMutexName;
-    private const int VkControl = 0x11;
 
-    private static bool _forceAlternateModeOnLaunch;
-    private static EventWaitHandle? _forceAlternateModeSignalHandle;
     private static Mutex? _mailHostRunningMutex;
     private static PendingBootstrapActivation? _pendingBootstrapActivation;
 
@@ -92,23 +88,16 @@ public class Program
     private static bool DecideRedirection(AppActivationArguments args)
     {
         bool isRedirect = false;
-        _forceAlternateModeOnLaunch = args.Kind == ExtendedActivationKind.Launch && IsCtrlKeyDown();
 
         AppInstance keyInstance = AppInstance.FindOrRegisterForKey(SingleInstanceKey);
 
         if (keyInstance.IsCurrent)
         {
-            EnsureAlternateModeOverrideSignalHandle();
             keyInstance.Activated += OnActivated;
         }
         else
         {
             isRedirect = true;
-
-            if (_forceAlternateModeOnLaunch)
-            {
-                SignalForceAlternateMode();
-            }
 
             RedirectedLaunchActivationOverride.QueueIfNeeded(args);
             RedirectActivationTo(args, keyInstance);
@@ -191,82 +180,7 @@ public class Program
     [DllImport("user32.dll")]
     private static extern bool AllowSetForegroundWindow(uint dwProcessId);
 
-    [DllImport("user32.dll")]
-    private static extern short GetAsyncKeyState(int vKey);
-
     private static IntPtr redirectEventHandle = IntPtr.Zero;
-
-    public static bool TryConsumeCurrentProcessAlternateModeOverride()
-    {
-        if (!_forceAlternateModeOnLaunch)
-            return false;
-
-        _forceAlternateModeOnLaunch = false;
-        return true;
-    }
-
-    public static bool TryConsumeRedirectedAlternateModeOverride()
-    {
-        try
-        {
-            if (_forceAlternateModeSignalHandle != null)
-            {
-                return _forceAlternateModeSignalHandle.WaitOne(0);
-            }
-
-            if (!EventWaitHandle.TryOpenExisting(ForceAlternateModeSignalEventName, out EventWaitHandle? signal))
-                return false;
-
-            using (signal)
-            {
-                return signal.WaitOne(0);
-            }
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private static bool IsCtrlKeyDown() => (GetAsyncKeyState(VkControl) & 0x8000) != 0;
-
-    private static void EnsureAlternateModeOverrideSignalHandle()
-    {
-        if (_forceAlternateModeSignalHandle != null)
-            return;
-
-        try
-        {
-            _forceAlternateModeSignalHandle = new EventWaitHandle(false, EventResetMode.AutoReset, ForceAlternateModeSignalEventName);
-        }
-        catch
-        {
-            _forceAlternateModeSignalHandle = null;
-        }
-    }
-
-    private static void SignalForceAlternateMode()
-    {
-        try
-        {
-            if (EventWaitHandle.TryOpenExisting(ForceAlternateModeSignalEventName, out EventWaitHandle? signal))
-            {
-                using (signal)
-                {
-                    signal.Set();
-                }
-
-                return;
-            }
-
-            using EventWaitHandle fallbackSignal = new(false, EventResetMode.AutoReset, ForceAlternateModeSignalEventName);
-            fallbackSignal.Set();
-        }
-        catch
-        {
-            // Ignore signaling failures and continue with normal activation redirection.
-        }
-    }
 
     // Do the redirection on another thread, and use a non-blocking
     // wait method to wait for the redirection to complete.

@@ -27,13 +27,6 @@ public static class AppModeActivationResolver
         if (string.IsNullOrWhiteSpace(value))
             return false;
 
-        if (Contains(value, "--mode=toggle-default") ||
-            Contains(value, "mode=toggle-default"))
-        {
-            mode = GetOpposite(defaultMode);
-            return true;
-        }
-
         if (Contains(value, "--wino-calendar") ||
             Contains(value, "wino-calendar") ||
             Contains(value, "--mode=calendar") ||
@@ -105,12 +98,4 @@ public static class AppModeActivationResolver
 
     private static bool EqualsToken(string source, string token)
         => string.Equals(source.Trim(), token, StringComparison.OrdinalIgnoreCase);
-
-    private static WinoApplicationMode GetOpposite(WinoApplicationMode defaultMode)
-        => defaultMode switch
-        {
-            WinoApplicationMode.Mail => WinoApplicationMode.Calendar,
-            WinoApplicationMode.Calendar => WinoApplicationMode.Mail,
-            _ => WinoApplicationMode.Mail
-        };
 }
