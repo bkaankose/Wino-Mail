@@ -941,7 +941,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - On macOS, Linux, iPhone, iPad and Android an added or removed calendar shows in the open calendar at once.
   - Events of an added calendar have no Accept, Tentative or Decline on any platform, because there is nobody to answer.
 - **Needs:** Calendar on for the account. An internet connection for public holidays.
-- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AccountPages/AddCalendarPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Accounts/AddCalendarPage.cs`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `distribution/holidayCalendars/`
+- **Code:** `src/Wino.Mail.WinUI/Views/Account/AddCalendarPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/AccountPages/AddCalendarPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Accounts/AddCalendarPage.cs`, `src/Wino.Core/Services/AdditionalCalendarService.cs`, `scripts/release/holidayCalendars/`
 
 ### Calendar sources
 - **What:** Calendars come from:
