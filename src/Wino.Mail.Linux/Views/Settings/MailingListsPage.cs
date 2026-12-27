@@ -50,14 +50,13 @@ internal sealed class MailingListsPage(MailingListsPageViewModel viewModel, Wino
     {
         var vm = ViewModel;
 
-        var notice = Page.AddBanner();
+        var notice = WinoSettingsRows.Action(Translator.MailingLists_NotDownloadedTitle, null, WinoIconGlyph.Info);
         Settings.Bind(vm, nameof(vm.DownloadNotice), static s => s.DownloadNotice, value =>
         {
-            if (value.Length > 0) notice.SetTitle($"{Translator.MailingLists_NotDownloadedTitle}\n{value}");
-            notice.SetRevealed(value.Length > 0);
+            if (value.Length > 0) notice.SetSubtitle(value);
+            notice.SetVisible(value.Length > 0);
         });
-
-        AddGroup(null, ScanRow());
+        AddGroup(null, notice, ScanRow());
 
         var top = Adw.PreferencesGroup.New();
         top.Add(Tabs());
