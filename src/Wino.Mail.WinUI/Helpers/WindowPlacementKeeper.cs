@@ -11,6 +11,7 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Serilog;
 using Windows.Storage;
+using WinRT;
 
 namespace Wino.Mail.WinUI.Helpers;
 
@@ -81,6 +82,7 @@ internal sealed partial class WindowPlacementKeeper
 
     private void AppWindowClosing(AppWindow sender, AppWindowClosingEventArgs args) => Save();
 
+    [DynamicWindowsRuntimeCast(typeof(Window))]
     private void WindowClosed(object sender, WindowEventArgs args)
     {
         ((Window)sender).Closed -= WindowClosed;
