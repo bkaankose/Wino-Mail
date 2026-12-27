@@ -25,7 +25,13 @@ internal static class FluentFoldRowTemplate
             + "@media (prefers-color-scheme: dark) {" + Colors(dark) + "}"
             + HighContrast;
 
-    public static FoldRowTemplate Create(string sheet) => new(sheet) { Bubbles = true };
+    public static FoldRowTemplate Create(ConversationReplyStyle style, string sheet) => new(sheet)
+    {
+        Bubbles = true,
+        MaxTitleLength = style == ConversationReplyStyle.CompactGroup ? CompactNameLength : 0,
+    };
+
+    private const int CompactNameLength = 20;
 
     private const string Base = """
         .bubble { border: 1px solid; border-radius: 4px; margin: 4px 0; }
@@ -80,8 +86,8 @@ internal static class FluentFoldRowTemplate
             .bubble.last .body { border-radius: 0 0 3px 3px; }
             .text { display: flex; align-items: baseline; }
             .title { flex: 0 1 auto; min-width: 0; }
-            .row.folded .title { width: clamp(7em, 24%, 11.5em); }
-            .preview { display: block; flex: 1 1 0; min-width: 0; margin-left: 12px; font-size: 12px; }
+            .row.folded .title { max-width: max(7em, 30%); }
+            .preview { display: block; flex: 1 1 0; min-width: 0; margin-left: 10px; font-size: 12px; }
             .row.expanded .preview { visibility: hidden; }
             .subtitle { flex: none; padding-left: 12px; }
             .chevron { width: 26px; height: 26px; margin: 0 4px 0 12px; line-height: 26px; font-size: 10px; }

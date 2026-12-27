@@ -60,7 +60,7 @@ internal sealed class ReplyBubblePresenter
             return;
 
         _sheet = sheet;
-        _reader.FoldRowTemplate = FluentFoldRowTemplate.Create(sheet);
+        _reader.FoldRowTemplate = FluentFoldRowTemplate.Create(style, sheet);
         _reader.ReplyPictureSource = style != ConversationReplyStyle.PictureAndTwoLines ? null
             : _pictures is { } pictures ? pictures.Get
             : static (name, address) => ReplyPictureLoader.Create(name, address, null);
