@@ -1,7 +1,7 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Mail.Controls.Linux;
+using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.Linux.Views.Common;

@@ -4,7 +4,7 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Mail.Controls.AppKit;
+using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.Settings;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.ViewModels;
@@ -23,13 +23,13 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
 {
     private const double RowHeight = 56;
     private const double RowSpacing = 4;
-    private readonly Dictionary<MailingListRowViewModel, Row> _rows = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<MailingListRowViewModel, SenderRow> _rows = new(ReferenceEqualityComparer.Instance);
 
     public string? PageTitle => Translator.MailingLists_Title;
     public string? PageDescription => Translator.MailingLists_PageDescription;
     public event EventHandler? PageTitleChanged { add { } remove { } }
 
-    private sealed record Row(BindingScope Scope, NSView View, WinoContactPicture Picture);
+    private sealed record SenderRow(BindingScope Scope, NSView View, WinoContactPicture Picture);
 
     protected override void BuildPage()
     {
@@ -44,10 +44,10 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
 
         Bind.Visible(Add(Header()), vm, nameof(vm.IsReceivingVisible), s => s.IsReceivingVisible);
 
-        var receiving = new RowTable(vm.Receiving, View, Translator.MailingLists_TabReceiving);
+        var receiving = new RowTable(vm.Receiving, SenderCard, Translator.MailingLists_TabReceiving);
         Bind.Visible(Add(receiving), vm, nameof(vm.IsReceivingVisible), s => s.IsReceivingVisible);
         Bind.Collection(vm.Receiving, () => Refresh(receiving));
-        var unsubscribed = new RowTable(vm.Unsubscribed, View, Translator.MailingLists_TabUnsubscribed);
+        var unsubscribed = new RowTable(vm.Unsubscribed, SenderCard, Translator.MailingLists_TabUnsubscribed);
         Bind.Visible(Add(unsubscribed), vm, nameof(vm.IsUnsubscribedVisible), s => s.IsUnsubscribedVisible);
         Bind.Collection(vm.Unsubscribed, () => Refresh(unsubscribed));
 
@@ -148,13 +148,13 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
     }
 
     /// <summary>A card stays with its sender, so a reload keeps its state and the table asks only for the rows on screen.</summary>
-    private NSView View(MailingListRowViewModel item)
+    private NSView SenderCard(MailingListRowViewModel item)
     {
         if (!_rows.TryGetValue(item, out var row)) _rows[item] = row = BuildRow(item);
         return row.View;
     }
 
-    private Row BuildRow(MailingListRowViewModel item)
+    private SenderRow BuildRow(MailingListRowViewModel item)
     {
         var scope = Bindings.Own(new BindingScope());
         var rows = Bind.Child(scope);
@@ -206,7 +206,7 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
         card.AccessibilityRole = NSAccessibilityRoles.GroupRole;
         rows.Bind(item, nameof(item.Name), s => s.Name, value => WinoAccessibility.Label(card, value));
         rows.Bind(item, nameof(item.Caption), s => s.Caption, value => WinoAccessibility.Help(card, value));
-        return new Row(scope, card, picture);
+        return new SenderRow(scope, card, picture);
     }
 
     private NSButton ActionButton(SettingsBinder rows, MailingListRowViewModel item, string property,

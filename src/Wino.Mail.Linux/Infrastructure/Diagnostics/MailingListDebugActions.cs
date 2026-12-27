@@ -15,7 +15,7 @@ internal static class MailingListDebugActions
     public static void Register(Adw.Application application, Func<IServiceProvider?> services)
     {
         var action = Gio.SimpleAction.New("debug-mailing-lists", GLib.VariantType.New("as"));
-        action.OnActivate += (_, args) => _ = RunAsync(services, args.Parameter?.GetStrv(out var _) ?? []);
+        action.OnActivate += (_, args) => RunAsync(services, args.Parameter?.GetStrv(out var _) ?? []).ConfigureAwait(false);
         application.AddAction(action);
     }
 
