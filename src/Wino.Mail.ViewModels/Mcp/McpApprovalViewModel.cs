@@ -28,7 +28,8 @@ public interface IMcpApprovalHost
 
 /// <summary>
 /// The small window that asks the user before an AI app sends mail, invites people, changes much mail at once or reads
-/// while Wino is locked. It shows one request of <see cref="IMcpApprovalQueue"/> at a time and never unlocks the app.
+/// while Wino is locked. It shows one request of <see cref="IMcpApprovalQueue"/> at a time. A correct PIN or
+/// biometric check here unlocks the app too, so the user is not asked again in the main window.
 /// </summary>
 public sealed partial class McpApprovalViewModel(IMcpApprovalQueue queue, IAppLockService appLock) : ObservableObject
 {
@@ -150,8 +151,13 @@ public sealed partial class McpApprovalViewModel(IMcpApprovalQueue queue, IAppLo
             return;
         }
 
-        if (IsUnlocking && appLock.IsLocked && !await VerifyPinAsync())
-            return;
+        if (IsUnlocking && appLock.IsLocked)
+        {
+            if (!await VerifyPinAsync())
+                return;
+
+            appLock.UnlockSession();
+        }
 
         Approve(request);
     }
@@ -163,8 +169,11 @@ public sealed partial class McpApprovalViewModel(IMcpApprovalQueue queue, IAppLo
             return;
 
         ErrorText = string.Empty;
-        if (await host.VerifyBiometricAsync())
-            Approve(request);
+        if (!await host.VerifyBiometricAsync())
+            return;
+
+        appLock.UnlockSession();
+        Approve(request);
     }
 
     [RelayCommand]

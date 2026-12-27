@@ -21,6 +21,7 @@ using Wino.Mail.Rendering;
 using Wino.Mail.ViewModels.Mcp;
 using Wino.Mail.WinUI.Extensions;
 using Wino.Mail.WinUI.Interfaces;
+using Wino.Mail.WinUI.Models;
 using Wino.Mail.WinUI.Services.Overlay;
 using Wino.Mail.WinUI.Services.Voice;
 using Wino.Mail.WinUI.ThirdParty.DesktopFlyouts;
@@ -73,6 +74,8 @@ internal sealed partial class McpApprovalService : IMcpApprovalHost, IDisposable
 
         _theme.ElementThemeChanged += OnThemeChanged;
         _queue.CurrentChanged += OnCurrentChanged;
+        var windows = services.GetRequiredService<IWinoWindowManager>();
+        _queue.IsAppWindowOpen = () => windows.GetWindow(WinoWindowKind.Shell) is not null;
         _queue.IsAttended = true;
         OnCurrentChanged(this, EventArgs.Empty);
     }

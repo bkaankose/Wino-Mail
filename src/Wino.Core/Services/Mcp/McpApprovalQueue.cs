@@ -20,6 +20,8 @@ public sealed class McpApprovalQueue : IMcpApprovalQueue
 
     public bool IsAttended { get; set; }
 
+    public Func<bool> IsAppWindowOpen { get; set; } = static () => true;
+
     public McpApprovalRequest? Current
     {
         get

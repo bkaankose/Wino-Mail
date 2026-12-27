@@ -62,8 +62,8 @@ internal sealed partial class McpTools
     private readonly object _gate = new();
     private readonly Dictionary<string, RunningCall> _calls = new(StringComparer.Ordinal);
     private readonly HashSet<string> _needsFix = new(StringComparer.Ordinal);
-    private readonly ConcurrentDictionary<Guid, DateTimeOffset> _unlockedApps = new();
     private readonly ConcurrentDictionary<Guid, Lazy<Task<McpApprovalAnswer>>> _unlockQuestions = new();
+    private long _lastCall = Environment.TickCount64;
 
     public McpTools(McpToolServices services, McpApprovalQueue approvals, Action<string, string> recordChange, CancellationToken stop)
     {
@@ -115,6 +115,7 @@ internal sealed partial class McpTools
 
     public async Task<McpToolResult> CallAsync(McpConnectedApp app, string name, IDictionary<string, JsonElement>? arguments, CancellationToken ct)
     {
+        Interlocked.Exchange(ref _lastCall, Environment.TickCount64);
         var definition = _definitions.First(item => item.Name == name);
         var args = new McpToolArgs(arguments);
         var key = $"{app.Id:N}\n{name}\n{args.Canonical()}";
@@ -215,12 +216,6 @@ internal sealed partial class McpTools
         if (_appLock?.IsLocked != true)
             return true;
 
-        if (_unlockedApps.TryGetValue(call.App.Id, out var lastUsed) && DateTimeOffset.UtcNow - lastUsed < UnlockLifetime)
-        {
-            _unlockedApps[call.App.Id] = DateTimeOffset.UtcNow;
-            return true;
-        }
-
         // AI apps make several calls at once; one answer of the user counts for all that wait.
         var question = _unlockQuestions.GetOrAdd(call.App.Id, _ => new Lazy<Task<McpApprovalAnswer>>(() => AskToUnlockAsync(call.App)));
         var answer = await call.WaitForUserAsync(() => question.Value, "Wino is locked. The user must unlock it for this app in the small Wino window.").ConfigureAwait(false);
@@ -229,23 +224,79 @@ internal sealed partial class McpTools
 
     private async Task<McpApprovalAnswer> AskToUnlockAsync(McpConnectedApp app)
     {
+        using var unlocked = CancellationTokenSource.CreateLinkedTokenSource(_stop);
+        void TakeQuestionAway(object? sender, EventArgs e)
+        {
+            if (_appLock?.IsLocked == true)
+                return;
+
+            try
+            {
+                unlocked.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The user answered at the same moment.
+            }
+        }
+
+        _appLock!.StateChanged += TakeQuestionAway;
         try
         {
-            var answer = await _approvals.AskAsync(new McpApprovalRequest(
+            if (!_appLock.IsLocked)
+                return new McpApprovalAnswer(true);
+
+            return await _approvals.AskAsync(new McpApprovalRequest(
                 Guid.NewGuid(), McpApprovalKind.Unlock, app.Name,
                 string.Format(CultureInfo.CurrentCulture, Translator.McpApproval_UnlockTitle, app.Name),
-                Translator.AppLock_Unlock, Translator.McpApproval_NotNow) { NeedsUnlock = true }, _stop).ConfigureAwait(false);
-            if (answer.IsApproved)
-                _unlockedApps[app.Id] = DateTimeOffset.UtcNow;
-            return answer;
+                Translator.AppLock_Unlock, Translator.McpApproval_NotNow) { NeedsUnlock = true }, unlocked.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!_stop.IsCancellationRequested)
+        {
+            // The user unlocked Wino in its own window or for another question.
+            return new McpApprovalAnswer(true);
         }
         finally
         {
+            _appLock.StateChanged -= TakeQuestionAway;
             _unlockQuestions.TryRemove(app.Id, out _);
         }
     }
 
-    private void OnAppLockChanged(object? sender, EventArgs e) => _unlockedApps.Clear();
+    private void OnAppLockChanged(object? sender, EventArgs e)
+    {
+        if (_appLock is { IsEnabled: true, IsLocked: false } && !_approvals.IsAppWindowOpen())
+            _ = LockAfterUseAsync(_appLock);
+    }
+
+    /// <summary>
+    /// Closing the main window locks Wino. After an unlock in the approval window there may never be a main window, so
+    /// Wino locks again when no AI app used it for a while.
+    /// </summary>
+    private async Task LockAfterUseAsync(IAppLockService appLock)
+    {
+        try
+        {
+            Interlocked.Exchange(ref _lastCall, Environment.TickCount64);
+            while (!appLock.IsLocked && !_approvals.IsAppWindowOpen())
+            {
+                var left = UnlockLifetime - TimeSpan.FromMilliseconds(Environment.TickCount64 - Interlocked.Read(ref _lastCall));
+                if (left <= TimeSpan.Zero)
+                {
+                    appLock.LockSession();
+                    return;
+                }
+
+                await Task.Delay(left, _stop).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The server stops, so nothing would lock Wino later.
+            if (!_approvals.IsAppWindowOpen())
+                appLock.LockSession();
+        }
+    }
 
     private IEnumerable<McpToolDefinition> Offered()
         => _definitions.Where(definition => definition.Level == McpToolLevel.Read || _settings.Access == McpServerAccess.ReadAndChange);

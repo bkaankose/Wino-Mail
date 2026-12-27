@@ -18,6 +18,12 @@ public interface IMcpApprovalQueue
     /// <summary>True while an app can show the questions. Without one, whatever needs an answer is refused.</summary>
     bool IsAttended { get; set; }
 
+    /// <summary>
+    /// Tells if a main window is open; called on any thread. Its closing locks the app, so without one the MCP server
+    /// locks the app itself some time after an unlock.
+    /// </summary>
+    Func<bool> IsAppWindowOpen { get; set; }
+
     /// <summary>Answers one request; ignored when it is gone.</summary>
     void Answer(Guid requestId, McpApprovalAnswer answer);
 }
