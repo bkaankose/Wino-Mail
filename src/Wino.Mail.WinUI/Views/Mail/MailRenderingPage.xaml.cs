@@ -477,7 +477,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             AutomationId = "MailRenderingSelectAll"
         });
 
-        EngineContextMenu.Show(_mailView, new Windows.Foundation.Point(request.ViewPoint.X, request.ViewPoint.Y), entries, MailRendererHost.ActualTheme);
+        EngineContextMenu.Show(_mailView, new Windows.Foundation.Point(request.ViewPoint.X, request.ViewPoint.Y), entries);
     }
 
     private static async Task CopyImageToClipboardAsync(MailResource image)
