@@ -124,6 +124,9 @@ public interface IPlatformCapabilities
     /// </summary>
     bool LocalAiMailInsights => false;
 
+    /// <summary>AI apps on this computer can connect to Wino's local MCP server, and the head shows its approval window.</summary>
+    bool McpServer => false;
+
     /// <summary>
     /// The head hosts the command palette and its Settings > General page (Windows, macOS and Linux). A head turns it
     /// on once it has the palette window and the page.

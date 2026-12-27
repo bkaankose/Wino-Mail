@@ -120,6 +120,7 @@ public partial class MailService : BaseDatabaseService, IMailService
         var selectedAlias = await ResolveDraftAliasAsync(composerAccount, draftCreationOptions, referencedSharedMailboxFolder).ConfigureAwait(false);
         var decryptedReference = OpenEncryptedReference(composerAccount, draftCreationOptions, selectedAlias);
         var createdDraftMimeMessage = await CreateDraftMimeAsync(composerAccount, decryptedReference ?? draftCreationOptions, selectedAlias).ConfigureAwait(false);
+        draftCreationOptions.CompleteMessage?.Invoke(createdDraftMimeMessage);
         var previewText = NormalizePreviewText(createdDraftMimeMessage.TextBody);
 
         if (decryptedReference != null)
@@ -152,7 +153,7 @@ public partial class MailService : BaseDatabaseService, IMailService
             CreationDate = DateTime.UtcNow,
             FromAddress = selectedAlias?.AliasAddress ?? primaryAlias?.AliasAddress ?? composerAccount.Address,
             FromName = string.IsNullOrWhiteSpace(selectedAlias?.AliasSenderName) ? composerAccount.SenderName : selectedAlias.AliasSenderName,
-            HasAttachments = false,
+            HasAttachments = draftCreationOptions.CompleteMessage != null && createdDraftMimeMessage.HasMailAttachments(),
             Importance = MailImportance.Normal,
             Subject = createdDraftMimeMessage.Subject,
             PreviewText = previewText,
@@ -201,9 +202,25 @@ public partial class MailService : BaseDatabaseService, IMailService
             throw;
         }
 
-        ReportUIChange(new DraftCreated(copy, composerAccount));
+        if (draftCreationOptions.IsCreatedInBackground)
+            ReportUIChange(new MailAddedMessage(copy, EntityUpdateSource.ClientUpdated));
+        else
+            ReportUIChange(new DraftCreated(copy, composerAccount));
 
         return (copy, createdDraftMimeMessage.GetBase64MimeMessage());
+    }
+
+    public async Task<List<MailCopy>> GetConversationMailsAsync(Guid accountId, string threadId)
+    {
+        if (string.IsNullOrEmpty(threadId))
+            return [];
+
+        var mails = await Connection.QueryAsync<MailCopy>(
+            "SELECT MailCopy.* FROM MailCopy INNER JOIN MailItemFolder ON MailCopy.FolderId = MailItemFolder.Id " +
+            "WHERE MailItemFolder.MailAccountId = ? AND MailCopy.ThreadId = ? ORDER BY MailCopy.CreationDate",
+            accountId, threadId).ConfigureAwait(false);
+
+        return await HydrateMailCopiesAsync(mails).ConfigureAwait(false);
     }
 
     public async Task<List<MailCopy>> GetMailsByFolderIdAsync(Guid folderId)

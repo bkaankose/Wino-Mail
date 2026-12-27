@@ -303,3 +303,16 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseProductViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Core.Domain.Entities.Shared.MailAccount[]))]
+
+// The MCP server page and its approval window.
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Mcp.McpApprovalViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Mcp.McpAccountItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Mcp.McpAccountItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Mcp.McpConnectedAppItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Mcp.McpConnectedAppItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Mcp.McpRecentChangeItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Mcp.McpRecentChangeItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Core.Domain.Models.Mcp.McpApprovalFact))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Core.Domain.Models.Mcp.McpApprovalFact>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Core.Domain.Models.Mcp.McpApprovalWarning))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Core.Domain.Models.Mcp.McpApprovalWarning>))]

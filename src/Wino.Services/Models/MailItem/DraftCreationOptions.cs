@@ -1,4 +1,5 @@
-﻿using MimeKit;
+﻿using System;
+using MimeKit;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Launch;
@@ -29,6 +30,14 @@ public class DraftCreationOptions
     /// Used to create mails from Mailto links
     /// </summary>
     public MailToUri MailToUri { get; set; }
+
+    /// <summary>
+    /// The user did not start this draft in the app (an AI app did), so the app lists it and does not open the composer.
+    /// </summary>
+    public bool IsCreatedInBackground { get; set; }
+
+    /// <summary>Completes the new message before the draft is stored for the first time.</summary>
+    public Action<MimeMessage> CompleteMessage { get; set; }
 }
 
 public class ReferencedMessage

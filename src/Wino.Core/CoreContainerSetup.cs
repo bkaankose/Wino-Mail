@@ -78,7 +78,8 @@ public static class CoreContainerSetup
             () => provider.GetServices<IStartupInitializer>(),
             () => provider.GetService<ICredentialStoreMigrationService>(),
             () => provider.GetRequiredService<ScheduledSendDispatcher>(),
-            () => provider.GetRequiredService<IMailFollowUpService>()));
+            () => provider.GetRequiredService<IMailFollowUpService>(),
+            () => provider.GetRequiredService<IMcpServerController>()));
         services.AddSingleton<IApplicationRuntime>(provider => new ApplicationRuntime(
             provider.GetRequiredService<ISynchronizationManager>(),
             provider.GetRequiredService<IAccountService>(),
@@ -100,6 +101,22 @@ public static class CoreContainerSetup
         // One executor per app: the platform sets its window host on it (AgentPlanExecutor.Host) when the shell is up.
         services.AddSingleton<Services.Assistant.AgentPlanExecutor>();
         services.AddSingleton<Wino.Agent.Runtime.Ports.IAgentPlanExecutor>(provider => provider.GetRequiredService<Services.Assistant.AgentPlanExecutor>());
+        services.AddSingleton<IMcpServerSettings, Services.Mcp.McpServerSettings>();
+        services.AddSingleton<Services.Mcp.McpApprovalQueue>();
+        services.AddSingleton<IMcpApprovalQueue>(provider => provider.GetRequiredService<Services.Mcp.McpApprovalQueue>());
+        services.AddSingleton<Services.Mcp.McpMailWriter>();
+        services.AddSingleton<Services.Mcp.McpDraftChecks>();
+        services.AddSingleton<Services.Mcp.McpToolServices>();
+        services.AddSingleton<IMcpServerController>(provider => new Services.Mcp.McpServerController(
+            provider.GetRequiredService<IMcpServerSettings>(),
+            provider.GetRequiredService<IPlatformCapabilities>(),
+            provider.GetRequiredService<IApplicationRuntime>(),
+            provider.GetRequiredService<IWinoBillingService>(),
+            provider.GetRequiredService<CommunityToolkit.Mvvm.Messaging.IMessenger>(),
+            provider.GetRequiredService<Services.Mcp.McpApprovalQueue>(),
+            () => provider.GetRequiredService<Services.Mcp.McpToolServices>(),
+            provider.GetService<IAppMetadataService>()?.AppVersion ?? "1.0",
+            provider.GetRequiredService<IApplicationConfiguration>().ApplicationTempFolderPath));
         services.AddTransient<IMailFilterExecutor, MailFilterExecutor>();
         services.AddSingleton<ISenderBlockService, SenderBlockService>();
         services.AddTransient<IMailFilterProviderService, MailFilterProviderService>();

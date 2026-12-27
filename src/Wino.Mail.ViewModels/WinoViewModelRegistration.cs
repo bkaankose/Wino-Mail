@@ -122,6 +122,8 @@ public static class WinoViewModelRegistration
         services.AddTransient<ApplicationThemeEditorPageViewModel>();
         services.AddTransient<PrivacySecurityPageViewModel>();
         services.AddTransient<AppLockPageViewModel>();
+        services.AddTransient<Mcp.McpServerPageViewModel>();
+        services.AddTransient<Mcp.McpApprovalViewModel>();
         services.AddTransient<VoiceControlSettingsPageViewModel>();
         services.AddTransient<VoiceBrainPageViewModel>();
         services.AddTransient<RemoteContentRulesPageViewModel>();

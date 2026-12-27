@@ -114,7 +114,7 @@ public sealed partial class AgentPlanExecutor : IAgentPlanExecutor
                 cancelled = true;
                 outcome = new StepOutcome(step.N, StepStatus.Cancelled, [], null);
             }
-            else if (services.GetService<IAppLockService>()?.IsLocked == true)
+            else if (services.GetService<IAppLockService>()?.AreActionsRefused == true)
                 outcome = Failed(step, Translator.AppLock_ActionDenied);
             else if (DependencyBlocks(step, run) is { } blocked)
                 outcome = blocked;
@@ -337,6 +337,30 @@ public sealed partial class AgentPlanExecutor : IAgentPlanExecutor
         => run.Outcomes.TryGetValue(sourceStep, out var outcome)
             ? outcome.Touched.Where(item => item.Kind == kind || (kind == ItemKind.Mail && item.Kind == ItemKind.Draft)).ToList()
             : [];
+
+    // ---- for the MCP server ---------------------------------------------------------------------------------------
+
+    /// <summary>The stored message of a mail, downloaded first when only its headers are on the device; null when that fails.</summary>
+    public Task<MimeMessage?> ReadMessageAsync(MailCopy mail, CancellationToken ct) => ReadMimeAsync(mail, ct);
+
+    /// <summary>Shows a mail in the app, or a draft in the composer. False when no window can show it.</summary>
+    public async Task<bool> ShowMailAsync(MailCopy mail)
+    {
+        if (Host is not { } host || mail.AssignedAccount is not { } account)
+            return false;
+
+        await (mail.IsDraft ? host.OpenDraftAsync(account, mail) : host.OpenMailAsync(mail)).ConfigureAwait(false);
+        return true;
+    }
+
+    public async Task<bool> ShowEventAsync(CalendarItem item)
+    {
+        if (Host is not { } host)
+            return false;
+
+        await host.OpenEventAsync(item).ConfigureAwait(false);
+        return true;
+    }
 
     // ---- MIME ----------------------------------------------------------------------------------------------------
 

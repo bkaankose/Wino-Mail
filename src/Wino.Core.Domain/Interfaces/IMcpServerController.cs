@@ -1,0 +1,36 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Models.Mcp;
+
+namespace Wino.Core.Domain.Interfaces;
+
+/// <summary>
+/// Runs the local MCP server while <see cref="IMcpServerSettings.IsEnabled"/> is on, the platform supports it and the
+/// user has Plus or Pro. While it is off nothing is listening.
+/// </summary>
+public interface IMcpServerController
+{
+    McpServerStatus Status { get; }
+
+    /// <summary>The address AI apps connect to.</summary>
+    string Endpoint { get; }
+
+    /// <summary>Why the server could not start, in the user's words.</summary>
+    string? LastError { get; }
+
+    /// <summary>The latest changes AI apps made, newest first; kept until the app closes.</summary>
+    IReadOnlyList<McpActivityEntry> RecentChanges { get; }
+
+    event EventHandler? StatusChanged;
+
+    event EventHandler? RecentChangesChanged;
+
+    /// <summary>Writes the file that adds Wino to Claude Desktop, with the app's own key in it.</summary>
+    Task<string> CreateClaudeDesktopExtensionAsync(string key);
+
+    /// <summary>Starts or stops the server to match the settings and the plan.</summary>
+    Task ApplyAsync();
+}
