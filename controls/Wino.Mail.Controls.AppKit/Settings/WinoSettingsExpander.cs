@@ -181,6 +181,16 @@ public sealed class WinoSettingsExpander : NSView
         foreach (var child in view.Subviews) SetRowsEnabled(child, enabled);
     }
 
+    /// <summary>Removes every nested row, for expanders rebuilt from a collection.</summary>
+    public void Clear()
+    {
+        foreach (var view in _items.ArrangedSubviews)
+        {
+            _items.RemoveArrangedSubview(view);
+            view.RemoveFromSuperview();
+        }
+    }
+
     /// <summary>Adds a nested row. Cards become flat rows indented to the header text; other views get the same insets.</summary>
     public void Add(NSView row)
     {
