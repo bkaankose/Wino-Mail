@@ -77,11 +77,7 @@ public sealed partial class MacEngineEditor : IAsyncDisposable
     public Task InitializeAsync(CancellationToken cancellationToken = default) => Engine.InitializeAsync(cancellationToken);
     public Task RenderHtmlAsync(string htmlBody, CancellationToken cancellationToken = default) => Engine.RenderHtmlAsync(htmlBody, cancellationToken);
     public Task<string?> GetHtmlBodyAsync(CancellationToken cancellationToken = default) => Engine.GetHtmlBodyAsync(cancellationToken);
-    public Task SetThemeAsync(bool isDarkMode, CancellationToken cancellationToken = default)
-    {
-        _isDarkEditor = isDarkMode;
-        return Engine.SetThemeAsync(isDarkMode, cancellationToken);
-    }
+    public Task SetThemeAsync(bool isDarkMode, CancellationToken cancellationToken = default) => Engine.SetThemeAsync(isDarkMode, cancellationToken);
     public Task SetDefaultTypographyAsync(string? fontFamily, int fontSize, CancellationToken cancellationToken = default) => Engine.SetDefaultTypographyAsync(fontFamily, fontSize, cancellationToken);
     public Task SetSignatureAsync(string? html, string? previousHtml, CancellationToken cancellationToken = default) => Engine.SetSignatureAsync(html, previousHtml, cancellationToken);
     public Task FocusEditorAsync(bool focusControlAsWell, CancellationToken cancellationToken = default) => Engine.FocusEditorAsync(focusControlAsWell, cancellationToken);
