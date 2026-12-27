@@ -1,281 +1,237 @@
-using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Security.Cryptography.X509Certificates;
+using System.Windows.Input;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
-using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
-using Wino.Services.Interfaces;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
-/// Signature and encryption (macOS SignatureAndEncryptionPageViewController): my certificates and recipient
-/// certificates, each a multi-selection list with Import, Export, Remove and View certificate. Import asks for a PKCS#12
-/// password in a password field; the selection is mirrored into the ViewModel's lists its Remove commands read.
+/// Signature and encryption (Windows SignatureAndEncryptionPage): the S/MIME certificates and the OpenPGP keys, each
+/// kind as one expander with its commands in the first row and one expander per certificate or key below it.
 /// </summary>
-internal sealed class SignatureAndEncryptionPage(SignatureAndEncryptionPageViewModel viewModel, WinoViewServices services,
-    GtkDialogService dialogs, ISmimeCertificateService certificates)
+internal sealed class SignatureAndEncryptionPage(SignatureAndEncryptionPageViewModel viewModel, WinoViewServices services)
     : SettingsPageView<SignatureAndEncryptionPageViewModel>(viewModel, services)
 {
-    private readonly List<CertificateSection> _sections = [];
-
 #if DEBUG
     internal static SignatureAndEncryptionPage? DebugCurrent { get; private set; }
 
-    internal CertificateSection DebugSection(SmimeCertificatePurpose purpose) => _sections.First(section => section.Purpose == purpose);
+    internal string DebugState() => string.Join(" || ", ((SecurityItemGroupViewModel[])[ViewModel.PersonalCertificates, ViewModel.RecipientCertificates, ViewModel.OwnKeys, ViewModel.PublicKeys])
+        .Select(static group => $"{group.Id}: selecting={group.IsSelecting} selected={group.SelectedCount} "
+            + string.Join(" | ", group.Items.Select(static item => $"{item.Name} <{item.Address}> {item.StatusText} {item.Summary} {item.Identifier}"))));
 
-    internal Task DebugImportAsync(SmimeCertificatePurpose purpose) => ImportAsync(purpose);
+    /// <summary>Toggles the check box with this label or tooltip: GTK gives check buttons no AT-SPI action.</summary>
+    internal bool DebugToggleCheck(string name)
+    {
+        if (Find(Root) is not { } check) return false;
+        check.SetActive(!check.GetActive());
+        return true;
 
-    internal Task DebugExportAsync(SmimeCertificatePurpose purpose) => ExportAsync(DebugSection(purpose).Selected);
+        Gtk.CheckButton? Find(Gtk.Widget widget)
+        {
+            if (widget is Gtk.CheckButton button && button.GetMapped() && (button.GetLabel() == name || button.GetTooltipText() == name)) return button;
+            for (var child = widget.GetFirstChild(); child is not null; child = child.GetNextSibling())
+            {
+                if (Find(child) is { } found) return found;
+            }
+            return null;
+        }
+    }
 #endif
 
     protected override void BuildPage()
     {
         var vm = ViewModel;
-        Page.AddGroup(null, Translator.SettingsSignatureAndEncryption_Description);
-        if (!vm.IsSmimeAvailable) return;
-
-        AddSection(SmimeCertificatePurpose.Personal, Translator.SettingsSignatureAndEncryption_MyCertificatesHeader,
-            Translator.SettingsSignatureAndEncryption_MyCertificatesDescription, vm.PersonalCertificates, vm.SelectedPersonalCertificates, vm.RemovePersonalCertificatesCommand);
-        AddSection(SmimeCertificatePurpose.Recipient, Translator.SettingsSignatureAndEncryption_RecipientCertificatesHeader,
-            Translator.SettingsSignatureAndEncryption_RecipientCertificatesDescription, vm.RecipientCertificates, vm.SelectedRecipientCertificates, vm.RemoveRecipientCertificatesCommand);
 #if DEBUG
         DebugCurrent = this;
-#endif
-    }
-
-    protected override Task DeactivateAsync()
-    {
-#if DEBUG
-        if (ReferenceEquals(DebugCurrent, this)) DebugCurrent = null;
-#endif
-        return base.DeactivateAsync();
-    }
-
-    private void AddSection(SmimeCertificatePurpose purpose, string header, string description, ObservableCollection<X509Certificate2> items,
-        List<X509Certificate2> selection, CommunityToolkit.Mvvm.Input.IAsyncRelayCommand remove)
-    {
-        var section = new CertificateSection(purpose, items, selection, header);
-        _sections.Add(section);
-
-        var import = Settings.Button(Translator.Buttons_Import, () => Observe(ImportAsync(purpose)), suggested: purpose == SmimeCertificatePurpose.Personal, icon: WinoIconGlyph.ArrowDownload);
-        var export = Settings.Button(Translator.Buttons_Export, () => Observe(ExportAsync(section.Selected)), icon: WinoIconGlyph.ArrowUpload);
-        var delete = Settings.Button(Translator.Buttons_Remove, () => Observe(remove.ExecuteAsync(null)), icon: WinoIconGlyph.Delete);
-        var details = Settings.Button(Translator.IMAPSetupDialog_CertificateView, () => Observe(ShowDetailsAsync(section.Selected.FirstOrDefault())), icon: WinoIconGlyph.Info);
-        foreach (var button in (Gtk.Button[])[import, export, delete, details])
+        Settings.Own(new ActionDisposable(() =>
         {
-            if (button.GetLabel() is { Length: > 0 } label) WinoA11y.Rename(button, label);
+            if (ReferenceEquals(DebugCurrent, this)) DebugCurrent = null;
+        }));
+#endif
+        if (vm.IsSmimeAvailable)
+        {
+            AddGroup("S/MIME", ItemGroup(vm.PersonalCertificates, WinoIconGlyph.Certificate), ItemGroup(vm.RecipientCertificates, WinoIconGlyph.People));
         }
 
-        void UpdateButtons()
-        {
-            var count = section.Selected.Count;
-            export.SetSensitive(count > 0);
-            delete.SetSensitive(count > 0);
-            details.SetSensitive(count == 1);
-        }
+        var create = Settings.Button(Translator.SecurityItems_CreateKey, vm.CreateOpenPgpKeyCommand, suggested: true, icon: WinoIconGlyph.Add);
+        Settings.Visible(create, vm, nameof(vm.CanCreateOpenPgpKey), static s => s.CanCreateOpenPgpKey);
+        AddGroup("OpenPGP", ItemGroup(vm.OwnKeys, WinoIconGlyph.Key, create), ItemGroup(vm.PublicKeys, WinoIconGlyph.PeopleLink));
+    }
 
-        Settings.Own(GtkSignals.Connect<Gtk.ListBox>(h => section.List.OnSelectedRowsChanged += h, h => section.List.OnSelectedRowsChanged -= h,
-            (_, _) =>
+    private Adw.ExpanderRow ItemGroup(SecurityItemGroupViewModel group, WinoIconGlyph icon, Gtk.Button? create = null)
+    {
+        var root = WinoSettingsRows.Expander(group.Title, group.Description, icon, group.IsExpanded);
+        BindExpanded(Settings, root, group, nameof(group.IsExpanded), static g => g.IsExpanded, static (g, value) => g.IsExpanded = value);
+
+        root.AddRow(Settings.Visible(WinoSettingsRows.Custom(GroupCommands(group, create)), group, nameof(group.IsSelecting), static g => !g.IsSelecting));
+        root.AddRow(Settings.Visible(WinoSettingsRows.Custom(SelectionCommands(group)), group, nameof(group.IsSelecting), static g => g.IsSelecting));
+        root.AddRow(Settings.Visible(WinoSettingsRows.Custom(WinoSettingsRows.Caption(group.EmptyText)), group, nameof(group.IsEmpty), static g => g.IsEmpty));
+
+        var rows = new List<Adw.ExpanderRow>();
+        SettingsBinder? items = null;
+        Settings.Collection(group.Items, () =>
+        {
+            items?.Scope.Dispose();
+            foreach (var row in rows) root.Remove(row);
+            rows.Clear();
+            var binder = items = Settings.Child();
+            foreach (var item in group.Items.ToList())
             {
-                section.MirrorSelection();
-                UpdateButtons();
-            }));
-        Settings.Own(GtkSignals.Connect<Gtk.ListBox, Gtk.ListBox.RowActivatedSignalArgs>(h => section.List.OnRowActivated += h, h => section.List.OnRowActivated -= h,
-            (_, args) => Observe(ShowDetailsAsync(section.ItemOf(args.Row)))));
-
-        var actions = Adw.WrapBox.New();
-        actions.SetChildSpacing(6);
-        actions.SetLineSpacing(6);
-        actions.SetHexpand(true);
-        actions.Append(import);
-        actions.Append(export);
-        actions.Append(delete);
-        details.SetValign(Gtk.Align.Start);
-        var buttons = Gtk.Box.New(Gtk.Orientation.Horizontal, 6);
-        buttons.Append(actions);
-        buttons.Append(details);
-        buttons.SetMarginTop(8);
-
-        var content = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
-        content.Append(section.List);
-        content.Append(buttons);
-        var group = Page.AddGroup(header, description);
-        group.HidesWhenEmpty = false;
-        group.Root.Add(content);
-
-        Settings.Collection(items, () =>
-        {
-            section.Rebuild();
-            UpdateButtons();
+                var row = ItemRow(binder, item);
+                rows.Add(row);
+                root.AddRow(row);
+            }
         });
+        return root;
     }
 
-    private async Task ImportAsync(SmimeCertificatePurpose purpose)
+    private Adw.WrapBox GroupCommands(SecurityItemGroupViewModel group, Gtk.Button? create)
     {
-        var files = await dialogs.PickFilesAsync(".pfx", ".p12", ".cer", ".crt", ".pem");
-        if (files.Count == 0) return;
-        var failures = new List<string>();
-        var imported = 0;
-        foreach (var file in files)
-        {
-            var extension = file.FileExtension ?? string.Empty;
-            string? password = null;
-            if (extension is ".pfx" or ".p12")
-            {
-                password = await dialogs.ShowSmimePasswordDialogAsync(file.FileName);
-                if (password is null) continue;
-            }
-            try
-            {
-                await Task.Run(() => certificates.ImportCertificate(extension, file.Data, password, purpose));
-                imported++;
-            }
-            catch (Exception exception)
-            {
-                failures.Add($"{file.FileName}: {exception.Message}");
-            }
-        }
-        if (imported > 0)
-        {
-            await Dispatcher.ExecuteOnUIThread(ReloadViewModel);
-            dialogs.InfoBarMessage(Translator.Smime_ImportCertificates_Success, Translator.GeneralTitle_Info, InfoBarMessageType.Success);
-        }
-        if (failures.Count > 0)
-            await dialogs.ShowMessageAsync(string.Format(Translator.Smime_ImportCertificates_Error, "\n\n" + string.Join("\n", failures)),
-                Translator.GeneralTitle_Warning, WinoCustomMessageDialogIcon.Warning);
+        var commands = Commands();
+        if (create is not null) commands.Append(create);
+        var import = Settings.Button(Translator.Buttons_Import, group.ImportCommand, icon: WinoIconGlyph.ArrowDownload);
+        WinoA11y.Rename(import, group.ImportName);
+        commands.Append(import);
+        var select = Settings.Button(Translator.SecurityItems_Select, group.StartSelectionCommand, icon: WinoIconGlyph.MultiSelect);
+        WinoA11y.Rename(select, group.SelectName);
+        commands.Append(Settings.Visible(select, group, nameof(group.CanSelect), static g => g.CanSelect));
+        return commands;
     }
 
-    /// <summary>One DER .cer per certificate, written to the path the save dialog returned (never the private key).</summary>
-    private async Task ExportAsync(IReadOnlyList<X509Certificate2> selected)
+    private Adw.WrapBox SelectionCommands(SecurityItemGroupViewModel group)
     {
-        var failures = new List<string>();
-        var exported = 0;
-        foreach (var certificate in selected.ToList())
+        var all = Gtk.CheckButton.NewWithLabel(Translator.SecurityItems_SelectAll);
+        var isApplying = false;
+        void ShowState()
         {
-            var name = certificate.GetNameInfo(X509NameType.SimpleName, false);
-            var path = await dialogs.PickFilePathAsync(SafeFileName(string.IsNullOrWhiteSpace(name) ? certificate.Thumbprint : name) + ".cer");
-            if (string.IsNullOrEmpty(path)) continue;
-            try
-            {
-                await File.WriteAllBytesAsync(path, certificate.RawData);
-                exported++;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                failures.Add($"{certificate.Subject}: {exception.Message}");
-            }
+            isApplying = true;
+            all.SetInconsistent(group.AreAllSelected is null);
+            all.SetActive(group.AreAllSelected == true);
+            isApplying = false;
         }
-        if (exported > 0) dialogs.InfoBarMessage(Translator.Smime_ExportCertificates_Success, Translator.GeneralTitle_Info, InfoBarMessageType.Success);
-        if (failures.Count > 0)
-            await dialogs.ShowMessageAsync($"{Translator.Smime_ExportCertificates_Error}\n\n{string.Join("\n", failures)}",
-                Translator.GeneralTitle_Warning, WinoCustomMessageDialogIcon.Warning);
+        Settings.Bind(group, nameof(group.AreAllSelected), static g => g.AreAllSelected, _ => ShowState());
+        Settings.Own(GtkSignals.OnToggled(all, () =>
+        {
+            if (isApplying) return;
+            group.ToggleSelectAllCommand.Execute(null);
+            ShowState();
+        }));
+
+        var count = Gtk.Label.New(string.Empty);
+        count.AddCssClass("dim-label");
+        Settings.Bind(group, nameof(group.SelectedText), static g => g.SelectedText, count.SetText);
+
+        var commands = Commands();
+        commands.Append(all);
+        commands.Append(count);
+        commands.Append(Settings.Button(Translator.Buttons_Export, group.ExportSelectedCommand, icon: WinoIconGlyph.ArrowUpload));
+        commands.Append(Settings.Button(Translator.Buttons_Remove, group.RemoveSelectedCommand, destructive: true, icon: WinoIconGlyph.Delete));
+        commands.Append(Settings.Button(Translator.Buttons_Cancel, group.CancelSelectionCommand));
+        return commands;
     }
 
-    private async Task ShowDetailsAsync(X509Certificate2? certificate)
+    private static Adw.ExpanderRow ItemRow(SettingsBinder binder, SecurityItemViewModel item)
     {
-        if (certificate is null) return;
-        var details = string.Format(CultureInfo.CurrentCulture, Translator.Smime_CertificateDetails, certificate.Subject, certificate.Issuer,
-            certificate.NotBefore, certificate.NotAfter, certificate.Thumbprint);
-        await dialogs.ShowMessageAsync(details, Translator.GeneralTitle_Info, WinoCustomMessageDialogIcon.Information);
+        var group = item.Group;
+        var row = WinoSettingsRows.Expander(item.Name, item.HasAddress ? $"{item.Address}\n{item.Summary}" : item.Summary,
+            WinoIconGlyph.None, item.IsExpanded, WinoSettingsRows.Custom(Details(binder, item)));
+        WinoA11y.Rename(row, item.AutomationName);
+        BindExpanded(binder, row, item, nameof(item.IsExpanded), static i => i.IsExpanded, static (i, value) => i.IsExpanded = value);
+
+        var check = Gtk.CheckButton.New();
+        check.SetValign(Gtk.Align.Center);
+        check.SetTooltipText(item.Name);
+        WinoA11y.Label(check, item.AutomationName);
+        binder.Bind(item, nameof(item.IsSelected), static i => i.IsSelected, check.SetActive);
+        binder.Own(GtkSignals.OnToggled(check, () => item.IsSelected = check.GetActive()));
+        binder.Visible(check, group, nameof(group.IsSelecting), static g => g.IsSelecting);
+        row.AddPrefix(check);
+        WinoSettingsRows.SetGlyph(row, item.IsCertificate ? WinoIconGlyph.Certificate : WinoIconGlyph.Key);
+
+        // An expander row lays its suffixes out from the end, so they are added in reverse reading order.
+        var more = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.More, item.MoreActionsName));
+        more.SetTooltipText(Translator.SecurityItems_MoreActions);
+        WinoA11y.HasPopup(more);
+        binder.Own(GtkSignals.OnClicked(more, () => ShowMenu(more, item)));
+        binder.Visible(more, group, nameof(group.IsSelecting), static g => !g.IsSelecting);
+        WinoSettingsRows.Suffix(row, new StatusLabel(item.StatusText, item.Tone).Root);
+        return row;
     }
 
-    // The ViewModel reloads both lists when it navigates to an empty state (macOS does the same after an import).
-    private void ReloadViewModel()
+    private static void ShowMenu(Gtk.Widget anchor, SecurityItemViewModel item)
     {
-        ViewModel.OnNavigatedFrom(NavigationMode.Refresh, null);
-        ViewModel.OnNavigatedTo(NavigationMode.Refresh, null);
+        var menu = WinoMenus.Create().Item(item.ExportText, () => Execute(item.ExportCommand, item), icon: WinoIconGlyph.ArrowUpload);
+        if (item.CanBackUp) menu.Item(Translator.SecurityItems_BackUpPrivateKey, () => Execute(item.BackUpCommand, item), icon: WinoIconGlyph.Save);
+        menu.Item(item.CopyText, () => Execute(item.CopyCommand, item), icon: WinoIconGlyph.Copy)
+            .Separator()
+            .Item(Translator.Buttons_Remove, () => Execute(item.RemoveCommand, item), icon: WinoIconGlyph.Delete, destructive: true);
+        ContextMenu.Show(anchor, menu.Build());
     }
 
-    private static string SafeFileName(string value)
+    private static void Execute(ICommand command, SecurityItemViewModel item)
     {
-        var invalid = Path.GetInvalidFileNameChars();
-        var cleaned = new string([.. value.Select(character => invalid.Contains(character) || character == ':' ? '_' : character)]).Trim();
-        return cleaned.Length == 0 ? "certificate" : cleaned;
+        if (command.CanExecute(item)) command.Execute(item);
     }
 
-    /// <summary>The list of one store; rows are rebuilt from the ViewModel's collection, and the selection is written back to it.</summary>
-    internal sealed class CertificateSection
+    private static Gtk.Box Details(SettingsBinder binder, SecurityItemViewModel item)
     {
-        private readonly ObservableCollection<X509Certificate2> _items;
-        private readonly List<X509Certificate2> _selection;
-        private readonly List<(Adw.ActionRow Row, X509Certificate2 Certificate)> _rows = [];
-
-        public CertificateSection(SmimeCertificatePurpose purpose, ObservableCollection<X509Certificate2> items, List<X509Certificate2> selection, string name)
+        var values = Gtk.Grid.New();
+        values.SetColumnSpacing(18);
+        values.SetRowSpacing(6);
+        var line = 0;
+        void Add(string label, string text, bool isIdentifier = false)
         {
-            Purpose = purpose;
-            _items = items;
-            _selection = selection;
-            List.SetSelectionMode(Gtk.SelectionMode.Multiple);
-            List.AddCssClass("boxed-list");
-            WinoA11y.Label(List, name);
+            var name = Gtk.Label.New(label);
+            name.AddCssClass("dim-label");
+            name.SetXalign(0);
+            name.SetValign(Gtk.Align.Start);
+            var value = Gtk.Label.New(text);
+            value.SetSelectable(true);
+            value.SetXalign(0);
+            value.SetHexpand(true);
+            value.SetWrap(true);
+            value.SetWrapMode(Pango.WrapMode.WordChar);
+            if (isIdentifier) value.AddCssClass("monospace");
+            WinoA11y.Description(value, label);
+            values.Attach(name, 0, line, 1, 1);
+            values.Attach(value, 1, line++, 1, 1);
         }
 
-        public SmimeCertificatePurpose Purpose { get; }
+        if (item.HasAddress) Add(Translator.SecurityItems_Address, item.Address);
+        if (item.HasIssuer) Add(Translator.SecurityItems_IssuedBy, item.Issuer);
+        Add(item.StartLabel, item.StartText);
+        Add(Translator.SecurityItems_Expires, item.ExpiresText);
+        Add(item.IdentifierLabel, item.DisplayIdentifier, isIdentifier: true);
 
-        public Gtk.ListBox List { get; } = Gtk.ListBox.New();
+        var commands = Commands();
+        commands.Append(binder.Button(item.ExportText, item.ExportCommand, () => item, icon: WinoIconGlyph.ArrowUpload));
+        if (item.CanBackUp) commands.Append(binder.Button(Translator.SecurityItems_BackUpPrivateKey, item.BackUpCommand, () => item, icon: WinoIconGlyph.Save));
+        commands.Append(binder.Button(item.CopyText, item.CopyCommand, () => item, icon: WinoIconGlyph.Copy));
+        commands.Append(binder.Button(Translator.Buttons_Remove, item.RemoveCommand, () => item, destructive: true, icon: WinoIconGlyph.Delete));
 
-        public IReadOnlyList<X509Certificate2> Selected => _selection;
+        var content = Gtk.Box.New(Gtk.Orientation.Vertical, 12);
+        content.Append(values);
+        content.Append(commands);
+        return content;
+    }
 
-        public void Rebuild()
-        {
-            List.RemoveAll();
-            _rows.Clear();
-            _selection.Clear();
-            if (_items.Count == 0)
-            {
-                var empty = Adw.ActionRow.New();
-                empty.SetUseMarkup(false);
-                empty.SetTitle(Translator.ToDoPage_ListEmptyTitle);
-                empty.SetSelectable(false);
-                empty.SetActivatable(false);
-                empty.AddCssClass("dim-label");
-                List.Append(empty);
-                return;
-            }
-            foreach (var certificate in _items)
-            {
-                var row = Adw.ActionRow.New();
-                row.SetUseMarkup(false);
-                var name = certificate.GetNameInfo(X509NameType.SimpleName, false);
-                row.SetTitle(string.IsNullOrWhiteSpace(name) ? certificate.Subject : name);
-                var email = certificate.GetNameInfo(X509NameType.EmailName, false);
-                var expires = $"{Translator.SettingsSignatureAndEncryption_ExpiresColumn}: {certificate.NotAfter.ToString("d", CultureInfo.CurrentCulture)}";
-                row.SetSubtitle(string.Join(" · ", new[] { email, expires, certificate.Thumbprint }.Where(static part => !string.IsNullOrWhiteSpace(part))));
-                row.SetSubtitleLines(0);
-                row.SetActivatable(true);
-                List.Append(row);
-                _rows.Add((row, certificate));
-            }
-        }
+    private static Adw.WrapBox Commands()
+    {
+        var box = Adw.WrapBox.New();
+        box.SetChildSpacing(8);
+        box.SetLineSpacing(8);
+        return box;
+    }
 
-        public void MirrorSelection()
-        {
-            _selection.Clear();
-            foreach (var (row, certificate) in _rows)
-            {
-                if (row.IsSelected()) _selection.Add(certificate);
-            }
-        }
-
-        public X509Certificate2? ItemOf(Gtk.ListBoxRow row) => _rows.FirstOrDefault(entry => ReferenceEquals(entry.Row, row)).Certificate;
-
-#if DEBUG
-        public void Select(int[] positions)
-        {
-            List.UnselectAll();
-            foreach (var position in positions)
-            {
-                if (position >= 0 && position < _rows.Count) List.SelectRow(_rows[position].Row);
-            }
-        }
-
-        public string Describe() => $"{Purpose}: rows={_rows.Count} selected={_selection.Count} | "
-            + string.Join(" | ", _rows.Select(static entry => $"{entry.Row.GetTitle()} / {entry.Row.GetSubtitle()}"));
-#endif
+    private static void BindExpanded<T>(SettingsBinder binder, Adw.ExpanderRow row, T source, string property, Func<T, bool> read, Action<T, bool> write)
+        where T : System.ComponentModel.INotifyPropertyChanged
+    {
+        binder.Bind(source, property, read, row.SetExpanded);
+        binder.Own(GtkSignals.OnNotify(row, "expanded", () => write(source, row.GetExpanded())));
     }
 }

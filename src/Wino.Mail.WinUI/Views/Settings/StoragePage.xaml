@@ -126,7 +126,7 @@
                                     Content="{x:Bind domain:Translator.SettingsStorage_SignIn}"
                                     Style="{StaticResource AccentButtonStyle}"
                                     Visibility="{x:Bind IsSignInVisible, Mode=OneWay}" />
-                                <coreControls:StorageStatusPill
+                                <coreControls:StatusLabel
                                     Text="{x:Bind PillText, Mode=OneWay}"
                                     Tone="{x:Bind Tone, Mode=OneWay}"
                                     Visibility="{x:Bind HasStatus, Mode=OneWay}" />
@@ -200,7 +200,7 @@
                     </StackPanel>
                 </controls:SettingsCard.Header>
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                    <coreControls:StorageStatusPill Text="{x:Bind ViewModel.IndexPillText, Mode=OneWay}" Tone="{x:Bind ViewModel.IndexTone, Mode=OneWay}" />
+                    <coreControls:StatusLabel Text="{x:Bind ViewModel.IndexPillText, Mode=OneWay}" Tone="{x:Bind ViewModel.IndexTone, Mode=OneWay}" />
                     <Button
                         AutomationProperties.AutomationId="StorageRebuildIndexButton"
                         Command="{x:Bind ViewModel.RebuildIndexCommand}"

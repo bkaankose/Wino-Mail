@@ -181,6 +181,26 @@ public sealed class WinoSettingsExpander : NSView
         foreach (var child in view.Subviews) SetRowsEnabled(child, enabled);
     }
 
+    /// <summary>Removes every nested row, for expanders rebuilt from a collection.</summary>
+    public void Clear()
+    {
+        foreach (var view in _items.ArrangedSubviews)
+        {
+            _items.RemoveArrangedSubview(view);
+            view.RemoveFromSuperview();
+        }
+    }
+
+    /// <summary>Hides or shows a nested row together with the hairline above it.</summary>
+    public void SetRowHidden(NSView row, bool isHidden)
+    {
+        var rows = _items.ArrangedSubviews;
+        int index = Array.FindIndex(rows, item => item == row || item == row.Superview);
+        if (index < 0) return;
+        rows[index].Hidden = isHidden;
+        if (index > 0) rows[index - 1].Hidden = isHidden;
+    }
+
     /// <summary>Adds a nested row. Cards become flat rows indented to the header text; other views get the same insets.</summary>
     public void Add(NSView row)
     {

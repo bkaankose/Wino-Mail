@@ -46,6 +46,7 @@ public sealed class Pop3Synchronizer
     private readonly IAccountService _accountService;
     private readonly ISmtpTransport _smtpTransport;
     private readonly IReadReceiptResponseService _readReceiptResponseService;
+    private readonly IMailingListService _mailingLists;
     private readonly IMimeFileService _mimeFileService;
     private readonly IMailFilterExecutor _mailFilterExecutor;
     private readonly ILogger _logger = Log.ForContext<Pop3Synchronizer>();
@@ -62,7 +63,8 @@ IPop3ClientFactory clientFactory,
         ISmtpTransport smtpTransport,
         IMimeFileService mimeFileService,
         IMailFilterExecutor mailFilterExecutor = null,
-        IReadReceiptResponseService readReceiptResponseService = null)
+        IReadReceiptResponseService readReceiptResponseService = null,
+        IMailingListService mailingLists = null)
         : base(account, messenger, uiChanges)
     {
         _clientFactory = clientFactory ?? throw new ArgumentNullException(nameof(clientFactory));
@@ -74,6 +76,7 @@ IPop3ClientFactory clientFactory,
         _mimeFileService = mimeFileService ?? throw new ArgumentNullException(nameof(mimeFileService));
         _mailFilterExecutor = mailFilterExecutor;
         _readReceiptResponseService = readReceiptResponseService;
+        _mailingLists = mailingLists;
     }
 
     // Read, flag, move and archive change only local state, so the synchronization the base runs right
@@ -227,6 +230,17 @@ IPop3ClientFactory clientFactory,
 
             await _smtpTransport.SendAsync(Account, request.Receipt, cancellationToken).ConfigureAwait(false);
             await responses.SaveSentAsync(request.AccountId, request.OriginalMessageId).ConfigureAwait(false);
+        }, request, request);
+
+    public override List<IRequestBundle<Pop3Request>> SendUnsubscribeMail(SendUnsubscribeMailRequest request)
+        => CreateBundle(async cancellationToken =>
+        {
+            // Checked before sending: a mail that went out unrecorded would be sent again.
+            var mailingLists = _mailingLists
+                               ?? throw new InvalidOperationException("Mailing list storage is not registered.");
+
+            await _smtpTransport.SendAsync(Account, request.Message, cancellationToken).ConfigureAwait(false);
+            await mailingLists.SaveUnsubscribedAsync(request.MailingListId, MailingListStatus.AskedByEmail).ConfigureAwait(false);
         }, request, request);
 
     public override List<IRequestBundle<Pop3Request>> EmptyFolder(EmptyFolderRequest request)

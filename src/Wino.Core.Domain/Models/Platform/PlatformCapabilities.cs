@@ -45,4 +45,6 @@ public sealed record PlatformCapabilities(
     bool AccessibilityMode = false,
     bool IntelligenceAccountSetup = false,
     bool LocalAiMailInsights = false,
-    bool DeviceTextModel = false) : IPlatformCapabilities;
+    bool DeviceTextModel = false,
+    bool MailingLists = false,
+    bool McpServer = false) : IPlatformCapabilities;

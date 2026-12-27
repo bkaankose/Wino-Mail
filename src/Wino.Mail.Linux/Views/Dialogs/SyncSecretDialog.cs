@@ -11,6 +11,25 @@ namespace Wino.Mail.Linux.Views.Dialogs;
 /// </summary>
 internal static class SyncSecretDialog
 {
+#if DEBUG
+    private static (Adw.PasswordEntryRow Secret, Adw.PasswordEntryRow Confirm, FormDialog Form)? _open;
+
+    /// <summary>Fills and confirms the open dialog; a null secret cancels it. Returns the error it shows, or null without a dialog.</summary>
+    internal static string? DebugAnswer(string? secret, string? confirm)
+    {
+        if (_open is not { } open) return null;
+        if (secret is null)
+        {
+            open.Form.Close(false);
+            return string.Empty;
+        }
+        open.Secret.SetText(secret);
+        open.Confirm.SetText(confirm ?? secret);
+        open.Form.DebugConfirm();
+        return open.Form.ErrorText;
+    }
+#endif
+
     /// <summary>The password, or null when the user cancelled. Main thread.</summary>
     public static async Task<string?> PresentAsync(Gtk.Widget owner, SyncSnapshotSecretRequest request)
     {
@@ -60,7 +79,13 @@ internal static class SyncSecretDialog
         if (request.WasRejected) form.ShowError(Translator.WinoAccount_Sync_SecretDialog_Rejected);
         form.SetInitialFocus(secret);
 
+#if DEBUG
+        _open = (secret, confirm, form);
+#endif
         var confirmed = await form.PresentAsync(owner);
+#if DEBUG
+        _open = null;
+#endif
         var value = secret.GetText();
         secret.SetText(string.Empty);
         confirm.SetText(string.Empty);

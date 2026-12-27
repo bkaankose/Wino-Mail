@@ -8,6 +8,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Views.Common;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
@@ -134,21 +135,8 @@ internal sealed class AliasManagementPage(AliasManagementPageViewModel viewModel
             var copy = WinoSettingsRows.Suffix(row, WinoSettingsRows.GlyphButton(WinoIconGlyph.Copy, $"{Translator.AccountAlias_CopyAddressAction}, {address}"));
             copy.AddCssClass("flat");
             rows.Own(GtkSignals.OnClicked(copy, () => Observe(CopyAsync(address))));
-            if (item.IsPrimary)
-            {
-                var badge = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
-                badge.AddCssClass("wino-chip");
-                badge.SetValign(Gtk.Align.Center);
-                badge.Append(WinoIcons.Label(WinoIconGlyph.Star, 11));
-                var badgeText = Gtk.Label.New(Translator.AccountAlias_PrimaryBadge);
-                badgeText.AddCssClass("caption");
-                badge.Append(badgeText);
-                WinoSettingsRows.Suffix(row, badge);
-            }
-            var status = Gtk.Label.New(item.StatusText);
-            status.AddCssClass("caption");
-            status.AddCssClass(item.IsCapabilityDenied ? "error" : item.IsCapabilityUnknown || item.IsCapabilityRewritten ? "warning" : "dim-label");
-            WinoSettingsRows.Suffix(row, status);
+            if (item.IsPrimary) WinoSettingsRows.Suffix(row, new StatusLabel(Translator.AccountAlias_PrimaryBadge, StatusTone.Accent).Root);
+            WinoSettingsRows.Suffix(row, new StatusLabel(item.StatusText, item.StatusTone).Root);
 
             if (item.IsSmimeAvailable) AddSmimeRows(row, rows, item);
             row.AddRow(WinoSettingsRows.Action(Translator.AccountAlias_ReplyTo_Title, item.ReplyToText, WinoIconGlyph.Reply));

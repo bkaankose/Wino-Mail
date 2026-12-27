@@ -433,7 +433,9 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
         if (shouldRunStartupFlows)
         {
-            await MakeSureEnableStartupLaunchAsync();
+            // Not awaited: the first synchronization of a new account and the pages an activation opens wait for this
+            // initialization, and the question can stay unanswered for hours.
+            _ = AskEnableStartupLaunchAsync();
         }
     }
 
@@ -498,6 +500,18 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         MenuItems?.Clear();
         FooterItems?.Clear();
         ShellMenu = null;
+    }
+
+    private async Task AskEnableStartupLaunchAsync()
+    {
+        try
+        {
+            await MakeSureEnableStartupLaunchAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not ask to start Wino at sign-in.");
+        }
     }
 
     private async Task MakeSureEnableStartupLaunchAsync()

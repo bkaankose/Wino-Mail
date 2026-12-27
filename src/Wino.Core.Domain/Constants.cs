@@ -12,6 +12,12 @@ public static class Constants
     /// </summary>
     public const string LegacyWinoLocalDraftHeader = "X-Wino-Draft-Id";
 
+    /// <summary>
+    /// The OpenPGP choices of a draft ("sign encrypt"). A message with this header is not ready to send: only the
+    /// composer signs and encrypts it, and removes the header then.
+    /// </summary>
+    public const string OpenPgpDraftHeader = "X-Wino-OpenPgp";
+
     public static bool IsLocalDraftHeader(string headerName)
         => string.Equals(headerName, WinoLocalDraftHeader, System.StringComparison.OrdinalIgnoreCase)
            || string.Equals(headerName, LegacyWinoLocalDraftHeader, System.StringComparison.OrdinalIgnoreCase);

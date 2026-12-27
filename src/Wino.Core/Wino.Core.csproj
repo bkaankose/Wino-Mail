@@ -17,6 +17,7 @@
 		<PackageReference Include="MailKit" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" />
 		<PackageReference Include="MimeKit" />
+		<PackageReference Include="ModelContextProtocol.Core" />
 		<PackageReference Include="morelinq" />
 		<PackageReference Include="Nito.AsyncEx.Tasks" />
 		<PackageReference Include="NodaTime" />

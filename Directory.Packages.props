@@ -7,9 +7,9 @@
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). Each package has its own version. -->
     <WinoTuvalMimeVersion>1.0.0</WinoTuvalMimeVersion>
-    <WinoTuvalExtractionVersion>1.0.0</WinoTuvalExtractionVersion>
-    <WinoTuvalVersion>1.0.1</WinoTuvalVersion>
-    <WinoTuvalWindowsVersion>1.0.1</WinoTuvalWindowsVersion>
+    <WinoTuvalExtractionVersion>1.1.0</WinoTuvalExtractionVersion>
+    <WinoTuvalVersion>1.1.1</WinoTuvalVersion>
+    <WinoTuvalWindowsVersion>1.1.0</WinoTuvalWindowsVersion>
     <WinoTuvalAndroidVersion>1.0.0</WinoTuvalAndroidVersion>
     <WinoTuvaliOSVersion>1.0.0</WinoTuvaliOSVersion>
     <WinoTuvalmacOSVersion>1.0.0</WinoTuvalmacOSVersion>
@@ -58,6 +58,8 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <!-- The desktop relay socket (Wino.PushRelay.Socket); 10.0.13 and later fix CVE-2026-70159 in SignalR.Common. -->
     <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Graph" Version="6.10.0" />

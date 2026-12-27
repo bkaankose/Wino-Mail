@@ -53,6 +53,9 @@ public interface IWinoSynchronizerBase : IBaseSynchronizer
     /// </summary>
     Task<MailImportResult> ImportMailAsync(MailImportPackage package, CancellationToken cancellationToken = default);
 
+    /// <summary>Opens a session for storing many messages with <see cref="ImportMailAsync"/>'s rules.</summary>
+    IMailImportSession OpenMailImportSession();
+
     /// <summary>
     /// 1. Cancel active synchronization.
     /// 2. Stop all running tasks.

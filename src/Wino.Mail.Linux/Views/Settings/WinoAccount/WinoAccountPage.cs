@@ -140,24 +140,6 @@ internal sealed partial class WinoAccountPage(WinoAccountManagementPageViewModel
         return label;
     }
 
-    /// <summary>A rounded status pill (Active, Ended, Unlocked).</summary>
-    private static Gtk.Widget Pill(string text, bool success)
-    {
-        var label = Gtk.Label.New(text);
-        label.AddCssClass("caption");
-        label.AddCssClass(success ? "success" : "dim-label");
-        var frame = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
-        frame.AddCssClass("card");
-        label.SetMarginStart(10);
-        label.SetMarginEnd(10);
-        label.SetMarginTop(2);
-        label.SetMarginBottom(2);
-        frame.Append(label);
-        frame.SetValign(Gtk.Align.Center);
-        WinoA11y.Label(frame, text);
-        return frame;
-    }
-
 #if DEBUG
     internal static WinoAccountPage? Current { get; private set; }
 

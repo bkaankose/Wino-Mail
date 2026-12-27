@@ -32,6 +32,21 @@
                 <GradientStop Offset="0.5" Color="#2038BDF8" />
                 <GradientStop Offset="1" Color="#1A818CF8" />
             </LinearGradientBrush>
+            <!--
+                The reply bubbles of the reader (FluentFoldRowTemplate): the WinUI Expander brushes. The message area is pure
+                white or near black, where a few Expander brushes do not show, so those use the next one of the same family.
+            -->
+            <StaticResource x:Key="ReplyBubbleBackgroundBrush" ResourceKey="CardBackgroundFillColorSecondaryBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundPressedBrush" ResourceKey="ControlAltFillColorTertiaryBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderPointerOverBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderPressedBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleContentBackgroundBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleChevronBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
+            <StaticResource x:Key="ReplyBubbleChevronBackgroundPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
+            <StaticResource x:Key="ReplyBubbleForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
+            <StaticResource x:Key="ReplyBubbleSecondaryForegroundBrush" ResourceKey="TextFillColorSecondaryBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Name="Dark">
             <SolidColorBrush x:Key="AttachmentBrush">#fdcb6e</SolidColorBrush>
@@ -52,6 +67,17 @@
                 <GradientStop Offset="0.5" Color="#2038BDF8" />
                 <GradientStop Offset="1" Color="#1A818CF8" />
             </LinearGradientBrush>
+            <StaticResource x:Key="ReplyBubbleBackgroundBrush" ResourceKey="CardBackgroundFillColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundPointerOverBrush" ResourceKey="ControlFillColorSecondaryBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundPressedBrush" ResourceKey="ControlFillColorTertiaryBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderPointerOverBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderPressedBrush" ResourceKey="DividerStrokeColorDefaultBrush" />
+            <StaticResource x:Key="ReplyBubbleContentBackgroundBrush" ResourceKey="CardBackgroundFillColorSecondaryBrush" />
+            <StaticResource x:Key="ReplyBubbleChevronBackgroundPointerOverBrush" ResourceKey="SubtleFillColorSecondaryBrush" />
+            <StaticResource x:Key="ReplyBubbleChevronBackgroundPressedBrush" ResourceKey="SubtleFillColorTertiaryBrush" />
+            <StaticResource x:Key="ReplyBubbleForegroundBrush" ResourceKey="TextFillColorPrimaryBrush" />
+            <StaticResource x:Key="ReplyBubbleSecondaryForegroundBrush" ResourceKey="TextFillColorSecondaryBrush" />
         </ResourceDictionary>
         <ResourceDictionary x:Name="HighContrast">
             <StaticResource x:Key="AttachmentBrush" ResourceKey="SystemColorWindowTextColorBrush" />
@@ -68,6 +94,17 @@
             <StaticResource x:Key="WinoAccentIndicatorBrush" ResourceKey="SystemColorHighlightColorBrush" />
             <StaticResource x:Key="MailListUnreadSubjectBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="WinoAccountHeroBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundPointerOverBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="ReplyBubbleBackgroundPressedBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderBrush" ResourceKey="SystemColorButtonTextColorBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderPointerOverBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="ReplyBubbleBorderPressedBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="ReplyBubbleContentBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="ReplyBubbleChevronBackgroundPointerOverBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="ReplyBubbleChevronBackgroundPressedBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
+            <StaticResource x:Key="ReplyBubbleForegroundBrush" ResourceKey="SystemColorButtonTextColorBrush" />
+            <StaticResource x:Key="ReplyBubbleSecondaryForegroundBrush" ResourceKey="SystemColorButtonTextColorBrush" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

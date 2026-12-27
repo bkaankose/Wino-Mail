@@ -625,8 +625,16 @@ public sealed partial class AgentPlanExecutor
 
             try
             {
-                if (await service.OneClickUnsubscribeAsync(info).ConfigureAwait(false))
-                    unsubscribed.Add(mail);
+                if (!await service.OneClickUnsubscribeAsync(info).ConfigureAwait(false))
+                    continue;
+
+                unsubscribed.Add(mail);
+
+                if (services.GetService<IMailingListService>() is { } mailingLists
+                    && await mailingLists.GetOrAddAsync(mail, info).ConfigureAwait(false) is { } list)
+                {
+                    await mailingLists.SaveUnsubscribedAsync(list.Id, MailingListStatus.Unsubscribed).ConfigureAwait(false);
+                }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -668,6 +676,9 @@ public sealed partial class AgentPlanExecutor
 
             var message = await ReadMimeAsync(draft, ct).ConfigureAwait(false);
             if (message is null || message.To.Count + message.Cc.Count + message.Bcc.Count == 0)
+                continue;
+
+            if (message.Headers.Contains(Constants.OpenPgpDraftHeader))
                 continue;
 
             var alias = await ResolveSendingAliasAsync(account.Id, message).ConfigureAwait(false);

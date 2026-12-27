@@ -97,10 +97,13 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.ThemeEditorDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.ListPickerDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailClientImportDebugActions.Register(application);
+            Infrastructure.Diagnostics.MailFileImportDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountDialogDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.FolderCategoryDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailFiltersDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.VirtualFolderDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.MailingListDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.McpDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AutomaticRepliesDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountsDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountPagesDebugActions.Register(application, () => _services);
@@ -227,7 +230,10 @@ internal sealed class LinuxApplication
 
             _services = LinuxComposition.Create(bootstrap, () => _window, _options);
             DatabaseJournalRecovery.Recover(_services.GetRequiredService<IApplicationConfiguration>());
-            _services.GetRequiredService<LinuxWindowPresence>().HasWindow = window.Window.GetVisible();
+            // Notifications, AI apps and Wino Assistant show the window too, so the presence follows the window itself.
+            var presence = _services.GetRequiredService<LinuxWindowPresence>();
+            presence.HasWindow = window.Window.GetVisible();
+            Wino.Presentation.Linux.GtkSignals.OnNotify(window.Window, "visible", () => presence.HasWindow = window.Window.GetVisible());
             _services.GetRequiredService<AppLockCoordinator>().Unlocked += () => _ = RouteActivationsAsync();
             _infoBarRelay = InfoBarMessageRelay.Start(_services.GetRequiredService<IMessenger>(), _services.GetRequiredService<IMailDialogService>());
             await _services.GetRequiredService<ApplicationLifecycleCoordinator>().StartAsync(_services.GetRequiredService<GtkApplicationLifecycleHost>());
@@ -344,7 +350,6 @@ internal sealed class LinuxApplication
     {
         if (_stopping) return;
         window.Window.Present();
-        if (_services?.GetService<LinuxWindowPresence>() is { } presence) presence.HasWindow = true;
         Release();
     }
 
@@ -388,7 +393,6 @@ internal sealed class LinuxApplication
             try { services.GetRequiredService<WindowStateStore>().SavePlacement(window.CapturePlacement()); }
             catch (Exception exception) { Serilog.Log.Error(exception, "The window placement could not be saved."); }
         }
-        services.GetRequiredService<LinuxWindowPresence>().HasWindow = false;
         if (!quit)
         {
             sender.SetVisible(false);

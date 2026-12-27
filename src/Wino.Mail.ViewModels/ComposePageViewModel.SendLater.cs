@@ -77,7 +77,7 @@ public partial class ComposePageViewModel : IRecipient<ScheduledSendChanged>
 
         if (_scheduledSendService == null) return;
 
-        if (IsSmimeSignatureEnabled || IsSmimeEncryptionEnabled)
+        if (IsSmimeSignatureEnabled || IsSmimeEncryptionEnabled || IsOpenPgpSignatureEnabled || IsOpenPgpEncryptionEnabled)
         {
             _dialogService.InfoBarMessage(Translator.Info_UnsupportedFunctionalityTitle, Translator.SendLater_SmimeNotSupported, InfoBarMessageType.Warning);
             return;

@@ -45,6 +45,8 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
     private bool _isVariantShown;
     private bool _isReaderView;
     private int _loadVersion;
+    private int _shownVersion;
+    private bool _areReplyRowsStale;
 
     public EngineMailMessageReader(IMailView view,
                                    MailEngineHost engineHost,
@@ -61,9 +63,21 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
 
     /// <summary>
     /// The platform's look for the reply rows of conversation folding; null uses the engine's plain row.
-    /// It applies from the next message load.
+    /// It applies from the next message load, or to the open message with <see cref="RefreshReplyRows"/>.
     /// </summary>
     public FoldRowTemplate? FoldRowTemplate { get; set; }
+
+    /// <summary>
+    /// The app's date and time format for the date in a reply row. It takes a UTC or a local time and is called on the
+    /// engine's worker thread. Null shows the date as the reply's header has it.
+    /// </summary>
+    public Func<DateTime, string>? ReplyDateFormatter { get; set; }
+
+    /// <summary>
+    /// The picture for a reply row from the sender's name and address, for a template that shows one. It is called on the
+    /// engine's worker thread and must not wait; <see cref="RefreshReplyRows"/> shows a picture that arrives later.
+    /// </summary>
+    public Func<string?, string?, ReplyPicture?>? ReplyPictureSource { get; set; }
 
     /// <summary>True while a message is loaded, also when a translated variant of it is on screen.</summary>
     public bool HasMessage => _content is not null;
@@ -239,9 +253,16 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
         }
 
         _message = message;
+        _shownVersion = version;
         _accessibleText = accessibleText;
         _loadOptions = CreateLoadOptions(options, false);
         _isVariantShown = false;
+
+        if (_areReplyRowsStale)
+        {
+            _areReplyRowsStale = false;
+            RefreshReplyRows();
+        }
 
         // The view creates its reader session with the first load, so a view that showed nothing before is watched now.
         WatchInsights();
@@ -285,6 +306,25 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
 
         if (version == Volatile.Read(ref _loadVersion))
             _isVariantShown = false;
+    }
+
+    /// <summary>
+    /// Shows the reply rows again after their look, a date format or a picture changed. The message is not loaded again:
+    /// the scroll position and the open replies stay as they are.
+    /// </summary>
+    public void RefreshReplyRows()
+    {
+        if (Volatile.Read(ref _loadVersion) != _shownVersion)
+        {
+            _areReplyRowsStale = true;
+            return;
+        }
+
+        if (_loadOptions is not { ReplyRow: not null } loadOptions)
+            return;
+
+        _loadOptions = loadOptions with { ReplyRow = CreateReplyRow(), FoldRowTemplate = FoldRowTemplate };
+        _view.Reader?.UpdateReplyRows(_loadOptions.ReplyRow!, FoldRowTemplate);
     }
 
     public MailFindResult Find(string query, MailFindDirection direction)
@@ -342,10 +382,36 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
     }
 
     // The engine asks on its worker thread, so the fallback title is read here, on the caller's.
-    private static Func<TrimmedBlock, FoldRowContent?> CreateReplyRow(string fallbackTitle)
-        => block => new FoldRowContent(
-            string.IsNullOrWhiteSpace(block.SenderName) ? block.SenderAddress ?? fallbackTitle : block.SenderName,
-            block.HeaderText);
+    private Func<TrimmedBlock, FoldRowContent?> CreateReplyRow()
+    {
+        var fallbackTitle = Wino.Core.Domain.Translator.Reader_EarlierMessageRowTitle;
+        var dateOnly = FoldRowTemplate?.Bubbles == true;
+        var formatDate = dateOnly ? ReplyDateFormatter : null;
+
+        var pictures = ReplyPictureSource;
+
+        return block =>
+        {
+            var picture = pictures?.Invoke(block.SenderName, block.SenderAddress);
+
+            return new FoldRowContent(
+                string.IsNullOrWhiteSpace(block.SenderName) ? block.SenderAddress ?? fallbackTitle : block.SenderName,
+                formatDate is not null && ReplyHeaderDate.ReadMoment(block) is { } date ? formatDate(date)
+                    : dateOnly ? ReplyHeaderDate.Read(block) ?? (IsHeaderDated(block) ? block.HeaderText : null)
+                    : block.HeaderText)
+            {
+                Initials = picture?.Initials,
+                PictureColor = picture?.Color,
+                Picture = picture?.Image ?? default
+            };
+        };
+    }
+
+    // A header without a digit outside its address names no date, and the row shows its sender already.
+    private static bool IsHeaderDated(TrimmedBlock block)
+        => string.IsNullOrWhiteSpace(block.SenderName)
+            || block.HeaderText is { } header
+                && (block.SenderAddress is { Length: > 0 } address ? header.Replace(address, string.Empty, StringComparison.OrdinalIgnoreCase) : header).Any(char.IsDigit);
 
     private ReaderLoadOptions CreateLoadOptions(MailRenderingOptions? options, bool keepScrollPosition)
     {
@@ -367,7 +433,7 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
             FoldTrimmedContent = options?.FoldEarlierMessages != true ? TrimmedKinds.None
                 : options.FoldConversation ? TrimmedKinds.Reply | TrimmedKinds.Signature
                 : TrimmedKinds.Quote | TrimmedKinds.Signature,
-            ReplyRow = options?.FoldConversation == true ? CreateReplyRow(Wino.Core.Domain.Translator.Reader_EarlierMessageRowTitle) : null,
+            ReplyRow = options?.FoldConversation == true ? CreateReplyRow() : null,
             FoldRowTemplate = FoldRowTemplate,
 
             // Block all covers images only inside the engine; web fonts and font style sheets are their own switches.

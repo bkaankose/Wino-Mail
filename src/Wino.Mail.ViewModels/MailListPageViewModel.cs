@@ -1722,6 +1722,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         var draftOptions = new DraftCreationOptions
         {
             Reason = reason,
+            OpensInComposer = true,
             ReferencedMessage = new ReferencedMessage
             {
                 MimeMessage = mimeInformation.MimeMessage,

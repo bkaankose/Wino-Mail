@@ -70,6 +70,8 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
     private readonly MailView _mailView;
     private readonly EngineReaderPresentation _readerPresentation;
     private readonly EngineMailMessageReader _messageReader;
+    private readonly ReplyBubblePresenter _replyBubbles;
+    private Guid? _replyAccountId;
 
     // Selections can overlap: one message's render may still be awaiting its intelligence context
     // when the next arrives. Only the newest render is allowed to touch reader state.
@@ -112,10 +114,9 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             App.Current.Services.GetRequiredService<MailEngineHost>(),
             _readerPresentation,
             ViewModel.SecureMimeContextFactory,
-            () => ViewModel.ShouldStripLinkTrackingParameters)
-        {
-            FoldRowTemplate = FluentFoldRowTemplate.Instance
-        };
+            () => ViewModel.ShouldStripLinkTrackingParameters);
+        _replyBubbles = FluentReplyBubbles.Create(_messageReader, ReplyPalette, _preferencesService,
+            App.Current.Services.GetRequiredService<IContactService>(), () => _replyAccountId);
         _messageReader.InsightsChanged += MessageReader_InsightsChanged;
         _messageReader.TrackersChanged += MessageReader_TrackersChanged;
 
@@ -267,6 +268,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             // The header becomes visible before cloud/local metadata finishes loading.
             intelligenceLoadingTask = LoadIntelligenceContextAsync();
 
+            _replyAccountId = request.AccountId;
             _messageReader.IsReaderView = IsReaderViewEnabled;
             var renderModel = await _messageReader.RenderAsync(request, cancellationToken);
 
@@ -477,7 +479,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             AutomationId = "MailRenderingSelectAll"
         });
 
-        EngineContextMenu.Show(_mailView, new Windows.Foundation.Point(request.ViewPoint.X, request.ViewPoint.Y), entries, MailRendererHost.ActualTheme);
+        EngineContextMenu.Show(_mailView, new Windows.Foundation.Point(request.ViewPoint.X, request.ViewPoint.Y), entries);
     }
 
     private static async Task CopyImageToClipboardAsync(MailResource image)
@@ -765,6 +767,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         DispatcherQueue.TryEnqueue(() =>
         {
             ViewModel.ApplyApplicationTheme(message.IsUnderlyingThemeDark);
+            _replyBubbles.Apply();
             ApplyReadingPaneCardStyle();
         });
     }
@@ -914,6 +917,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         WeakReferenceMessenger.Default.Register<ApplicationThemeChanged>(this);
         _intelligence.Attach();
         AttachAccessibility();
+        _replyBubbles.StartWatching();
     }
 
     protected override void UnregisterRecipients()
@@ -923,6 +927,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
         WeakReferenceMessenger.Default.Unregister<ApplicationThemeChanged>(this);
         _intelligence.Detach();
         DetachAccessibility();
+        _replyBubbles.StopWatching();
     }
 
     public string GetHeaderAutomationName(string? subject, DateTime creationDate, TimeFormatPreference timeFormat)

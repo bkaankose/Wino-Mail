@@ -74,6 +74,9 @@ public interface ISynchronizationManager
     /// <summary>Stores a message moved from another account through the account's synchronizer.</summary>
     Task<MailImportResult> ImportMailAsync(Guid accountId, MailImportPackage package, CancellationToken cancellationToken = default);
 
+    /// <summary>Opens a session that stores many messages through the account's synchronizer.</summary>
+    Task<IMailImportSession> OpenMailImportSessionAsync(Guid accountId);
+
     /// <summary>
     /// Records the Message-ID as already announced for the account, so the synchronization that brings a moved
     /// message does not show it as new mail.

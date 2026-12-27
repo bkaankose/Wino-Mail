@@ -12,6 +12,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Integration;
+using Wino.Services.Interfaces;
 using Wino.Services.Models.MailItem;
 
 namespace Wino.Providers.Outlook.Synchronizers;
@@ -30,44 +31,45 @@ public partial class OutlookSynchronizer
 
     public override bool SupportsMailImport => _mailImportTokenProvider is not null;
 
+    public override IMailImportSession OpenMailImportSession()
+        => _mailImportTokenProvider is null
+            ? throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, GetType()))
+            : new ImapImportSession(this);
+
     public override async Task<MailImportResult> ImportMailAsync(MailImportPackage package, CancellationToken cancellationToken = default)
     {
-        if (_mailImportTokenProvider is null)
-            throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, GetType()));
+        await using var session = OpenMailImportSession();
+        return await session.ImportMailAsync(package, cancellationToken).ConfigureAwait(false);
+    }
 
-        // The IMAP sign-in opens the signed-in user's own mailbox, so a shared mailbox's folder is never found there.
-        if (package.TargetFolder?.IsInSharedMailbox == true)
-            throw new InvalidMoveTargetException(InvalidMoveTargetReason.CrossAccountNotSupported);
-
+    private async Task<ImapClient> ConnectForImportAsync(CancellationToken cancellationToken)
+    {
         var token = await _mailImportTokenProvider.GetMailImportTokenAsync(Account, cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrEmpty(token))
             throw new MailImportUnavailableException(MailImportUnavailableReason.AuthorizationRequired, "The account has not granted Exchange Online IMAP access.");
 
         var userName = string.IsNullOrWhiteSpace(Account.AuthenticationAddress) ? Account.Address : Account.AuthenticationAddress;
 
-        using var client = new ImapClient { Timeout = (int)TimeSpan.FromMinutes(2).TotalMilliseconds };
-
-        await client.ConnectAsync(ExchangeOnlineImapHost, ExchangeOnlineImapPort, SecureSocketOptions.SslOnConnect, cancellationToken).ConfigureAwait(false);
+        var client = new ImapClient { Timeout = (int)TimeSpan.FromMinutes(2).TotalMilliseconds };
 
         try
         {
+            await client.ConnectAsync(ExchangeOnlineImapHost, ExchangeOnlineImapPort, SecureSocketOptions.SslOnConnect, cancellationToken).ConfigureAwait(false);
             await client.AuthenticateAsync(new SaslMechanismOAuth2(userName, token), cancellationToken).ConfigureAwait(false);
+            return client;
         }
         catch (MailKit.Security.AuthenticationException ex)
         {
+            client.Dispose();
+
             // Exchange Online answers "AUTHENTICATE failed" both for a mailbox with IMAP turned off and for a token
             // it does not accept; neither is fixed by trying the next message.
             throw new MailImportUnavailableException(MailImportUnavailableReason.SignInRejected, ex.Message, ex);
         }
-
-        try
+        catch
         {
-            var folder = await ResolveImportFolderAsync(client, package.TargetFolder, cancellationToken).ConfigureAwait(false);
-            return await ImapMailImport.AppendAsync(folder, client.AppendLimit, package, cancellationToken).ConfigureAwait(false);
-        }
-        finally
-        {
-            await client.DisconnectAsync(true, CancellationToken.None).ConfigureAwait(false);
+            client.Dispose();
+            throw;
         }
     }
 
@@ -135,5 +137,68 @@ public partial class OutlookSynchronizer
         };
 
         return role is { } specialFolder ? client.GetFolder(specialFolder) : null;
+    }
+
+    /// <summary>Keeps one signed-in IMAP connection for all messages, and opens a new one after it failed.</summary>
+    private sealed class ImapImportSession(OutlookSynchronizer synchronizer) : IMailImportSession
+    {
+        private readonly Dictionary<string, IMailFolder> _folders = new(StringComparer.Ordinal);
+        private ImapClient _client;
+
+        public async Task<MailImportResult> ImportMailAsync(MailImportPackage package, CancellationToken cancellationToken = default)
+        {
+            // The IMAP sign-in opens the signed-in user's own mailbox, so a shared mailbox's folder is never found there.
+            if (package.TargetFolder?.IsInSharedMailbox == true)
+                throw new InvalidMoveTargetException(InvalidMoveTargetReason.CrossAccountNotSupported);
+
+            if (_client is not { IsConnected: true, IsAuthenticated: true })
+            {
+                Close();
+                _client = await synchronizer.ConnectForImportAsync(cancellationToken).ConfigureAwait(false);
+            }
+
+            try
+            {
+                var remoteFolderId = package.TargetFolder.RemoteFolderId ?? string.Empty;
+
+                if (!_folders.TryGetValue(remoteFolderId, out var folder))
+                {
+                    folder = await synchronizer.ResolveImportFolderAsync(_client, package.TargetFolder, cancellationToken).ConfigureAwait(false);
+                    _folders[remoteFolderId] = folder;
+                }
+
+                return await ImapMailImport.AppendAsync(folder, _client.AppendLimit, package, cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not (ImapCommandException or InvalidOperationException))
+            {
+                // Only an answer of the server, or a refusal before anything was sent, leaves the connection usable.
+                Close();
+                throw;
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try
+            {
+                if (_client is { IsConnected: true })
+                    await _client.DisconnectAsync(true, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The mail is stored; only the goodbye was lost.
+            }
+            finally
+            {
+                Close();
+            }
+        }
+
+        private void Close()
+        {
+            _client?.Dispose();
+            _client = null;
+            _folders.Clear();
+        }
     }
 }

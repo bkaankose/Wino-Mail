@@ -41,6 +41,11 @@ internal sealed class LinuxEngineSystemSettings
 
     public bool IsHighContrast => Adw.StyleManager.GetDefault().GetHighContrast();
 
+    /// <summary>The app's accent, or the system's when the theme has none, as #RRGGBB.</summary>
+    public string? AccentHex => Accent is { } accent ? $"#{accent.R:X2}{accent.G:X2}{accent.B:X2}" : null;
+
+    private WinoRgba? Accent => WinoRgba.FromHexString(_themes.AccentColor) ?? WinoRgba.FromHexString(_themes.GetSystemAccentColorHex());
+
     /// <summary>The interface scale for mail content (the reader's text zoom); the desktop's own text scale does not reach mail bodies.</summary>
     public static float TextScale => LinuxUiScaleController.AppliedPercent / 100f;
 
@@ -51,8 +56,7 @@ internal sealed class LinuxEngineSystemSettings
     {
         if (_settings is not { } settings) return;
         settings.HighContrast = IsHighContrast;
-        var accent = WinoRgba.FromHexString(_themes.AccentColor) ?? WinoRgba.FromHexString(_themes.GetSystemAccentColorHex());
-        if (accent is { } color)
+        if (Accent is { } color)
         {
             settings.SelectionColor = new Rgba(color.R, color.G, color.B, 255);
             settings.SelectionTextColor = Rgba.White;

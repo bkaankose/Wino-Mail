@@ -19,6 +19,7 @@ public static partial class MacViewModelRegistration
         // ViewModels come from the shared RegisterWinoViewModels list.
         services.AddTransient<AboutPageViewController>();
         services.AddTransient<AppPreferencesPageViewController>();
+        services.AddTransient<McpServerPageViewController>();
         services.AddTransient<MessageListPageViewController>();
         services.AddTransient<PersonalizationPageViewController>();
         services.AddTransient<ManageAccountsPageViewController>();

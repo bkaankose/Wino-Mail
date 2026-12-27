@@ -50,7 +50,7 @@ public sealed partial class ComposePageViewController
         MacDebugBridge.Register("compose-options", _ => OnUIAsync(() =>
         {
             _formatToolbar.SelectTab(2);
-            return $"smimeAvailable={ViewModel.IsSmimeAvailable} certificates={ViewModel.AvailableCertificates.Count} sign={ViewModel.IsSmimeSignatureEnabled} encrypt={ViewModel.IsSmimeEncryptionEnabled} readReceipt={ViewModel.IsReadReceiptRequested}";
+            return $"smimeAvailable={ViewModel.IsSmimeAvailable} certificates={ViewModel.AvailableCertificates.Count} sign={ViewModel.IsSmimeSignatureEnabled} encrypt={ViewModel.IsSmimeEncryptionEnabled} openPgpAvailable={ViewModel.IsOpenPgpAvailable} openPgpSign={ViewModel.IsOpenPgpSignatureEnabled} openPgpEncrypt={ViewModel.IsOpenPgpEncryptionEnabled} readReceipt={ViewModel.IsReadReceiptRequested}";
         }));
         MacDebugBridge.Register("compose-find", async args =>
         {

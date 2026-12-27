@@ -152,7 +152,7 @@ public class TranslationService : ITranslationService
 
     public List<AppLanguageModel> GetAvailableLanguages() => CreateAvailableLanguages();
 
-    private static List<AppLanguageModel> CreateAvailableLanguages()
+    public static List<AppLanguageModel> CreateAvailableLanguages()
         =>
         [
             new AppLanguageModel(AppLanguage.Chinese, "Chinese (Simplified)", "zh-CN"),

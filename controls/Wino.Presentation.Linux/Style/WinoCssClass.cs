@@ -39,7 +39,6 @@ public static class WinoCssClass
     public const string ReaderBody = "wino-reader-body";
     public const string ReaderLoading = "wino-reader-loading";
     public const string Recipient = "wino-recipient";
-    public const string StatusDot = "wino-status-dot";
 
     public const string Avatar = "wino-avatar";
     public const string AvatarPrefix = "wino-avatar-";

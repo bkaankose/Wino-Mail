@@ -66,7 +66,7 @@ public sealed partial class MailRenderingPage
             return;
 
         e.Handled = true;
-        EngineContextMenu.Show(_mailView, position, CreateDateEntries(date), MailRendererHost.ActualTheme);
+        EngineContextMenu.Show(_mailView, position, CreateDateEntries(date));
     }
 
     private List<ContextFlyoutMenuEntry> CreateDateEntries(MailDetectedDate date)

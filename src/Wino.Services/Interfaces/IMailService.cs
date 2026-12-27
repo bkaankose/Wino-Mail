@@ -138,6 +138,9 @@ public interface IMailService
     /// Returns all mails for given folder id.
     /// </summary>
     /// <param name="folderId">Folder id to get mails for</param>
+    /// <summary>Every stored copy of a conversation's mails in all folders of the account, oldest first.</summary>
+    Task<List<MailCopy>> GetConversationMailsAsync(Guid accountId, string threadId);
+
     Task<List<MailCopy>> GetMailsByFolderIdAsync(Guid folderId);
     Task<List<MailCopy>> GetImapSynchronizationMailsAsync(Guid folderId);
 

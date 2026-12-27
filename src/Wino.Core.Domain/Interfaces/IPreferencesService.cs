@@ -522,6 +522,11 @@ public interface IPreferencesService : INotifyPropertyChanged
     bool IsConversationFoldingEnabled { get; set; }
 
     /// <summary>
+    /// Setting: How each separately folded earlier message looks in the reader.
+    /// </summary>
+    ConversationReplyStyle ConversationReplyStyle { get; set; }
+
+    /// <summary>
     /// Setting: Show the bookings, orders and deliveries a sender describes with structured data as cards above the message.
     /// </summary>
     bool IsActionCardsEnabled { get; set; }

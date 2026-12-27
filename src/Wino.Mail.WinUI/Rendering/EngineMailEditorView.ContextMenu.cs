@@ -133,7 +133,7 @@ public sealed partial class EngineMailEditorView
             "EditorContextSelectAll",
             shortcut: new ContextFlyoutShortcut("Ctrl+A", "A", Control: true)));
 
-        EngineContextMenu.Show(_view, new Point(request.ViewPoint.X, request.ViewPoint.Y), entries, IsEditorDarkMode ? ElementTheme.Dark : ElementTheme.Light);
+        EngineContextMenu.Show(_view, new Point(request.ViewPoint.X, request.ViewPoint.Y), entries);
     }
 
     /// <summary>A date the local model marked in the user's text opens an event or a task, when the host handles them.</summary>

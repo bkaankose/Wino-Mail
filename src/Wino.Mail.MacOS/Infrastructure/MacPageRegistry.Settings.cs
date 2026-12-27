@@ -31,6 +31,7 @@ public sealed partial class MacPageRegistry
 
         Register<AppPreferencesPageViewController>(WinoPage.AppPreferencesPage, MacPageHost.SettingsWindow);
         Register<OnDeviceAiPageViewController>(WinoPage.OnDeviceAiPage, MacPageHost.SettingsWindow);
+        Register<McpServerPageViewController>(WinoPage.McpServerPage, MacPageHost.SettingsWindow);
         Register<MessageListPageViewController>(WinoPage.MessageListPage, MacPageHost.SettingsWindow);
         Register<AboutPageViewController>(WinoPage.AboutPage, MacPageHost.SettingsWindow);
         Register<PersonalizationPageViewController>(WinoPage.PersonalizationPage, MacPageHost.SettingsWindow);

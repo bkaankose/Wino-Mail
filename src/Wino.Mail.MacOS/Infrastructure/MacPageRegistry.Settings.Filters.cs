@@ -15,5 +15,6 @@ public sealed partial class MacPageRegistry
         // Virtual folders: the list, then the editor with a VirtualFolderEditorNavigationParameter.
         Register<VirtualFoldersPageViewController>(WinoPage.VirtualFoldersPage, MacPageHost.SettingsWindow);
         Register<VirtualFolderEditorPageViewController>(WinoPage.VirtualFolderEditorPage, MacPageHost.SettingsWindow);
+        Register<MailingListsPageViewController>(WinoPage.MailingListsPage, MacPageHost.SettingsWindow);
     }
 }

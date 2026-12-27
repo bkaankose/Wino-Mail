@@ -59,6 +59,7 @@ public partial class MailService : BaseDatabaseService, IMailService
     private readonly IMailAttachmentIndexService _attachmentIndex;
     private readonly ILocalAiAvailability _localAiAvailability;
     private readonly IMailRecipientReader _recipientReader;
+    private readonly IOpenPgpService _openPgp;
 
     // Files whose To line was looked up in this session, so a row that has none is not read again on every page.
     private readonly ConcurrentDictionary<Guid, byte> _toDisplayLookups = new();
@@ -84,8 +85,10 @@ public partial class MailService : BaseDatabaseService, IMailService
                        IMailFollowUpService followUps = null,
                        IMailAttachmentIndexService attachmentIndex = null,
                        ILocalAiAvailability localAiAvailability = null,
-                       IMailRecipientReader recipientReader = null) : base(databaseService, messenger)
+                       IMailRecipientReader recipientReader = null,
+                       IOpenPgpService openPgp = null) : base(databaseService, messenger)
     {
+        _openPgp = openPgp;
         _recipientReader = recipientReader;
         _localAiAvailability = localAiAvailability;
         _attachmentIndex = attachmentIndex;
@@ -115,7 +118,19 @@ public partial class MailService : BaseDatabaseService, IMailService
         var composerAccount = await _accountService.GetAccountAsync(accountId).ConfigureAwait(false);
         var referencedSharedMailboxFolder = await GetReferencedSharedMailboxFolderAsync(composerAccount, draftCreationOptions).ConfigureAwait(false);
         var selectedAlias = await ResolveDraftAliasAsync(composerAccount, draftCreationOptions, referencedSharedMailboxFolder).ConfigureAwait(false);
-        var createdDraftMimeMessage = await CreateDraftMimeAsync(composerAccount, draftCreationOptions, selectedAlias).ConfigureAwait(false);
+        var decryptedReference = OpenEncryptedReference(composerAccount, draftCreationOptions, selectedAlias);
+        var createdDraftMimeMessage = await CreateDraftMimeAsync(composerAccount, decryptedReference ?? draftCreationOptions, selectedAlias).ConfigureAwait(false);
+        draftCreationOptions.CompleteMessage?.Invoke(createdDraftMimeMessage);
+        var previewText = NormalizePreviewText(createdDraftMimeMessage.TextBody);
+
+        if (decryptedReference != null)
+        {
+            // The quoted text was encrypted, so neither the server nor the database may get it as plain text.
+            new OpenPgpDraftOptions(Sign: true, Encrypt: true).Write(createdDraftMimeMessage);
+            createdDraftMimeMessage = _openPgp.EncryptDraft(createdDraftMimeMessage)
+                ?? throw new MimePersistenceException(Translator.OpenPgp_OwnKeyCannotEncrypt);
+            previewText = string.Empty;
+        }
 
         // A reply or forward of mail in a shared mailbox is drafted in that mailbox, so it is sent from there.
         var draftFolder = referencedSharedMailboxFolder == null
@@ -138,10 +153,10 @@ public partial class MailService : BaseDatabaseService, IMailService
             CreationDate = DateTime.UtcNow,
             FromAddress = selectedAlias?.AliasAddress ?? primaryAlias?.AliasAddress ?? composerAccount.Address,
             FromName = string.IsNullOrWhiteSpace(selectedAlias?.AliasSenderName) ? composerAccount.SenderName : selectedAlias.AliasSenderName,
-            HasAttachments = false,
+            HasAttachments = draftCreationOptions.CompleteMessage != null && createdDraftMimeMessage.HasMailAttachments(),
             Importance = MailImportance.Normal,
             Subject = createdDraftMimeMessage.Subject,
-            PreviewText = NormalizePreviewText(createdDraftMimeMessage.TextBody),
+            PreviewText = previewText,
             IsRead = true,
             IsDraft = true,
             FolderId = draftFolder.Id,
@@ -187,9 +202,25 @@ public partial class MailService : BaseDatabaseService, IMailService
             throw;
         }
 
-        ReportUIChange(new DraftCreated(copy, composerAccount));
+        if (draftCreationOptions.IsCreatedInBackground)
+            ReportUIChange(new MailAddedMessage(copy, EntityUpdateSource.ClientUpdated));
+        else
+            ReportUIChange(new DraftCreated(copy, composerAccount));
 
         return (copy, createdDraftMimeMessage.GetBase64MimeMessage());
+    }
+
+    public async Task<List<MailCopy>> GetConversationMailsAsync(Guid accountId, string threadId)
+    {
+        if (string.IsNullOrEmpty(threadId))
+            return [];
+
+        var mails = await Connection.QueryAsync<MailCopy>(
+            "SELECT MailCopy.* FROM MailCopy INNER JOIN MailItemFolder ON MailCopy.FolderId = MailItemFolder.Id " +
+            "WHERE MailItemFolder.MailAccountId = ? AND MailCopy.ThreadId = ? ORDER BY MailCopy.CreationDate",
+            accountId, threadId).ConfigureAwait(false);
+
+        return await HydrateMailCopiesAsync(mails).ConfigureAwait(false);
     }
 
     public async Task<List<MailCopy>> GetMailsByFolderIdAsync(Guid folderId)
@@ -2860,6 +2891,37 @@ public partial class MailService : BaseDatabaseService, IMailService
         => package?.CategoryNames == null
             ? Task.CompletedTask
             : _mailCategoryService.ReplaceMailAssignmentsAsync(accountId, mailCopy.UniqueId, package.CategoryNames);
+
+    /// <summary>
+    /// The options with the decrypted message, when the new draft can be stored encrypted. Otherwise null, and the draft
+    /// quotes nothing of the encrypted message.
+    /// </summary>
+    private DraftCreationOptions OpenEncryptedReference(MailAccount account, DraftCreationOptions options, MailAccountAlias selectedAlias)
+    {
+        if (_openPgp == null || options is not { OpensInComposer: true, ReferencedMessage.MimeMessage: { } referenced }
+            || !_providers.GetTraits(account.ProviderType).SendsRawMime
+            || _openPgp.FindOwnKey(selectedAlias?.AliasAddress) == null)
+        {
+            return null;
+        }
+
+        var opened = _openPgp.Open(referenced);
+
+        if (!opened.IsDecrypted)
+            return null;
+
+        // The subject of the draft is not encrypted, so an encrypted subject stays out of it.
+        opened.Message.Subject = referenced.Subject ?? string.Empty;
+
+        return new DraftCreationOptions
+        {
+            Reason = options.Reason,
+            InitialBodyText = options.InitialBodyText,
+            MailToUri = options.MailToUri,
+            OpensInComposer = true,
+            ReferencedMessage = new ReferencedMessage { MailCopy = options.ReferencedMessage.MailCopy, MimeMessage = opened.Message }
+        };
+    }
 
     private async Task<MimeMessage> CreateDraftMimeAsync(MailAccount account, DraftCreationOptions draftCreationOptions, MailAccountAlias selectedAlias)
     {

@@ -9,6 +9,7 @@ using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Connectivity;
 using Wino.Core.Domain.Models.Contacts;
@@ -37,6 +38,12 @@ public interface IMailDialogService : IDialogServiceBase
     /// Announces the Product Hunt launch. True for Open Product Hunt, false for a dismissal, null when the dialog was not shown.
     /// </summary>
     Task<bool?> ShowProductHuntLaunchAsync() => Task.FromResult<bool?>(null);
+
+    /// <summary>
+    /// Lets the user choose which of their addresses gets a new OpenPGP key. Null when the user cancels, or when the head has
+    /// no such dialog.
+    /// </summary>
+    Task<string?> ShowCreateOpenPgpKeyDialogAsync(IReadOnlyList<string> addresses) => Task.FromResult<string?>(null);
 
     void ShowReadOnlyCalendarMessage();
 
@@ -137,6 +144,14 @@ public interface IMailDialogService : IDialogServiceBase
     /// <returns>The accounts the user picked, or null when the user cancels.</returns>
     Task<List<MailClientImportCandidate>?> ShowMailClientImportDialogAsync()
         => Task.FromResult<List<MailClientImportCandidate>?>(null);
+
+    /// <summary>
+    /// Reads a mail file and lets the user pick its folders and the account that receives them. A head without the
+    /// dialog returns null.
+    /// </summary>
+    /// <returns>The import to start, or null when the user cancels.</returns>
+    Task<MailFileImportRequest?> ShowMailFileImportDialogAsync(string filePath)
+        => Task.FromResult<MailFileImportRequest?>(null);
 
     /// <summary>
     /// Displays a dialog to the user for reordering accounts.

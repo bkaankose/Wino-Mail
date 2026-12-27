@@ -109,6 +109,22 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** The other app must be installed on the same computer.
 - **Code:** `src/Wino.Core/Services/MailClientImport/MailClientAccountImportService.cs`, `src/Wino.Mail.WinUI/Dialogs/MailClientImportDialog.xaml`
 
+### Import mail from an Outlook data file
+- **What:** Reads an Outlook data file (.pst or .ost) and uploads its mail to an account you pick. The folders of the file are created below one new folder, with the original dates, read state, flags and attachments. Contacts, calendars, tasks and notes in the file are not imported.
+- **Where:**
+  - Windows, macOS, Linux: Settings > General > Backup and restore > "Import mail" > "Choose file". The dialog shows "Account", "New folder for the imported mail" and "Folders to import". Progress and "Cancel" stay on the page, and the import continues when you leave it.
+  - iPhone, iPad, Android: not available.
+- **Needs:**
+  - An Outlook, Gmail, IMAP or Exchange (EWS or MAPI) account. POP3 and Exchange ActiveSync accounts cannot receive imported mail.
+  - An Outlook account asks for one more permission the first time, the same one as moving mail from another account.
+  - Close Outlook first when it has the file open.
+- **Good to know:**
+  - The mail uses the storage of the account's server.
+  - Importing the same file into the same folder again skips the mail that is already there, so a cancelled import continues.
+  - Mail older than the account's synchronization range is uploaded but not shown in Wino; the dialog says so.
+  - "Deleted Items" of the file is not picked at first.
+- **Code:** `src/Wino.Core/Services/MailFileImport/MailFileImportService.cs`, `src/Wino.Core/Services/MailFileImport/Pst/`, `src/Wino.Mail.WinUI/Dialogs/MailFileImportDialog.xaml`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.MailFileImport.cs`, `src/Wino.Mail.Linux/Views/Dialogs/MailFileImportDialog.cs`
+
 ### Restore a backup
 - **What:** Restores your accounts and settings from a backup file or from your Wino Account.
 - **Where:** All platforms: Welcome screen > "Your Wino Account" / "Backup file". Windows, macOS and Linux also have Settings > General > Backup and restore.
@@ -419,6 +435,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** On Outlook and Exchange the block "Runs on your mail server, also when Wino is closed". Elsewhere it "Runs while Wino syncs this account".
 - **Code:** `src/Wino.Mail.WinUI/Dialogs/BlockSenderDialog.xaml`, `src/Wino.Mail.Linux/Views/Dialogs/BlockSenderDialog.cs`
 
+### Mailing lists
+- **What:** "Scan" reads the mail on this device and shows every sender you can unsubscribe from, with the mail count of the last 30 days. You can scan again at any time, and stop a scan. Select senders and choose "Unsubscribe": one-click lists get the request, lists that take an email get one from your account, and the others stay with "Open website". The "Unsubscribed" tab keeps the ones you left; a scan never removes them. A sender that still sends mail more than 3 days later shows "Still sending" with "Block sender" and "Unsubscribe again".
+- **Where:**
+  - Windows, macOS, Linux: Settings > Mail > "Mailing lists", or "See all mailing lists" after you unsubscribe from an open message.
+- **Needs:** The message must have an unsubscribe header. Wino lists nothing before the first scan, and a scan finds only senders in downloaded mail. While the first synchronization or the background download of an account is not complete, the page shows "Not all mail is on this device yet" with the account names. Mail in Junk, Sent, Drafts and shared mailboxes is left out. Exchange accounts write the unsubscribe email in the composer instead of sending it.
+- **Code:** `src/Wino.Services/MailingListScanner.cs`, `src/Wino.Services/MailingListService.cs`, `src/Wino.Core/Services/MailingListUnsubscriber.cs`, `src/Wino.Mail.ViewModels/MailingListsPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/MailingListsPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/MailingListsPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/MailingListsPage.cs`
+
 ### Focused Inbox
 - **What:** Splits the Inbox into Focused and Other. Messages can be moved between the two, and you can always move a sender's mail to one of them.
 - **Where:**
@@ -563,7 +586,8 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **What:** These are all on the Rendering page:
   - "Default font", "Font Family" and "Font Size".
   - "Dark mode for messages", with "How messages are darkened": "Adapt colors (recommended)" or "Invert everything".
-  - "Hide earlier messages in replies" and "Fold each earlier message separately".
+  - "Hide earlier messages in replies" and "Fold each earlier message separately". On Windows, macOS and Linux the second one shows each earlier message as its own bubble that opens and closes alone, with the date in the app's date and clock format, in the look of that system (macOS: a triangle on the left; Linux: a card with an arrow on the right); iPhone, iPad and Android show a row per message.
+  - "Earlier message style" (Windows, macOS and Linux, visible when both switches are on): "One line", "Picture and two lines" (default, with the contact picture) or "Compact group" (names in one column as wide as the longest, at most 20 characters, and the first words of each closed message). A preview below shows the style in the reader's theme, and an open message changes at once.
   - "Save attachments to" (Windows, macOS and Linux, under Reading): "Ask every time" or "This folder" with "Browse". The folder is kept on this device only: it is not synced or backed up. A folder that is gone (a removed drive) asks again.
   - Under "Writing": "Font for new messages", "Reply style", "Composer spellchecker", "Auto-correct", "Spellchecking language", "Suggest contacts when I type @" with "Add contact to", and "Keep formatting when pasting".
   - Windows, macOS and Linux: "Spellchecking languages" is a drop-down with a check box per language the system can check (Windows lists the languages added in Settings > Time & language > Language & region; macOS and Linux list their installed dictionaries), and the composer's spell check menu checks several too. Each word is judged by the checked languages written in its alphabet (all checked languages when none is): a Hebrew word by Hebrew, a Latin word by English and Turkish together, and it is marked only when none of those languages knows it, so mail in two languages (Hebrew and English, Turkish and English) is checked in both; its suggestions come from the language that marked it. Auto-correct follows the same rule: it uses the first checked language of the word's alphabet and leaves words another of them knows. iPhone, iPad and Android pick one language; picking one there replaces the list.
@@ -748,12 +772,21 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailCategoryManagementPage.xaml`, `src/Wino.Mail.ViewModels/MenuItems/MailCategoryMenuItem.cs`
 
 ### S/MIME signing and encryption
-- **What:** Sign and encrypt messages with certificates. In the composer: "S/MIME Signature" and "S/MIME Encryption". In settings: "My certificates" (Import, Export, Remove) and "Recipient certificates". Received messages show signed and encrypted badges.
+- **What:** Sign and encrypt messages with certificates. In the composer: "S/MIME Signature" and "S/MIME Encryption". In settings: "Your certificates" and "Recipient certificates", each with the state of every certificate (Valid, Expires soon, Expired, Not valid yet), its details, Import, Export, Copy thumbprint and Remove. "Select" exports or removes several at once. Received messages show signed and encrypted badges.
 - **Where:**
   - Windows, macOS, Linux: Settings > Mail > Signature and Encryption.
   - iPhone, iPad, Android: not available.
-- **Needs:** A certificate.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
+- **Needs:** A certificate. To encrypt, a certificate for every To and Cc person, and no Bcc people. Your own certificate lets you open the copy in Sent.
+- **Code:** `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
+
+### OpenPGP signing and encryption
+- **What:** Read, sign and encrypt messages with OpenPGP (PGP) keys. The open message shows a signature icon and a lock. Click the signature icon for the details, and to import a key that the message carries for its sender. In the composer: "OpenPGP signature" and "OpenPGP encryption". In settings: "Your keys" and "Public keys of other people". Create, import, export and remove keys, copy a fingerprint, and back up a private key with a passphrase.
+- **Where:**
+  - Windows, macOS, Linux: Settings > Mail > Signature and Encryption; the open message; the composer.
+  - iPhone, iPad, Android: not available.
+- **Needs:** To send, a key for the sending address and a Gmail, IMAP or POP3 account. To encrypt, a public key for every recipient. Bcc and Send later do not work with encryption. The subject is not encrypted.
+- **Details:** [openpgp.md](openpgp.md)
+- **Code:** `src/Wino.Services/Security/OpenPgp`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.OpenPgp.cs`, `src/Wino.Mail.MacOS/Views/Settings/SecurityItemGroupSection.cs`, `src/Wino.Mail.Linux/Views/Settings/SignatureAndEncryptionPage.cs`
 
 ### Meeting invitations in mail
 - **What:** Invitations show a card with "Accept", "Tentative" and "Decline" (with an optional message), "Open in calendar" and remove from calendar.
@@ -1154,6 +1187,21 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
 - **Needs:** Wino Intelligence.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`
+
+### MCP Server
+- **What:** AI apps on the same computer (Claude Code, Claude Desktop, ChatGPT desktop, Codex and others that support MCP) use Wino: find and read mail, write drafts and mail, sort mail, and work with events and tasks. It is off until you turn it on. Settings:
+  - "Let AI apps on this computer use Wino". The AI app and its provider receive what it reads.
+  - "What they can do": "Read only" or "Read and make changes".
+  - "Accounts": a switch for each account.
+  - "Connected apps": "Connect an app" makes a key for each app and adds Wino to it: Claude Desktop opens and asks to install, Claude Code and ChatGPT/Codex get the setting directly. When Wino does not find the app, it copies the command or the setting. On macOS it always copies them for Claude Code and ChatGPT/Codex, because the system does not let Wino change the settings of other apps. "Remove" ends its access.
+  - "Recent changes": what AI apps changed since Wino started.
+- **Approval:** A small window (Windows: next to the system tray; macOS: under the menu bar icon or at the top right; Linux: where the desktop puts it) asks before mail or an invitation goes to another person, and before a large delete or archive and every delete of a draft. It shows the recipients, the mail and the attachments, with "Send", "Don't send" and "Edit in Wino". While Wino is locked, the same window asks for the PIN or Windows Hello, and that also unlocks Wino (macOS has no app lock). If no Wino window is open, Wino locks again 10 minutes after the last request of an AI app.
+- **Checks:** A mail without a recipient, a subject or a body is refused. The "Check before sending" settings apply too. On macOS an AI app cannot name a file by its path: it gives the HTML itself, and the user attaches files.
+- **Where:**
+  - Windows, macOS, Linux: Settings > General > MCP Server.
+  - iPhone, iPad, Android: not available.
+- **Needs:** Wino must be running (in the background is enough).
+- **Code:** `src/Wino.Core/Services/Mcp/`, `src/Wino.Mail.ViewModels/Mcp/`, `src/Wino.Mail.WinUI/Services/Mcp/McpApprovalService.cs`, `src/Wino.Mail.WinUI/Views/Mcp/McpApprovalView.xaml`, `src/Wino.Mail.WinUI/Views/Settings/McpServerPage.xaml`, `src/Wino.Mail.MacOS/Infrastructure/Mcp/`, `src/Wino.Mail.MacOS/Views/Mcp/`, `src/Wino.Mail.Linux/Infrastructure/Mcp/`, `src/Wino.Mail.Linux/Views/Mcp/`
 
 ---
 

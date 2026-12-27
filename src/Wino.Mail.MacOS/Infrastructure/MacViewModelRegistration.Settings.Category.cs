@@ -13,6 +13,7 @@ public static partial class MacViewModelRegistration
 #if DEBUG
         DialogsDebug.Register();
         MailClientImportDebug.Register();
+        MailFileImportDebug.Register();
 #endif
     }
 }

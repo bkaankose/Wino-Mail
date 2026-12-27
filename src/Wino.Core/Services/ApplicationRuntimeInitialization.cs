@@ -25,7 +25,8 @@ public sealed class ApplicationRuntimeInitialization(
     Func<IEnumerable<IStartupInitializer>>? startupInitializers = null,
     Func<ICredentialStoreMigrationService?>? credentialMigration = null,
     Func<ScheduledSendDispatcher>? scheduledSends = null,
-    Func<IMailFollowUpService>? followUps = null)
+    Func<IMailFollowUpService>? followUps = null,
+    Func<IMcpServerController>? mcpServer = null)
 {
     private int _completedStep;
     private bool _startupInitializersCompleted;
@@ -86,7 +87,7 @@ public sealed class ApplicationRuntimeInitialization(
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Task.WhenAll(_entitlementRefresh, pictures().BackfillAsync(), StartPushRelayAsync(cancellationToken), StartScheduledSendsAsync(),
-            StartFollowUpsAsync());
+            StartFollowUpsAsync(), StartMcpServerAsync());
     }
 
     private async Task StartScheduledSendsAsync()
@@ -118,6 +119,21 @@ public sealed class ApplicationRuntimeInitialization(
         catch (Exception ex)
         {
             Serilog.Log.Warning(ex, "Follow-up reminders could not start.");
+        }
+    }
+
+    private async Task StartMcpServerAsync()
+    {
+        if (mcpServer is null)
+            return;
+
+        try
+        {
+            await mcpServer().ApplyAsync();
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "The MCP server could not follow its settings at startup.");
         }
     }
 

@@ -103,6 +103,7 @@ The lab rules are in the [root guidance](../../AGENTS.md); the manifest `~/.wino
 | Dialogs and pickers | `debug-dialog`, `debug-account-dialog`, `debug-category-dialog`, `debug-cert-dialog`, `debug-picker-*`, `debug-reminder-editor` |
 | Sign-in | `debug-signin-*`, `debug-outlook-*`, `debug-gmail-*`, `debug-embedded-signin` |
 | Platform | `debug-applock`, `debug-notify`, `debug-shortcut` (keys and panes, below), `debug-a11y` (the accessibility options, the screen reader detector, an announcement, the one-time offer) |
+| MCP Server | `debug-mcp` (the settings page: open, enable, access, connect, `key <file>`; the approval window: state, accept, decline, close, edit, attach, `pin <digits>`, snap) |
 | Desktop profile | `debug-desktop-style`, `debug-omarchy-source`, `debug-desktop-report` |
 | Wino Assistant | `debug-mic` (devices, level, capture to WAV, portal state, bind), `debug-voice-demo <state>` (the bubble with sample content in its own window), `debug-voice` (the running assistant, below) |
 | Leaks and performance | `debug-live-objects` (live views and cells per type), `debug-perf-apply`, `debug-perf-scroll`, `debug-perf-folder-switch` |
@@ -239,6 +240,7 @@ Gmail uses the shared loopback receiver (`http://127.0.0.1:<port>/authorize/`, P
 | Notification sounds | Freedesktop sound-theme events through libcanberra (`libcanberra.so.0`, non-variadic calls only) | Played when a notification is shown and for a completed task; without the library or a sound server they are silent. GNOME's do-not-disturb is not readable over a freedesktop interface, so it does not silence them |
 | Printing and PDF | The native renderer lays the message out for the GTK print dialog's paper and draws it with Cairo; Save as PDF writes the pages with Cairo's PDF surface, without a dialog | Part of GTK 4, no CUPS needed. The reader sets its own `LinuxMailPrintPresenter`; calendars print through `LinuxHtmlPrintPresenter` |
 | Microphone | libpulse-simple (`LinuxMicrophoneService`), on PulseAudio or PipeWire through pipewire-pulse | Wino Assistant only; opened only while a spoken request listens |
+| Requests of AI apps (MCP Server) | A window of its own (`LinuxMcpApprovalCoordinator`, `McpApprovalWindow`), and a `GNotification` when the compositor leaves it without the focus | Works while the main window is hidden or locked. The app lock has a PIN only, so there is no system check. In a headless session GTK reports a window as active only while a virtual keyboard exists |
 | Global shortcuts | `org.freedesktop.portal.GlobalShortcuts` (`LinuxGlobalShortcuts`) | Wino Assistant's two shortcuts; the desktop owns the keys. Without the portal they work as application keys while Wino is in front |
 
 ## Trimming and Native AOT

@@ -14,7 +14,9 @@ public static partial class MacViewModelRegistration
         services.AddTransient<AutomaticRepliesPageViewController>();
         services.AddTransient<VirtualFoldersPageViewController>();
         services.AddTransient<VirtualFolderEditorPageViewController>();
+        services.AddTransient<MailingListsPageViewController>();
 #if DEBUG
+        MailingListsDebug.Register();
         MailFiltersDebug.Register();
 #endif
     }

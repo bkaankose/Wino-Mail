@@ -12,6 +12,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Mail.WinUI.Services.Companion;
+using Wino.Mail.WinUI.Services.Mcp;
 using Wino.Mail.WinUI.Services.Voice;
 using Wino.Mail.ViewModels.Companion;
 using Wino.Mail.ViewModels.Voice;
@@ -28,6 +29,7 @@ internal sealed class MainTrayController
     private readonly Func<Task> _exit;
     private readonly IAppModeReadinessService _appModeReadinessService;
     private readonly VoiceAssistantActivation _voiceActivation;
+    private readonly McpApprovalService? _approvals;
     private VoiceBubbleService? _voice;
     private CancellationTokenSource? _pendingToggle;
     private volatile bool _isCalendarModeVisible = true;
@@ -79,6 +81,15 @@ internal sealed class MainTrayController
             () => CreateVoice(services, dispatcher, nativeAppService),
             DisposeVoice);
         _voiceActivation.Start();
+
+        try
+        {
+            _approvals = new McpApprovalService(services, dispatcher, nativeAppService, () => _icon.TryGetIconRect(out var rect) ? rect : null);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to create the approval window of the MCP server. AI apps can only read.");
+        }
     }
 
     private void CreateVoice(IServiceProvider services, DispatcherQueue dispatcher, INativeAppService nativeAppService)
@@ -141,6 +152,7 @@ internal sealed class MainTrayController
         _icon.TaskbarRecreated -= TrayIconTaskbarRecreated;
         _appModeReadinessService.ReadinessInvalidated -= AppModeReadinessInvalidated;
         _voiceActivation.Dispose();
+        _approvals?.Dispose();
         await _companion.ShutdownAsync();
         _icon.Dispose();
     }

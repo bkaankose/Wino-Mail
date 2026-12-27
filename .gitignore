@@ -444,6 +444,7 @@ docs/design-prototypes/*
 !/docs/feature-map.md
 !/docs/feature-guide.md
 !/docs/decisions.md
+!/docs/openpgp.md
 
 # Release tooling is source, not a build output directory.
 !/scripts/release/

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -10,23 +11,25 @@ using Wino.Mail.Controls.Core.ContextFlyout;
 namespace Wino.Mail.WinUI.Rendering;
 
 /// <summary>
-/// The context menu over the mail view in the reader and the composer: a plain <see cref="MenuFlyout"/> drawn in the
-/// theme of the message, which can differ from the app's (a light message in a dark app). The theme is set through
-/// the presenter style, before the presenter is created: themed after it opens, only the text followed and the
-/// background kept the app's theme.
+/// The context menu over the mail view in the reader and the composer: a plain <see cref="MenuFlyout"/> in the app's
+/// theme, also when the message or Windows has the other one.
 /// </summary>
 internal static class EngineContextMenu
 {
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
-    public static void Show(FrameworkElement target, Point position, IReadOnlyList<ContextFlyoutMenuEntry> entries, ElementTheme theme)
+    public static void Show(FrameworkElement target, Point position, IReadOnlyList<ContextFlyoutMenuEntry> entries)
     {
         var flyout = new MenuFlyout();
 
-        if (theme != ElementTheme.Default)
+        // The presenter takes the theme of the element it opens on, which here is the theme of the message.
+        if (target.XamlRoot?.Content is FrameworkElement root)
         {
             var presenterStyle = new Style(typeof(MenuFlyoutPresenter));
-            presenterStyle.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, theme));
+            presenterStyle.Setters.Add(new Setter(FrameworkElement.RequestedThemeProperty, root.ActualTheme));
             flyout.MenuFlyoutPresenterStyle = presenterStyle;
+
+            if (DesktopAcrylicController.IsSupported())
+                flyout.SystemBackdrop = new ThemedAcrylicBackdrop(root.ActualTheme);
         }
 
         var previousWasSeparator = true;

@@ -1,273 +1,282 @@
-using CommunityToolkit.Mvvm.Messaging;
+#nullable enable
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Common;
 using Wino.Core.Domain.Models.Navigation;
+using Wino.Mail.ViewModels.Data;
 using Wino.Services.Interfaces;
 
 namespace Wino.Mail.ViewModels;
 
 public partial class SignatureAndEncryptionPageViewModel : MailBaseViewModel
 {
+    private const int InvalidPasswordHResult = unchecked((int)0x80070056);
+
     private readonly ISmimeCertificateService _smimeCertificateService;
-    private readonly IDialogServiceBase _dialogService;
+    private readonly IMailDialogService _dialogService;
     private readonly IFileService _fileService;
+    private readonly IClipboardService _clipboardService;
+
     public bool IsSmimeAvailable { get; }
 
-    public ObservableCollection<X509Certificate2> PersonalCertificates { get; } = [];
-    public ObservableCollection<X509Certificate2> RecipientCertificates { get; } = [];
-    public List<X509Certificate2> SelectedPersonalCertificates { get; } = [];
-    public List<X509Certificate2> SelectedRecipientCertificates { get; } = [];
+    public SecurityItemGroupViewModel PersonalCertificates { get; }
 
-    public bool PersonalCertificatesEmpty => PersonalCertificates.Count == 0;
+    public SecurityItemGroupViewModel RecipientCertificates { get; }
 
     public SignatureAndEncryptionPageViewModel(
         IMessenger messenger,
-        IDialogServiceBase dialogService,
+        IMailDialogService dialogService,
         ISmimeCertificateService smimeCertificateService,
         IFileService fileService,
-        IPlatformCapabilities platformCapabilities
-    ) : base(messenger)
+        IPlatformCapabilities platformCapabilities,
+        IOpenPgpService openPgp,
+        IAccountService accountService,
+        IClipboardService clipboardService) : base(messenger)
     {
+        _openPgp = openPgp;
+        _accountService = accountService;
+        _clipboardService = clipboardService;
         IsSmimeAvailable = platformCapabilities.Smime;
         _dialogService = dialogService;
         _fileService = fileService;
         _smimeCertificateService = smimeCertificateService;
 
-        PersonalCertificates.CollectionChanged += (s, e) => { OnPropertyChanged(nameof(PersonalCertificatesEmpty)); };
-        LoadAllCertificates();
-    }
+        var certificates = new SecurityItemActions(ImportCertificatesAsync, ExportAsync, BackUpPrivateKeyAsync, CopyIdentifierAsync, RemoveAsync);
+        PersonalCertificates = new SecurityItemGroupViewModel("PersonalCertificates", true, Translator.SecurityItems_YourCertificates_Title,
+            Translator.SecurityItems_YourCertificates_Description, Translator.SecurityItems_YourCertificates_Empty, certificates);
+        RecipientCertificates = new SecurityItemGroupViewModel("RecipientCertificates", false, Translator.SecurityItems_RecipientCertificates_Title,
+            Translator.SecurityItems_RecipientCertificates_Description, Translator.SecurityItems_RecipientCertificates_Empty, certificates);
 
-    private void LoadAllCertificates()
-    {
-        DisposeCertificates();
-        if (!IsSmimeAvailable) return;
-
-        var personalCerts = _smimeCertificateService.GetCertificates();
-        foreach (var cert in personalCerts)
-        {
-            PersonalCertificates.Add(cert);
-        }
-
-        // Recipient certificates
-        RecipientCertificates.Clear();
-        var recipientCerts = _smimeCertificateService.GetCertificates(purpose: SmimeCertificatePurpose.Recipient);
-        foreach (var cert in recipientCerts)
-        {
-            RecipientCertificates.Add(cert);
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSmimeAvailable))]
-    public async Task ImportPersonalCertificatesAsync()
-    {
-        await ImportCertificates(SmimeCertificatePurpose.Personal);
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSmimeAvailable))]
-    public async Task ImportRecipientCertificatesAsync()
-    {
-        await ImportCertificates(SmimeCertificatePurpose.Recipient);
-    }
-
-    private async Task ImportCertificates(SmimeCertificatePurpose purpose)
-    {
-        if (!IsSmimeAvailable) return;
-
-        var files = await PickCertificateFilesAsync();
-        var failedImports = new List<string>();
-        var successCount = 0;
-        foreach (var file in files)
-        {
-            string password = null;
-            if (file.FileExtension.Equals(".pfx") || file.FileExtension.Equals(".p12"))
-            {
-                password = await PromptForPasswordAsync(file.FileName);
-            }
-
-            try
-            {
-                _smimeCertificateService.ImportCertificate(file.FileExtension, file.Data, password,
-                    purpose: purpose);
-                successCount++;
-            }
-            catch (Exception ex)
-            {
-                failedImports.Add($"{file.FileName}: {ex.Message}");
-            }
-        }
-        LoadAllCertificates();
-        if (successCount > 0)
-        {
-            _dialogService.InfoBarMessage(
-                string.Format(Translator.Smime_ImportCertificates_Success),
-                Translator.GeneralTitle_Info,
-                InfoBarMessageType.Success);
-        }
-        if (failedImports.Count > 0)
-        {
-            await _dialogService.ShowMessageAsync(
-                $"{Translator.Smime_ImportCertificates_Error}\n\n{string.Join("\n", failedImports)}",
-                Translator.GeneralTitle_Warning,
-                Core.Domain.Enums.WinoCustomMessageDialogIcon.Warning);
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSmimeAvailable))]
-    public async Task RemovePersonalCertificatesAsync()
-    {
-        await RemoveCertificatesAsync(SelectedPersonalCertificates, SmimeCertificatePurpose.Personal);
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSmimeAvailable))]
-    public async Task RemoveRecipientCertificatesAsync()
-    {
-        await RemoveCertificatesAsync(SelectedRecipientCertificates, SmimeCertificatePurpose.Recipient);
-    }
-
-    private async Task RemoveCertificatesAsync(List<X509Certificate2> certificates, SmimeCertificatePurpose purpose)
-    {
-        if (!IsSmimeAvailable) return;
-        if (certificates.Any())
-        {
-            var confirm = await ConfirmAsync(string.Format(Translator.Smime_RemoveCertificates_Confirm,
-                string.Join(", ", certificates.Select(cert => cert.Subject))));
-            if (confirm)
-            {
-                foreach (var cert in certificates)
-                {
-                    _smimeCertificateService.RemoveCertificate(cert.Thumbprint, purpose: purpose);
-                }
-
-                LoadAllCertificates();
-                _dialogService.InfoBarMessage(
-                    Translator.Smime_RemoveCertificates_Success,
-                    Translator.GeneralTitle_Info,
-                    InfoBarMessageType.Success
-                );
-            }
-        }
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSmimeAvailable))]
-    public async Task ExportPersonalCertificatesAsync()
-    {
-        await ExportCertificatesAsync(SelectedPersonalCertificates);
-    }
-
-    [RelayCommand(CanExecute = nameof(IsSmimeAvailable))]
-    public async Task ExportRecipientCertificatesAsync()
-    {
-        await ExportCertificatesAsync(SelectedRecipientCertificates);
-    }
-
-    // Export logic for .cer or .pem
-    private async Task ExportCertificatesAsync(IEnumerable<X509Certificate2> cert)
-    {
-        if (!IsSmimeAvailable) return;
-
-        var failedExports = new List<string>();
-        var successCount = 0;
-        foreach (var certificate in cert)
-        {
-            var fileName = $"{certificate.Subject.Replace("CN=", "")}.cer";
-            var path = await _dialogService.PickFilePathAsync(fileName);
-            if (!string.IsNullOrEmpty(path))
-            {
-                // Write to the exact picked path; a sandboxed save panel grants no other name.
-                var folderPath = System.IO.Path.GetDirectoryName(path);
-                await using var stream = await _fileService.GetFileStreamAsync(folderPath, System.IO.Path.GetFileName(path));
-                if (stream != null)
-                {
-                    try
-                    {
-                        var certificateData = certificate.Export(X509ContentType.Cert);
-                        await stream.WriteAsync(certificateData, 0, certificateData.Length);
-                        await stream.FlushAsync();
-                        successCount++;
-                    }
-                    catch (Exception ex)
-                    {
-                        failedExports.Add($"{certificate.Subject}: {ex.Message}");
-                    }
-                }
-                else
-                {
-                    failedExports.Add($"{certificate.Subject}: File stream error");
-                }
-            }
-        }
-        if (successCount > 0)
-        {
-            _dialogService.InfoBarMessage(
-                Translator.Smime_ExportCertificates_Success,
-                Translator.GeneralTitle_Info,
-                InfoBarMessageType.Success
-            );
-        }
-        if (failedExports.Count > 0)
-        {
-            await _dialogService.ShowMessageAsync(
-                $"{Translator.Smime_ExportCertificates_Error}\n\n{string.Join("\n", failedExports)}",
-                Translator.GeneralTitle_Warning,
-                Core.Domain.Enums.WinoCustomMessageDialogIcon.Warning);
-        }
-    }
-
-    private void DisposeCertificates()
-    {
-        foreach (var certificate in PersonalCertificates.Concat(RecipientCertificates)) certificate.Dispose();
-        SelectedPersonalCertificates.Clear();
-        SelectedRecipientCertificates.Clear();
-        PersonalCertificates.Clear();
-        RecipientCertificates.Clear();
+        var keys = certificates with { Import = _ => ImportOpenPgpKeysAsync() };
+        OwnKeys = new SecurityItemGroupViewModel("OwnKeys", true, Translator.SecurityItems_YourKeys_Title,
+            Translator.SecurityItems_YourKeys_Description, Translator.SecurityItems_YourKeys_Empty, keys);
+        PublicKeys = new SecurityItemGroupViewModel("PublicKeys", false, Translator.SecurityItems_PublicKeys_Title,
+            Translator.SecurityItems_PublicKeys_Description, Translator.SecurityItems_PublicKeys_Empty, keys);
     }
 
     public override void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
-        if (IsSmimeAvailable && PersonalCertificates.Count == 0 && RecipientCertificates.Count == 0) LoadAllCertificates();
+        _ = RunAsync(async () =>
+        {
+            await LoadCertificatesAsync();
+            await LoadOpenPgpKeysAsync();
+        });
     }
 
-    public override void OnNavigatedFrom(NavigationMode mode, object? parameters)
+    private async Task LoadCertificatesAsync()
     {
-        DisposeCertificates();
-        base.OnNavigatedFrom(mode, parameters);
-    }
-    private async Task ShowCertificateDetailsAsync(X509Certificate2 cert)
-    {
-        var details = string.Format(Translator.Smime_CertificateDetails, cert.Subject, cert.Issuer, cert.NotBefore,
-            cert.NotAfter, cert.Thumbprint);
-        await _dialogService.ShowMessageAsync(details, Translator.GeneralTitle_Info,
-            Core.Domain.Enums.WinoCustomMessageDialogIcon.Information);
+        if (!IsSmimeAvailable) return;
+
+        var (personal, recipient) = await Task.Run(() => (
+            ReadCertificates(PersonalCertificates, SmimeCertificatePurpose.Personal),
+            ReadCertificates(RecipientCertificates, SmimeCertificatePurpose.Recipient)));
+
+        await ExecuteUIThread(() =>
+        {
+            PersonalCertificates.SetItems(personal);
+            RecipientCertificates.SetItems(recipient);
+        });
     }
 
-    // Confirmation dialog
-    private async Task<bool> ConfirmAsync(string message)
+    private List<SecurityItemViewModel> ReadCertificates(SecurityItemGroupViewModel group, SmimeCertificatePurpose purpose)
     {
-        return await _dialogService.ShowConfirmationDialogAsync(message, Translator.Smime_Confirm_Title,
-            Translator.Buttons_Yes);
+        var items = new List<SecurityItemViewModel>();
+
+        foreach (var certificate in _smimeCertificateService.GetCertificates(purpose))
+        {
+            using (certificate) items.Add(SecurityItemViewModel.FromCertificate(group, certificate, DateTime.Now));
+        }
+
+        return items;
     }
 
-    // File picker for importing certificates
-    private async Task<List<SharedFile>> PickCertificateFilesAsync()
+    private Task ImportCertificatesAsync(SecurityItemGroupViewModel group) => RunAsync(async () =>
     {
-        return await _dialogService.PickFilesAsync(".pfx", ".p12", ".cer", ".crt");
+        // The macOS certificate store also reads .p7b files.
+        string[] extensions = OperatingSystem.IsMacOS()
+            ? [".pfx", ".p12", ".cer", ".crt", ".pem", ".p7b"]
+            : [".pfx", ".p12", ".cer", ".crt", ".pem"];
+        var purpose = group.IsOwn ? SmimeCertificatePurpose.Personal : SmimeCertificatePurpose.Recipient;
+        var failures = new List<string>();
+        var imported = 0;
+
+        foreach (var file in await _dialogService.PickFilesAsync([.. extensions]) ?? [])
+        {
+            try
+            {
+                if (await ImportCertificateFileAsync(file, purpose)) imported++;
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "A certificate file could not be imported.");
+                failures.Add($"{file.FileName}: {ex.Message}");
+            }
+        }
+
+        if (imported > 0)
+        {
+            await LoadCertificatesAsync();
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.Smime_ImportCertificates_Success, InfoBarMessageType.Success);
+        }
+
+        if (failures.Count > 0)
+            await _dialogService.ShowMessageAsync(string.Format(Translator.Smime_ImportCertificates_Error, "\n\n" + string.Join("\n", failures)),
+                Translator.GeneralTitle_Warning, WinoCustomMessageDialogIcon.Warning);
+    });
+
+    /// <summary>Imports one file and asks for its password only when it has one. False when the user cancels.</summary>
+    private async Task<bool> ImportCertificateFileAsync(SharedFile file, SmimeCertificatePurpose purpose)
+    {
+        var extension = file.FileExtension?.ToLowerInvariant() ?? string.Empty;
+        var canHavePassword = extension is ".pfx" or ".p12";
+        string? password = null;
+
+        while (true)
+        {
+            try
+            {
+                await Task.Run(() => _smimeCertificateService.ImportCertificate(extension, file.Data, password, purpose));
+                return true;
+            }
+            catch (Exception ex) when (canHavePassword && IsPasswordError(ex))
+            {
+                password = await _dialogService.ShowWinoAccountSyncSecretDialogAsync(new SyncSnapshotSecretRequest(
+                    IsPassphrase: true,
+                    WasRejected: password != null,
+                    Title: Translator.Smime_CertificatePassword_Title,
+                    Description: string.Format(Translator.SecurityItems_CertificatePassword_Message, file.FileName),
+                    FieldLabel: Translator.SecurityItems_Password));
+
+                if (password == null) return false;
+            }
+        }
     }
 
-    // Ask for password for .pfx/.p12
-    private async Task<string> PromptForPasswordAsync(string fileName)
+    // The platform stores report a wrong password with this code or, in Bouncy Castle, only in the message.
+    private static bool IsPasswordError(Exception exception)
+        => exception.HResult == InvalidPasswordHResult || exception.Message.Contains("password", StringComparison.OrdinalIgnoreCase);
+
+    private Task ExportAsync(IReadOnlyList<SecurityItemViewModel> items) => RunAsync(async () =>
     {
-        return await _dialogService.ShowTextInputDialogAsync("",
-            Translator.Smime_CertificatePassword_Title,
-            string.Format(Translator.Smime_CertificatePassword_Placeholder, fileName), Translator.Buttons_OK);
+        var saved = 0;
+
+        foreach (var item in items)
+        {
+            var name = GetFileName(item);
+            var isSaved = item.IsCertificate
+                ? await SaveFileAsync($"{name}.cer", () => item.CertificateData)
+                : await SaveFileAsync($"{name}.asc", () => _openPgp.ExportPublicKey(item.Identifier));
+
+            if (isSaved) saved++;
+        }
+
+        if (saved == 0) return;
+
+        items[0].Group.IsSelecting = false;
+        _dialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.SecurityItems_Saved, InfoBarMessageType.Success);
+    });
+
+    private Task RemoveAsync(IReadOnlyList<SecurityItemViewModel> items) => RunAsync(async () =>
+    {
+        if (items.Count == 0) return;
+
+        var (group, isCertificate) = (items[0].Group, items[0].IsCertificate);
+        var title = (items.Count, isCertificate, group.IsOwn) switch
+        {
+            ( > 1, _, _) => string.Format(Translator.SecurityItems_Remove_ManyTitle, items.Count),
+            (_, true, _) => Translator.SecurityItems_Remove_CertificateTitle,
+            (_, _, true) => Translator.SecurityItems_Remove_KeyTitle,
+            _ => Translator.SecurityItems_Remove_PublicKeyTitle
+        };
+        var names = string.Join("\n", items.Select(static item => item.HasAddress ? $"{item.Name} ({item.Address})" : item.Name));
+        var consequence = group.IsOwn ? Translator.SecurityItems_Remove_OwnMessage : Translator.SecurityItems_Remove_OtherMessage;
+
+        if (!await _dialogService.ShowConfirmationDialogAsync($"{names}\n\n{consequence}", title, Translator.Buttons_Remove)) return;
+
+        await Task.Run(() =>
+        {
+            foreach (var item in items)
+            {
+                if (isCertificate)
+                    _smimeCertificateService.RemoveCertificate(item.Identifier, group.IsOwn ? SmimeCertificatePurpose.Personal : SmimeCertificatePurpose.Recipient);
+                else
+                    _openPgp.Remove(item.Identifier);
+            }
+        });
+
+        if (isCertificate) await LoadCertificatesAsync();
+        else await LoadOpenPgpKeysAsync();
+
+        _dialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.SecurityItems_Removed, InfoBarMessageType.Success);
+    });
+
+    private Task CopyIdentifierAsync(SecurityItemViewModel item) => RunAsync(async () =>
+    {
+        (await _clipboardService.CopyTextAsync(item.Identifier)).ThrowIfNotSucceeded();
+        _dialogService.InfoBarMessage(Translator.GeneralTitle_Info, Translator.SecurityItems_Copied, InfoBarMessageType.Success);
+    });
+
+    /// <summary>False when the user cancels the save dialog.</summary>
+    private async Task<bool> SaveFileAsync(string fileName, Func<byte[]> export, bool isPrivate = false)
+    {
+        var path = await _dialogService.PickFilePathAsync(fileName);
+        if (string.IsNullOrEmpty(path)) return false;
+
+        var data = await Task.Run(export);
+
+        // Write to the exact picked path; a sandboxed save panel grants no other name.
+        await using var stream = await _fileService.GetFileStreamAsync(Path.GetDirectoryName(path) ?? string.Empty, Path.GetFileName(path))
+            ?? throw new IOException(path);
+
+        if (isPrivate && !OperatingSystem.IsWindows() && stream is FileStream file)
+            RestrictToOwner(file);
+
+        await stream.WriteAsync(data);
+        return true;
+    }
+
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static void RestrictToOwner(FileStream file)
+    {
+        try
+        {
+            File.SetUnixFileMode(file.SafeFileHandle, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Some drives have no file permissions; the passphrase still protects the key.
+            Log.Warning(ex, "The key backup file could not be limited to its owner.");
+        }
+    }
+
+    private static string GetFileName(SecurityItemViewModel item)
+    {
+        var name = !item.IsCertificate && item.HasAddress ? item.Address : item.Name;
+        var cleaned = string.Concat(name.Split([.. Path.GetInvalidFileNameChars(), ':'])).Trim();
+        return cleaned.Length == 0 ? item.Identifier : cleaned;
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "A certificate or key operation failed.");
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error);
+        }
     }
 }
