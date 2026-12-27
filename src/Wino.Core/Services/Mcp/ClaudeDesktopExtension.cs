@@ -21,7 +21,11 @@ internal static class ClaudeDesktopExtension
     {
         Directory.CreateDirectory(folder);
         var path = Path.Combine(folder, FileName);
-        await using var file = new FileStream(path, FileMode.Create, FileAccess.Write);
+        var options = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write };
+        // The file holds the key.
+        if (!OperatingSystem.IsWindows())
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        await using var file = new FileStream(path, options);
         await using var archive = new ZipArchive(file, ZipArchiveMode.Create);
         await AddAsync(archive, "manifest.json", CreateManifest(version)).ConfigureAwait(false);
         await AddAsync(archive, "server/index.js", Bridge

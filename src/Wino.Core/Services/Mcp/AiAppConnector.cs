@@ -19,6 +19,7 @@ namespace Wino.Core.Services.Mcp;
 internal static partial class AiAppConnector
 {
     private const string ServerName = "wino";
+    private const UnixFileMode OtherUsers = UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite;
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(30);
     private static readonly ILogger Logger = Log.ForContext(typeof(AiAppConnector));
 
@@ -82,6 +83,9 @@ internal static partial class AiAppConnector
                 return false;
 
             await File.WriteAllTextAsync(temporary, changed, new UTF8Encoding(false)).ConfigureAwait(false);
+            // The new file takes the place of the old one, and it holds the key.
+            if (!OperatingSystem.IsWindows())
+                File.SetUnixFileMode(temporary, File.Exists(path) ? File.GetUnixFileMode(path) & ~OtherUsers : UnixFileMode.UserRead | UnixFileMode.UserWrite);
             File.Move(temporary, path, overwrite: true);
             return true;
         }
