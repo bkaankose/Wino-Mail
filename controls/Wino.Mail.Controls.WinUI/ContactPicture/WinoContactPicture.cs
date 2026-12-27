@@ -201,32 +201,14 @@ public sealed partial class WinoContactPicture : PersonPicture
     {
         try
         {
-            var imagePath = request.LocalImagePath;
-
-            if ((imagePath is null || !File.Exists(imagePath)) &&
-                request.Address is not null &&
-                request.Message is not null &&
-                ContactThumbnailLoader.BrandLogoResolver is { } brandLogo)
-            {
-                imagePath = await brandLogo(request.Message, request.Address, cancellationToken).ConfigureAwait(false);
-            }
-
-            if (imagePath is null || !File.Exists(imagePath))
-            {
-                imagePath = request.Address is null
-                    ? null
-                    : await ContactThumbnailLoader.ResolveAsync(
-                        request.Address,
-                        request.IsGravatarEnabled,
-                        request.IsFaviconEnabled,
-                        cancellationToken).ConfigureAwait(false);
-            }
+            var imagePath = await ContactPictureImages.ResolvePathAsync(request.LocalImagePath, request.Address, request.Message,
+                request.IsGravatarEnabled, request.IsFaviconEnabled, cancellationToken).ConfigureAwait(false);
 
             // Null means no brand logo, Gravatar or favicon: the initials placeholder is final.
             if (imagePath is null) return;
 
             var bytes = await File.ReadAllBytesAsync(imagePath, cancellationToken).ConfigureAwait(false);
-            var bitmap = await DecodeAsync(bytes, request.DecodePixelSize).ConfigureAwait(false);
+            var bitmap = await ContactPictureImages.DecodeAsync(bytes, request.DecodePixelSize).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
 
             DispatcherQueue.TryEnqueue(() => _ = ApplyImageAsync(request, bitmap, cancellationToken));
@@ -239,26 +221,6 @@ public sealed partial class WinoContactPicture : PersonPicture
         {
             // Any IO/decode failure leaves the initials placeholder in place.
         }
-    }
-
-    private static async Task<SoftwareBitmap> DecodeAsync(byte[] bytes, uint targetSize)
-    {
-        using var stream = new MemoryStream(bytes);
-        var decoder = await BitmapDecoder.CreateAsync(stream.AsRandomAccessStream());
-
-        var width = decoder.OrientedPixelWidth;
-        var height = decoder.OrientedPixelHeight;
-        var transform = new BitmapTransform { InterpolationMode = BitmapInterpolationMode.Fant };
-        var shortSide = Math.Min(width, height);
-        if (shortSide > targetSize && shortSide > 0)
-        {
-            var scale = (double)targetSize / shortSide;
-            transform.ScaledWidth = Math.Max(1u, (uint)Math.Round(width * scale));
-            transform.ScaledHeight = Math.Max(1u, (uint)Math.Round(height * scale));
-        }
-
-        return await decoder.GetSoftwareBitmapAsync(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Premultiplied, transform,
-            ExifOrientationMode.RespectExifOrientation, ColorManagementMode.DoNotColorManage);
     }
 
     private async Task ApplyImageAsync(LoadRequest request, SoftwareBitmap bitmap, CancellationToken cancellationToken)

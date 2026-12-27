@@ -101,7 +101,8 @@
         <controls:SettingsExpander
             AutomationProperties.AutomationId="RenderingFoldingExpander"
             Description="{x:Bind domain:Translator.SettingsRendering_Folding_Description, Mode=OneTime}"
-            Header="{x:Bind domain:Translator.SettingsRendering_Folding_Title, Mode=OneTime}">
+            Header="{x:Bind domain:Translator.SettingsRendering_Folding_Title, Mode=OneTime}"
+            IsExpanded="True">
             <controls:SettingsExpander.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="TextQuote" />
             </controls:SettingsExpander.HeaderIcon>
@@ -117,9 +118,30 @@
                     Header="{x:Bind domain:Translator.SettingsRendering_ConversationFolding_Title, Mode=OneTime}"
                     IsEnabled="{x:Bind FoldingToggle.IsOn, Mode=OneWay}">
                     <ToggleSwitch
+                        x:Name="ConversationFoldingToggle"
                         AutomationProperties.AutomationId="RenderingConversationFoldingToggle"
                         AutomationProperties.Name="{x:Bind domain:Translator.SettingsRendering_ConversationFolding_Title, Mode=OneTime}"
                         IsOn="{x:Bind ViewModel.PreferencesService.IsConversationFoldingEnabled, Mode=TwoWay}" />
+                </controls:SettingsCard>
+                <controls:SettingsCard
+                    AutomationProperties.AutomationId="RenderingConversationStyleCard"
+                    Description="{x:Bind domain:Translator.SettingsRendering_ConversationStyle_Description, Mode=OneTime}"
+                    Header="{x:Bind domain:Translator.SettingsRendering_ConversationStyle_Title, Mode=OneTime}"
+                    Visibility="{x:Bind GetReplyStyleVisibility(FoldingToggle.IsOn, ConversationFoldingToggle.IsOn), Mode=OneWay}">
+                    <ComboBox
+                        MinWidth="200"
+                        AutomationProperties.AutomationId="RenderingConversationStyleComboBox"
+                        AutomationProperties.Name="{x:Bind domain:Translator.SettingsRendering_ConversationStyle_Title, Mode=OneTime}"
+                        ItemsSource="{x:Bind ViewModel.ConversationStyleOptions}"
+                        SelectedIndex="{x:Bind ViewModel.SelectedConversationStyleIndex, Mode=TwoWay}" />
+                </controls:SettingsCard>
+                <controls:SettingsCard
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="RenderingConversationStylePreviewCard"
+                    ContentAlignment="Vertical"
+                    Header="{x:Bind domain:Translator.SettingsRendering_ConversationStyle_Preview, Mode=OneTime}"
+                    Visibility="{x:Bind GetReplyStyleVisibility(FoldingToggle.IsOn, ConversationFoldingToggle.IsOn), Mode=OneWay}">
+                    <coreControls:ReplyStylePreview Height="320" />
                 </controls:SettingsCard>
             </controls:SettingsExpander.Items>
         </controls:SettingsExpander>

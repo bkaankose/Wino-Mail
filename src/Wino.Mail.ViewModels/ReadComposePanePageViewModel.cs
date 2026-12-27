@@ -130,6 +130,19 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
     [ObservableProperty]
     public partial int SelectedMentionFormatIndex { get; set; }
 
+    private static readonly ConversationReplyStyle[] ConversationStyles =
+        [ConversationReplyStyle.OneLine, ConversationReplyStyle.PictureAndTwoLines, ConversationReplyStyle.CompactGroup];
+
+    public List<string> ConversationStyleOptions { get; } =
+    [
+        Translator.SettingsRendering_ConversationStyle_OneLine,
+        Translator.SettingsRendering_ConversationStyle_PictureAndTwoLines,
+        Translator.SettingsRendering_ConversationStyle_CompactGroup
+    ];
+
+    [ObservableProperty]
+    public partial int SelectedConversationStyleIndex { get; set; }
+
     private static readonly ReplyQuoteStyle[] ReplyStyles = [ReplyQuoteStyle.HeaderBlock, ReplyQuoteStyle.Quoted];
 
     public List<string> ReplyStyleOptions { get; } =
@@ -192,7 +205,16 @@ public partial class ReadComposePanePageViewModel : MailBaseViewModel
         SelectedReaderDarkModeMethodIndex = Math.Max(0, Array.IndexOf(ReaderDarkModeMethods, preferencesService.ReaderDarkModeMethod));
         SelectedMentionRecipientIndex = Math.Max(0, Array.IndexOf(MentionRecipients, preferencesService.ComposerMentionRecipient));
         SelectedMentionFormatIndex = Math.Max(0, Array.IndexOf(MentionFormats, preferencesService.ComposerMentionFormat));
+        SelectedConversationStyleIndex = Math.Max(0, Array.IndexOf(ConversationStyles, preferencesService.ConversationReplyStyle));
         SelectedReplyStyleIndex = Math.Max(0, Array.IndexOf(ReplyStyles, preferencesService.ReplyQuoteStyle));
+    }
+
+    partial void OnSelectedConversationStyleIndexChanged(int value)
+    {
+        if (value < 0 || value >= ConversationStyles.Length) return;
+
+        if (PreferencesService.ConversationReplyStyle != ConversationStyles[value])
+            PreferencesService.ConversationReplyStyle = ConversationStyles[value];
     }
 
     partial void OnSelectedReplyStyleIndexChanged(int value)

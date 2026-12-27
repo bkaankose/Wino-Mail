@@ -1413,6 +1413,7 @@
                             Invoked="FindPreviousInvoked"
                             Modifiers="Shift" />
                     </Grid.KeyboardAccelerators>
+                    <coreControls:ReplyBubblePalette x:Name="ReplyPalette" />
                 </Grid>
 
                 <!--  Shows where the link under the pointer leads.  -->
