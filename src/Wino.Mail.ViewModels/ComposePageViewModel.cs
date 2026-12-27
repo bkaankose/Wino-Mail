@@ -552,7 +552,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             return false;
         }
 
-        return await ValidateOpenPgpAsync() && await ConfirmDraftChecksAsync();
+        return await ValidateSmimeEncryptionAsync() && await ValidateOpenPgpAsync() && await ConfirmDraftChecksAsync();
     }
 
     /// <summary>Sends the draft now, or with a deferred send time the account's server honours. True when the send was queued.</summary>
@@ -585,21 +585,15 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             if (shouldSign || shouldEncrypt)
             {
                 var ownedCertificates = new List<X509Certificate2>();
-                IReadOnlyList<X509Certificate2> GetSendCertificates(string email, SmimeCertificatePurpose purpose = SmimeCertificatePurpose.Personal)
-                {
-                    var certificates = _smimeCertificateService.GetCertificates(purpose, email);
-                    ownedCertificates.AddRange(certificates);
-                    return certificates;
-                }
 
                 try
                 {
-                    // Load alias certs
-                    var certs = GetSendCertificates(SelectedAlias.AliasAddress);
                     using var secureMimeContext = _smimeCertificateService.CreateContext();
 
                     if (shouldSign)
                     {
+                        var certs = _smimeCertificateService.GetCertificates(emailAddress: SelectedAlias.AliasAddress);
+                        ownedCertificates.AddRange(certs);
                         var signingCertificate = certs.FirstOrDefault(c => c?.Thumbprint == signingThumbprint)
                             ?? throw new InvalidOperationException(string.Format(Translator.Composer_SmimeNoCertificateTooltip, SelectedAlias.AliasAddress));
 
@@ -607,20 +601,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
                         if (shouldEncrypt)
                         {
-                            var recipients = new CmsRecipientCollection();
-                            var cmsRecipients = CurrentMimeMessage.To.Mailboxes
-                                .Select(mailbox => new CmsRecipient(
-                                    GetSendCertificates(mailbox.Address).FirstOrDefault() ?? GetSendCertificates(mailbox.Address, SmimeCertificatePurpose.Recipient).FirstOrDefault()
-                                ));
-                            foreach (var recipient in cmsRecipients)
-                            {
-                                recipients.Add(recipient);
-                            }
-
                             CurrentMimeMessage.Body = ApplicationPkcs7Mime.SignAndEncrypt(
                                 secureMimeContext,
                                 signer,
-                                recipients,
+                                GetEncryptionRecipients(CurrentMimeMessage, SelectedAlias.AliasAddress, ownedCertificates),
                                 CurrentMimeMessage.Body);
                         }
                         else
@@ -634,13 +618,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     }
                     else if (shouldEncrypt)
                     {
-                        // var encryptionCertificate = !string.IsNullOrEmpty(SelectedAlias.SelectedEncryptionCertificateThumbprint)
-                        //     ? certs.FirstOrDefault(c => c?.Thumbprint == SelectedAlias.SelectedEncryptionCertificateThumbprint)
-                        //     : null;
-                        // Encrypt the message if encryption certificate is selected.
                         CurrentMimeMessage.Body = ApplicationPkcs7Mime.Encrypt(
                             secureMimeContext,
-                            CurrentMimeMessage.To.Mailboxes,
+                            GetEncryptionRecipients(CurrentMimeMessage, SelectedAlias.AliasAddress, ownedCertificates),
                             CurrentMimeMessage.Body);
                     }
 
