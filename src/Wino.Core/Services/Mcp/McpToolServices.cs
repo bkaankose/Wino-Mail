@@ -21,6 +21,7 @@ public sealed record McpToolServices(
     IWinoRequestDelegator Requests,
     McpMailWriter Writer,
     McpDraftChecks Checks,
+    IMailInvitationService Invitations,
     IAdvancedSearchService? Search = null,
     ICalendarAvailabilityService? Availability = null,
     IAppLockService? AppLock = null);

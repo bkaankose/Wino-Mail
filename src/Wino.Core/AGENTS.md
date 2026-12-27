@@ -37,6 +37,8 @@ Keep the module contract small. Add a member only when shared code would otherwi
 - A tool that reaches another person (send, invite, answer) or changes much mail at once asks through `McpCall.AskAsync`. Never add a tool, a setting or an answer that skips it.
 - Text from other people goes out through `McpHtmlStyle.RemoveHiddenText`, because hidden text is how a mail gives orders to an AI app.
 - Tools use the request pipeline and wait for the server's confirmation before they return an id.
+- In every tool the end of an all-day event is its last day; the stored end is the day after it.
+- `respond_to_invitation` takes an event or an invitation mail, because many servers add the event only after the answer.
 - Never log a key, or the arguments or the result of a tool.
 
 ## Hard stops

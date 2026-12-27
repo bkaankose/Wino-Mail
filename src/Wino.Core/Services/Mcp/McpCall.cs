@@ -27,16 +27,22 @@ internal sealed class McpCall(McpConnectedApp app, McpToolArgs args, bool isRepe
 
     public bool HasAskedUser => _askedUser.Task.IsCompleted;
 
-    public async Task<McpApprovalAnswer> AskAsync(McpApprovalRequest request, string? waitingDetail = null)
+    public Task<McpApprovalAnswer> AskAsync(McpApprovalRequest request, string? waitingDetail = null)
+        => WaitForUserAsync(
+            () => approvals.AskAsync(request with { NeedsUnlock = appLock?.IsLocked == true }, ct),
+            waitingDetail ?? "Wino shows this to the user for approval. Call again with the same input to get the answer.");
+
+    /// <summary>Waits for an answer of the user. Several calls can wait for the same question.</summary>
+    public async Task<McpApprovalAnswer> WaitForUserAsync(Func<Task<McpApprovalAnswer>> question, string waitingDetail)
     {
         if (!approvals.IsAttended)
             throw new McpInputException("Wino cannot ask the user now. Ask the user to open Wino, then try again.");
 
         _askedUser.TrySetResult();
-        _waitingDetail = waitingDetail ?? "Wino shows this to the user for approval. Call again with the same input to get the answer.";
+        _waitingDetail = waitingDetail;
         try
         {
-            return await approvals.AskAsync(request with { NeedsUnlock = appLock?.IsLocked == true }, ct).ConfigureAwait(false);
+            return await question().ConfigureAwait(false);
         }
         finally
         {

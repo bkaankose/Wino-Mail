@@ -10,6 +10,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Core.Domain.Exceptions;
 using Wino.Core.Domain.Extensions;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Mcp;
@@ -190,22 +191,32 @@ internal sealed partial class McpTools
     private async Task<McpToolResult> RespondToInvitationAsync(McpCall call)
     {
         var args = call.Args;
-        var item = await RequireEventAsync(args.RequiredId("event_id"), call.Ct).ConfigureAwait(false);
-        var (operation, format, accept, decline) = args.RequiredString("response") switch
+        var (operation, status, format, accept, decline) = args.RequiredString("response") switch
         {
-            "accept" => (CalendarSynchronizerOperation.AcceptEvent, Translator.McpApproval_AcceptTitle, Translator.McpApproval_Accept, Translator.McpApproval_DontSend),
-            "tentative" => (CalendarSynchronizerOperation.TentativeEvent, Translator.McpApproval_TentativeTitle, Translator.McpApproval_Send, Translator.McpApproval_DontSend),
-            "decline" => (CalendarSynchronizerOperation.DeclineEvent, Translator.McpApproval_DeclineTitle, Translator.McpApproval_Decline, Translator.McpApproval_DontSend),
+            "accept" => (CalendarSynchronizerOperation.AcceptEvent, AttendeeStatus.Accepted, Translator.McpApproval_AcceptTitle, Translator.McpApproval_Accept, Translator.McpApproval_DontSend),
+            "tentative" => (CalendarSynchronizerOperation.TentativeEvent, AttendeeStatus.Tentative, Translator.McpApproval_TentativeTitle, Translator.McpApproval_Send, Translator.McpApproval_DontSend),
+            "decline" => (CalendarSynchronizerOperation.DeclineEvent, AttendeeStatus.Declined, Translator.McpApproval_DeclineTitle, Translator.McpApproval_Decline, Translator.McpApproval_DontSend),
             _ => throw new McpInputException("'response' must be accept, tentative or decline.")
         };
 
+        var message = args.String("message");
+        if (args.Id("mail_id") is { } mailId)
+        {
+            if (args.Has("event_id"))
+                throw new McpInputException("Give event_id or mail_id, not both.");
+            return await RespondToInvitationMailAsync(call, mailId, status, format, accept, decline, message).ConfigureAwait(false);
+        }
+
+        if (!args.Has("event_id"))
+            throw new McpInputException("Give event_id from list_events, or mail_id of the invitation mail from search_mail.");
+
+        var item = await RequireEventAsync(args.RequiredId("event_id"), call.Ct).ConfigureAwait(false);
         var (calendar, account) = await RequireCalendarAsync(item.CalendarId, call.Ct).ConfigureAwait(false);
         if (IsOrganizer(item, account))
             throw new McpInputException("The user organizes this event, so there is no invitation to answer.");
         if (calendar.IsReadOnly)
             throw new McpInputException("This calendar is read-only, so Wino cannot send an answer.");
 
-        var message = args.String("message");
         var facts = new List<McpApprovalFact>
         {
             new(Translator.McpApproval_When, When(item.LocalStartDate, item.LocalEndDate, item.IsAllDayEvent)),
@@ -223,6 +234,59 @@ internal sealed partial class McpTools
 
         Record(call, Translator.McpActivity_Respond, account.Name, item.Title);
         return McpToolResult.Done("The answer was sent.");
+    }
+
+    /// <summary>Answers as the invitation card of the reader does: many servers put an event in the calendar only after the answer.</summary>
+    private async Task<McpToolResult> RespondToInvitationMailAsync(McpCall call, Guid mailId, AttendeeStatus response, string titleFormat, string accept, string decline, string? comment)
+    {
+        var mail = await RequireMailAsync(mailId).ConfigureAwait(false);
+        var message = await _executor.ReadMessageAsync(mail, call.Ct).ConfigureAwait(false)
+            ?? throw new McpInputException("Wino could not download this mail. The server cannot be reached, or the mail was deleted.");
+        var state = await _invitations.GetStateAsync(mail, message, call.Ct).ConfigureAwait(false)
+            ?? throw new McpInputException("This mail is not a meeting invitation.");
+        if (state.IsOrganizer)
+            throw new McpInputException("The user organizes this event, so there is no invitation to answer.");
+        if (!state.CanRespond)
+            throw new McpInputException($"Wino cannot answer this invitation. {state.UnavailableReason}".TrimEnd());
+
+        var invitation = state.Invitation;
+        var facts = new List<McpApprovalFact>();
+        if (InvitationTimes(invitation) is var (start, end))
+            facts.Add(new McpApprovalFact(Translator.McpApproval_When, When(start, end, invitation.IsAllDay)));
+        facts.Add(new McpApprovalFact(Translator.McpApproval_Organizer, Person(invitation.OrganizerName, invitation.OrganizerEmail)));
+        if (comment is not null)
+            facts.Add(new McpApprovalFact(Translator.McpApproval_Message, comment));
+
+        if (!await AskAboutEventAsync(call, titleFormat, invitation.Summary, facts, accept, decline).ConfigureAwait(false))
+            return Declined();
+
+        try
+        {
+            state = await _invitations.RespondAsync(mail, message, response, comment, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (MailInvitationException ex)
+        {
+            Logger.Warning(ex, "Wino could not answer an invitation for an MCP app.");
+            return McpToolResult.Fail(ex.Message);
+        }
+
+        Record(call, Translator.McpActivity_Respond, mail.AssignedAccount.Name, invitation.Summary);
+        return McpToolResult.Json(writer =>
+        {
+            writer.WriteString("status", "done");
+            writer.WriteString("detail", "The answer was sent.");
+            if (state.CalendarItemId is { } eventId)
+                writer.WriteString("event_id", eventId);
+        });
+    }
+
+    private static (DateTime Start, DateTime End)? InvitationTimes(MailInvitation invitation)
+    {
+        if (invitation.Start is not { } start)
+            return null;
+
+        var end = invitation.End ?? (invitation.IsAllDay ? start.AddDays(1) : start);
+        return invitation.IsAllDay ? (start.Date, end.Date) : (start.LocalDateTime, end.LocalDateTime);
     }
 
     private static async Task<bool> AskAboutEventAsync(McpCall call, string titleFormat, string eventTitle, List<McpApprovalFact> facts, string accept, string decline)

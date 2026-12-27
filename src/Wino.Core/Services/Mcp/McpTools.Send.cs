@@ -92,7 +92,7 @@ internal sealed partial class McpTools
         if (answer.EditInWino)
         {
             var (draft, _) = await _writer.CreateAsync(account, message => mail.Fill(message)).ConfigureAwait(false);
-            await _executor.ShowMailAsync(draft).ConfigureAwait(false);
+            await WaitUntilShownAsync(_executor.ShowMailAsync(draft)).ConfigureAwait(false);
             return Declined("The user opened this mail in Wino to change and send it themselves. Do not send it again.");
         }
 
@@ -333,7 +333,7 @@ internal sealed partial class McpTools
 
         if (answer.EditInWino)
         {
-            await _executor.ShowMailAsync(draft).ConfigureAwait(false);
+            await WaitUntilShownAsync(_executor.ShowMailAsync(draft)).ConfigureAwait(false);
             return Declined("The user opened this draft in Wino to change and send it themselves. Do not send it again.");
         }
 

@@ -31,6 +31,7 @@ internal sealed partial class McpTools
 {
     private static readonly TimeSpan MaximumWait = TimeSpan.FromSeconds(50);
     private static readonly TimeSpan ResultLifetime = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan LockedWindowWait = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan UnlockLifetime = TimeSpan.FromMinutes(10);
     private static readonly ILogger Logger = Log.ForContext<McpTools>();
 
@@ -50,6 +51,7 @@ internal sealed partial class McpTools
     private readonly IWinoRequestDelegator _requests;
     private readonly McpMailWriter _writer;
     private readonly McpDraftChecks _checks;
+    private readonly IMailInvitationService _invitations;
     private readonly IAdvancedSearchService? _search;
     private readonly ICalendarAvailabilityService? _availability;
     private readonly IAppLockService? _appLock;
@@ -61,6 +63,7 @@ internal sealed partial class McpTools
     private readonly Dictionary<string, RunningCall> _calls = new(StringComparer.Ordinal);
     private readonly HashSet<string> _needsFix = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<Guid, DateTimeOffset> _unlockedApps = new();
+    private readonly ConcurrentDictionary<Guid, Lazy<Task<McpApprovalAnswer>>> _unlockQuestions = new();
 
     public McpTools(McpToolServices services, McpApprovalQueue approvals, Action<string, string> recordChange, CancellationToken stop)
     {
@@ -78,6 +81,7 @@ internal sealed partial class McpTools
         _requests = services.Requests;
         _writer = services.Writer;
         _checks = services.Checks;
+        _invitations = services.Invitations;
         _search = services.Search;
         _availability = services.Availability;
         _appLock = services.AppLock;
@@ -217,16 +221,28 @@ internal sealed partial class McpTools
             return true;
         }
 
-        var request = new McpApprovalRequest(
-            Guid.NewGuid(), McpApprovalKind.Unlock, call.App.Name,
-            string.Format(CultureInfo.CurrentCulture, Translator.McpApproval_UnlockTitle, call.App.Name),
-            Translator.AppLock_Unlock, Translator.McpApproval_NotNow);
-        var answer = await call.AskAsync(request, "Wino is locked. The user must unlock it for this app in the small Wino window.").ConfigureAwait(false);
-        if (!answer.IsApproved)
-            return false;
+        // AI apps make several calls at once; one answer of the user counts for all that wait.
+        var question = _unlockQuestions.GetOrAdd(call.App.Id, _ => new Lazy<Task<McpApprovalAnswer>>(() => AskToUnlockAsync(call.App)));
+        var answer = await call.WaitForUserAsync(() => question.Value, "Wino is locked. The user must unlock it for this app in the small Wino window.").ConfigureAwait(false);
+        return answer.IsApproved;
+    }
 
-        _unlockedApps[call.App.Id] = DateTimeOffset.UtcNow;
-        return true;
+    private async Task<McpApprovalAnswer> AskToUnlockAsync(McpConnectedApp app)
+    {
+        try
+        {
+            var answer = await _approvals.AskAsync(new McpApprovalRequest(
+                Guid.NewGuid(), McpApprovalKind.Unlock, app.Name,
+                string.Format(CultureInfo.CurrentCulture, Translator.McpApproval_UnlockTitle, app.Name),
+                Translator.AppLock_Unlock, Translator.McpApproval_NotNow) { NeedsUnlock = true }, _stop).ConfigureAwait(false);
+            if (answer.IsApproved)
+                _unlockedApps[app.Id] = DateTimeOffset.UtcNow;
+            return answer;
+        }
+        finally
+        {
+            _unlockQuestions.TryRemove(app.Id, out _);
+        }
     }
 
     private void OnAppLockChanged(object? sender, EventArgs e) => _unlockedApps.Clear();

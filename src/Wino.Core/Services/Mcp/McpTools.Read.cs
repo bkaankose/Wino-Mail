@@ -305,7 +305,7 @@ internal sealed partial class McpTools
         }
 
         var isConversation = mails.Count > 1;
-        var rows = new List<(MailCopy Mail, MimeMessage? Message, string Text)>();
+        var rows = new List<(MailCopy Mail, MimeMessage? Message, string Text, MailInvitationState? Invitation)>();
         var isTruncated = false;
         // The newest mails matter most when the text does not fit, so they are read first and written last.
         foreach (var item in Enumerable.Reverse(mails))
@@ -325,7 +325,7 @@ internal sealed partial class McpTools
             }
 
             left -= text.Length;
-            rows.Add((item, message, text));
+            rows.Add((item, message, text, message is null ? null : await _invitations.GetStateAsync(item, message, call.Ct).ConfigureAwait(false)));
         }
 
         rows.Reverse();
@@ -333,7 +333,7 @@ internal sealed partial class McpTools
         {
             writer.WriteString("subject", mail.Subject);
             writer.WriteStartArray("mails");
-            foreach (var (item, message, text) in rows)
+            foreach (var (item, message, text, invitation) in rows)
             {
                 writer.WriteStartObject();
                 writer.WriteString("id", item.UniqueId);
@@ -347,6 +347,9 @@ internal sealed partial class McpTools
                 writer.WriteString("text", text);
                 if (message is null)
                     writer.WriteString("note", "Wino could not download this mail. The server cannot be reached, or the mail was deleted.");
+
+                if (invitation is not null)
+                    WriteInvitation(writer, invitation);
 
                 writer.WriteStartArray("attachments");
                 foreach (var attachment in message.GetMailAttachments())
@@ -362,6 +365,27 @@ internal sealed partial class McpTools
             writer.WriteEndArray();
             writer.WriteBoolean("truncated", isTruncated);
         });
+    }
+
+    private static void WriteInvitation(Utf8JsonWriter writer, MailInvitationState state)
+    {
+        writer.WriteStartObject("invitation");
+        writer.WriteString("title", state.Invitation.Summary);
+        if (InvitationTimes(state.Invitation) is var (start, end))
+        {
+            WriteEventTime(writer, "start", start, state.Invitation.IsAllDay);
+            WriteEventTime(writer, "end", state.Invitation.IsAllDay ? LastDay(start, end) : end, state.Invitation.IsAllDay);
+        }
+
+        writer.WriteString("organizer", state.Invitation.OrganizerEmail);
+        if (state.CurrentResponse is { } response)
+            writer.WriteString("my_response", ResponseName(response));
+        if (state.IsCancelled)
+            writer.WriteBoolean("cancelled", true);
+        if (state.CalendarItemId is { } eventId)
+            writer.WriteString("event_id", eventId);
+        writer.WriteBoolean("can_respond", state.CanRespond);
+        writer.WriteEndObject();
     }
 
     /// <summary>
@@ -425,7 +449,7 @@ internal sealed partial class McpTools
                 writer.WriteString("calendar_id", item.CalendarId);
                 writer.WriteString("title", item.Title);
                 WriteEventTime(writer, "start", item.LocalStartDate, item.IsAllDayEvent);
-                WriteEventTime(writer, "end", item.LocalEndDate, item.IsAllDayEvent);
+                WriteEventTime(writer, "end", item.IsAllDayEvent ? LastDay(item.LocalStartDate, item.LocalEndDate) : item.LocalEndDate, item.IsAllDayEvent);
                 writer.WriteBoolean("all_day", item.IsAllDayEvent);
                 if (!string.IsNullOrWhiteSpace(item.Location))
                     writer.WriteString("location", item.Location);
@@ -634,17 +658,30 @@ internal sealed partial class McpTools
     private async Task<McpToolResult> OpenInWinoAsync(McpCall call)
     {
         var id = call.Args.RequiredId("id");
-        var isShown = call.Args.RequiredString("type") switch
+        var showing = call.Args.RequiredString("type") switch
         {
-            "event" => await _executor.ShowEventAsync(await RequireEventAsync(id, call.Ct).ConfigureAwait(false)).ConfigureAwait(false),
-            "mail" or "draft" => await _executor.ShowMailAsync(await RequireMailAsync(id).ConfigureAwait(false)).ConfigureAwait(false),
+            "event" => _executor.ShowEventAsync(await RequireEventAsync(id, call.Ct).ConfigureAwait(false)),
+            "mail" or "draft" => _executor.ShowMailAsync(await RequireMailAsync(id).ConfigureAwait(false)),
             _ => throw new McpInputException("'type' must be mail, draft or event.")
         };
 
-        if (!isShown)
-            return McpToolResult.Fail("Wino cannot show a window now. Ask the user to open Wino.");
+        return await WaitUntilShownAsync(showing).ConfigureAwait(false) switch
+        {
+            true => McpToolResult.Done(),
+            false => McpToolResult.Fail("Wino cannot show a window now. Ask the user to open Wino."),
+            null => McpToolResult.Done("Wino opened and is locked. It shows this item after the user unlocks it.")
+        };
+    }
 
-        return McpToolResult.Done();
+    /// <summary>Null when the window waits for its unlock: the item opens after it, and that can take the user any time.</summary>
+    private async Task<bool?> WaitUntilShownAsync(Task<bool> showing)
+    {
+        if (_appLock?.IsLocked != true || await Task.WhenAny(showing, Task.Delay(LockedWindowWait, _stop)).ConfigureAwait(false) == showing)
+            return await showing.ConfigureAwait(false);
+
+        _ = showing.ContinueWith(static task => Logger.Warning(task.Exception, "Wino could not show an item for an MCP app after the unlock."),
+            CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+        return null;
     }
 
     // ---- values --------------------------------------------------------------------------------------------------
@@ -687,6 +724,9 @@ internal sealed partial class McpTools
 
     private static void WriteLocal(Utf8JsonWriter writer, string name, DateTime local)
         => writer.WriteString(name, ToOffset(local).ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture));
+
+    /// <summary>The stored end of an all-day event is the day after it; the tools take and give the last day.</summary>
+    private static DateTime LastDay(DateTime start, DateTime end) => end.AddDays(-1) is var day && day > start ? day : start;
 
     private static void WriteEventTime(Utf8JsonWriter writer, string name, DateTime local, bool isDay)
     {
