@@ -60,6 +60,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     IRecipient<AccountSynchronizationProgressUpdatedMessage>,
     IRecipient<LanguageChanged>
 {
+    private readonly WindowPlacementKeeper _placementKeeper;
     private bool _allowClose;
     public IStatePersistanceService StatePersistanceService { get; } = WinoApplication.Current.Services.GetService<IStatePersistanceService>() ?? throw new Exception("StatePersistanceService not registered in DI container.");
     public IPreferencesService PreferencesService { get; } = WinoApplication.Current.Services.GetService<IPreferencesService>() ?? throw new Exception("PreferencesService not registered in DI container.");
@@ -97,7 +98,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         AppLockService = appLockService;
         InitializeComponent();
-        if (PersistenceId is { Length: > 0 } persistenceId) WindowPlacementKeeper.AdaptToCurrentDisplays(persistenceId);
         DailyBriefingPaneItem.Label = Translator.DailyBriefing_Menu;
         AgendaPaneItem.Label = Translator.AgendaPane_Title;
 
@@ -117,6 +117,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         MinWidth = 420;
         MinHeight = 420;
+        _placementKeeper = new WindowPlacementKeeper(this, "WinoShellWindow");
         ConfigureTitleBar();
         UpdateShellTitles();
         UpdateWinoAccountButtonVisibility();
@@ -1000,6 +1001,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         => WinoAccountButton.Visibility = PreferencesService.IsWinoAccountButtonHidden
             ? Visibility.Collapsed
             : Visibility.Visible;
+
+    public void ShowFirstTime() => _placementKeeper.ShowFirstTime();
 
     public void PrepareForClose()
     {

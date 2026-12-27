@@ -28,6 +28,9 @@ public interface IWinoShellWindow
     /// </summary>
     Task WhenUnlockedAsync();
 
+    /// <summary>Shows the window maximized when it was last closed that way. Runs before every activation; only the first one does something.</summary>
+    void ShowFirstTime();
+
     void HandleAppActivation(string? launchArguments, string? tileId = null, string? appId = null);
     TitleBar GetTitleBar();
     Frame GetMainFrame();
