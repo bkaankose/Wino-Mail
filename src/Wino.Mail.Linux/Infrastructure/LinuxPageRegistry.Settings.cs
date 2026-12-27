@@ -43,6 +43,7 @@ internal sealed partial class LinuxPageRegistry
         WinoPage.AppLockPage,
         WinoPage.AccessibilityPage,
         WinoPage.KeyboardShortcutsPage,
+        WinoPage.McpServerPage,
         WinoPage.BackupRestorePage,
         WinoPage.AboutPage,
         WinoPage.MailPreferencesPage,

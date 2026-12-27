@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Infrastructure.Mcp;
 using Wino.Mail.Linux.Views.AppLock;
 using Wino.Mail.Linux.Views.Settings;
 using Wino.Mail.ViewModels.Lifecycle;
@@ -110,7 +111,7 @@ internal sealed class AppLockCoordinator(IServiceProvider services, IAppLockServ
         if (Gio.Application.GetDefault() is not { } application) return;
         foreach (var name in application.ListActions())
         {
-            if (name.StartsWith("debug-", StringComparison.Ordinal) || name == AppActions.Quit || name == LinuxNotificationActions.ActionName || application.LookupAction(name) is not Gio.SimpleAction action || !action.GetEnabled()) continue;
+            if (name.StartsWith("debug-", StringComparison.Ordinal) || name == AppActions.Quit || name is LinuxNotificationActions.ActionName or LinuxMcpApprovalCoordinator.ShowActionName || application.LookupAction(name) is not Gio.SimpleAction action || !action.GetEnabled()) continue;
             action.SetEnabled(false);
             _suspendedActions.Add(name);
         }
