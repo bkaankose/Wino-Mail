@@ -31,8 +31,14 @@ public interface IMcpServerController
     /// <summary>The user's plan has the MCP server: Plus or Pro.</summary>
     Task<bool> IsInPlanAsync();
 
-    /// <summary>Writes the file that adds Wino to Claude Desktop, with the app's own key in it.</summary>
-    Task<string> CreateClaudeDesktopExtensionAsync(string key);
+    /// <summary>Opens Claude Desktop with the file that adds Wino; the user confirms there. False when it is not on this computer.</summary>
+    Task<bool> ConnectClaudeDesktopAsync(string key);
+
+    /// <summary>Adds Wino to Claude Code. False when it is not on this computer or refused.</summary>
+    Task<bool> ConnectClaudeCodeAsync(string key);
+
+    /// <summary>Adds Wino to the settings that ChatGPT desktop and Codex share. False when they are not on this computer.</summary>
+    Task<bool> ConnectCodexAsync(string key);
 
     /// <summary>Starts or stops the server to match the settings and the plan.</summary>
     Task ApplyAsync();

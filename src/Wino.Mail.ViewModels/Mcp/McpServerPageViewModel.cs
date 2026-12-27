@@ -66,7 +66,6 @@ public sealed partial class McpServerPageViewModel(
     IMcpServerController controller,
     IAccountService accounts,
     IClipboardService clipboard,
-    IExternalLauncher launcher,
     IMailDialogService dialogs) : CoreBaseViewModel(messenger), IRecipient<ProEntitlementChanged>
 {
     public ObservableCollection<McpAccountItem> Accounts { get; } = [];
@@ -160,13 +159,15 @@ public sealed partial class McpServerPageViewModel(
 
     [RelayCommand]
     private Task ConnectClaudeCodeAsync()
-        => ConnectWithTextAsync(Translator.McpServer_Connect_ClaudeCode, Translator.McpServer_CommandCopied,
-            key => $"claude mcp add --transport http --scope user wino {controller.Endpoint} --header \"Authorization: Bearer {key}\"");
+        => ConnectAsync(Translator.McpServer_Connect_ClaudeCode, controller.ConnectClaudeCodeAsync, Translator.McpServer_ClaudeCodeConnected,
+            () => ConnectWithTextAsync(Translator.McpServer_Connect_ClaudeCode, Translator.McpServer_CommandCopied,
+                key => $"claude mcp add --transport http --scope user wino {controller.Endpoint} --header \"Authorization: Bearer {key}\""));
 
     [RelayCommand]
     private Task ConnectChatGptAsync()
-        => ConnectWithTextAsync(Translator.McpServer_Connect_ChatGpt, Translator.McpServer_SettingsCopied,
-            key => $"[mcp_servers.wino]\nurl = \"{controller.Endpoint}\"\nhttp_headers = {{ Authorization = \"Bearer {key}\" }}\n");
+        => ConnectAsync(Translator.McpServer_Connect_ChatGpt, controller.ConnectCodexAsync, Translator.McpServer_ChatGptConnected,
+            () => ConnectWithTextAsync(Translator.McpServer_Connect_ChatGpt, Translator.McpServer_SettingsCopied,
+                key => $"[mcp_servers.wino]\nurl = \"{controller.Endpoint}\"\nhttp_headers = {{ Authorization = \"Bearer {key}\" }}\n"));
 
     [RelayCommand]
     private Task ConnectOtherAppAsync()
@@ -184,21 +185,12 @@ public sealed partial class McpServerPageViewModel(
                 """);
 
     [RelayCommand]
-    private async Task ConnectClaudeDesktopAsync()
-    {
-        var known = settings.ConnectedApps.Select(static app => app.Id).ToHashSet();
-        var file = await controller.CreateClaudeDesktopExtensionAsync(settings.AddApp(Translator.McpServer_Connect_ClaudeDesktop));
-        if ((await launcher.LaunchFileAsync(file)).IsSuccess)
+    private Task ConnectClaudeDesktopAsync()
+        => ConnectAsync(Translator.McpServer_Connect_ClaudeDesktop, controller.ConnectClaudeDesktopAsync, Translator.McpServer_ClaudeDesktopOpens, () =>
         {
-            ShowApps();
-            Notify(Translator.McpServer_ClaudeDesktopOpens, InfoBarMessageType.Success);
-            return;
-        }
-
-        foreach (var app in settings.ConnectedApps.Where(app => !known.Contains(app.Id)).ToList())
-            settings.RemoveApp(app.Id);
-        Notify(Translator.McpServer_ClaudeDesktopMissing, InfoBarMessageType.Error);
-    }
+            Notify(Translator.McpServer_ClaudeDesktopMissing, InfoBarMessageType.Error);
+            return Task.CompletedTask;
+        });
 
     [RelayCommand]
     private void RemoveApp(McpConnectedAppItem item)
@@ -206,6 +198,24 @@ public sealed partial class McpServerPageViewModel(
         settings.RemoveApp(item.Id);
         ShowApps();
         Notify(string.Format(CultureInfo.CurrentCulture, Translator.McpServer_AppRemoved, item.Name), InfoBarMessageType.Success);
+    }
+
+    /// <summary>Adds Wino to an app without the user's help. The new key replaces the one that app had, in its settings and here.</summary>
+    private async Task ConnectAsync(string name, Func<string, Task<bool>> connect, string message, Func<Task> connectByHand)
+    {
+        var known = settings.ConnectedApps.ToList();
+        if (await connect(settings.AddApp(name)))
+        {
+            foreach (var app in known.Where(app => app.Name == name))
+                settings.RemoveApp(app.Id);
+            ShowApps();
+            Notify(message, InfoBarMessageType.Success);
+            return;
+        }
+
+        foreach (var app in settings.ConnectedApps.Where(app => known.All(old => old.Id != app.Id)).ToList())
+            settings.RemoveApp(app.Id);
+        await connectByHand();
     }
 
     /// <summary>Copies the settings for an app. When copying fails, the new key is taken back: nobody has it.</summary>

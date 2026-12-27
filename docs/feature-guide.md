@@ -1185,7 +1185,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Let AI apps on this computer use Wino". The AI app and its provider receive what it reads.
   - "What they can do": "Read only" or "Read and make changes".
   - "Accounts": a switch for each account.
-  - "Connected apps": "Connect an app" makes a key for each app; "Remove" ends its access.
+  - "Connected apps": "Connect an app" makes a key for each app and adds Wino to it: Claude Desktop opens and asks to install, Claude Code and ChatGPT/Codex get the setting directly. When Wino does not find the app, it copies the command or the setting; "Remove" ends its access.
   - "Recent changes": what AI apps changed since Wino started.
 - **Approval:** A small window next to the system tray asks before mail or an invitation goes to another person, and before a large delete or archive. It shows the recipients, the mail and the attachments, with "Send", "Don't send" and "Edit in Wino". While Wino is locked, the same window asks for Windows Hello or the PIN; the Wino window stays locked.
 - **Checks:** A mail without a recipient, a subject or a body is refused. The "Check before sending" settings apply too.

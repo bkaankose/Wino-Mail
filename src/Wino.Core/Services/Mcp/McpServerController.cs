@@ -114,7 +114,12 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
 #endif
     }
 
-    public Task<string> CreateClaudeDesktopExtensionAsync(string key) => ClaudeDesktopExtension.CreateAsync(_temporaryFolder, Endpoint, key, _version);
+    public async Task<bool> ConnectClaudeDesktopAsync(string key)
+        => AiAppConnector.OpenInClaudeDesktop(await ClaudeDesktopExtension.CreateAsync(_temporaryFolder, Endpoint, key, _version).ConfigureAwait(false));
+
+    public Task<bool> ConnectClaudeCodeAsync(string key) => AiAppConnector.AddToClaudeCodeAsync(Endpoint, key);
+
+    public Task<bool> ConnectCodexAsync(string key) => AiAppConnector.AddToCodexAsync(Endpoint, key);
 
     public void Receive(ProEntitlementChanged message) => _ = ApplySafelyAsync();
 
