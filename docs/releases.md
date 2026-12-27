@@ -44,6 +44,7 @@ Every release script first asks whether to translate missing resources with `scr
 - `scripts/release/whats-new/validate.ps1` validates What's New notes for both platforms (PowerShell 7).
 - `scripts/localization` holds the translation tools (Python 3.10 or later).
 - `scripts/release/Assets/Beta` holds the Windows beta artwork.
+- `scripts/release/holidayCalendars/manifest.json` is the list of public holiday calendars that the apps read from `https://download.winomail.app/holidayCalendars/manifest.json`. After a change, check that each new link returns an ICS file with `en` in place of `{language}`, upload the file to the `wino-downloads` R2 bucket with the key `holidayCalendars/manifest.json`, the content type `application/json` and `Cache-Control: no-cache`, and purge it from the Cloudflare cache. Raise `version` only for a change that old apps cannot read, and use only Google's `.official` calendars. A Debug build reads the list from the loopback address in `WINO_HOLIDAY_MANIFEST_URL`.
 - Fonts, theme wallpapers, and What's New assets live in `src/Wino.Mail.WinUI` and are linked into the Mac bundle by `src/Wino.Mail.MacOS/Wino.Mail.MacOS.csproj`.
 
 Android has no Play Console app, upload key, or release script yet, and Play Billing is out of v1; see the [Android guide](releases-android.md#deferred).
