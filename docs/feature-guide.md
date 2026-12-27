@@ -775,7 +775,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows, macOS, Linux: Settings > Mail > Signature and Encryption.
   - iPhone, iPad, Android: not available.
-- **Needs:** A certificate.
+- **Needs:** A certificate. To encrypt, a certificate for every To and Cc person, and no Bcc people. Your own certificate lets you open the copy in Sent.
 - **Code:** `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
 
 ### OpenPGP signing and encryption

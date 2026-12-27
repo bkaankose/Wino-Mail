@@ -42,9 +42,10 @@
                     Orientation="Horizontal"
                     Spacing="8">
                     <Image
-                        Width="40"
-                        Height="40"
-                        Source="ms-appx:///Assets/AppEntries/MailAssets/Square44x44Logo.png" />
+                        Width="30"
+                        Height="30"
+                        Margin="5"
+                        Source="ms-appx:///Assets/AppEntries/MailAssets/StoreLogo.png" />
                     <Image
                         Width="40"
                         Height="40"

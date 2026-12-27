@@ -39,7 +39,7 @@ public class NotificationBuilder : INotificationBuilder
     private const string ProviderIconRootUri = "ms-appx:///Assets/Providers/";
     private const string InitialsAvatarFolderName = "notification-avatars";
     private const int InitialsAvatarPixelSize = 96;
-    private static readonly Uri DefaultJumpListIconUri = new("ms-appx:///Assets/AppEntries/MailAssets/Square44x44Logo.scale-200.png");
+    private static readonly Uri DefaultJumpListIconUri = new("ms-appx:///Assets/AppEntries/MailAssets/Square44x44Logo.altform-unplated_targetsize-32.png");
     private static int _calendarTaskbarBadgeCount;
     private static readonly SemaphoreSlim TaskbarBadgeUpdateLock = new(1, 1);
 
