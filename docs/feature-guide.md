@@ -1192,15 +1192,15 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Let AI apps on this computer use Wino". The AI app and its provider receive what it reads.
   - "What they can do": "Read only" or "Read and make changes".
   - "Accounts": a switch for each account.
-  - "Connected apps": "Connect an app" makes a key for each app and adds Wino to it: Claude Desktop opens and asks to install, Claude Code and ChatGPT/Codex get the setting directly. When Wino does not find the app, it copies the command or the setting; "Remove" ends its access.
+  - "Connected apps": "Connect an app" makes a key for each app and adds Wino to it: Claude Desktop opens and asks to install, Claude Code and ChatGPT/Codex get the setting directly. When Wino does not find the app, it copies the command or the setting. On macOS it always copies them for Claude Code and ChatGPT/Codex, because the system does not let Wino change the settings of other apps. "Remove" ends its access.
   - "Recent changes": what AI apps changed since Wino started.
-- **Approval:** A small window next to the system tray asks before mail or an invitation goes to another person, and before a large delete or archive. It shows the recipients, the mail and the attachments, with "Send", "Don't send" and "Edit in Wino". While Wino is locked, the same window asks for Windows Hello or the PIN, and that also unlocks Wino. If no Wino window is open, Wino locks again 10 minutes after the last request of an AI app.
-- **Checks:** A mail without a recipient, a subject or a body is refused. The "Check before sending" settings apply too.
+- **Approval:** A small window (Windows: next to the system tray; macOS: under the menu bar icon or at the top right; Linux: where the desktop puts it) asks before mail or an invitation goes to another person, and before a large delete or archive and every delete of a draft. It shows the recipients, the mail and the attachments, with "Send", "Don't send" and "Edit in Wino". While Wino is locked, the same window asks for the PIN or Windows Hello, and that also unlocks Wino (macOS has no app lock). If no Wino window is open, Wino locks again 10 minutes after the last request of an AI app.
+- **Checks:** A mail without a recipient, a subject or a body is refused. The "Check before sending" settings apply too. On macOS an AI app cannot name a file by its path: it gives the HTML itself, and the user attaches files.
 - **Where:**
-  - Windows: Settings > General > MCP Server.
-  - macOS, iPhone, iPad, Android, Linux: not available.
-- **Needs:** Wino Plus or Pro. Wino must be running (the system tray is enough).
-- **Code:** `src/Wino.Core/Services/Mcp/`, `src/Wino.Mail.ViewModels/Mcp/`, `src/Wino.Mail.WinUI/Services/Mcp/McpApprovalService.cs`, `src/Wino.Mail.WinUI/Views/Mcp/McpApprovalView.xaml`, `src/Wino.Mail.WinUI/Views/Settings/McpServerPage.xaml`
+  - Windows, macOS, Linux: Settings > General > MCP Server.
+  - iPhone, iPad, Android: not available.
+- **Needs:** Wino Plus or Pro. Wino must be running (in the background is enough).
+- **Code:** `src/Wino.Core/Services/Mcp/`, `src/Wino.Mail.ViewModels/Mcp/`, `src/Wino.Mail.WinUI/Services/Mcp/McpApprovalService.cs`, `src/Wino.Mail.WinUI/Views/Mcp/McpApprovalView.xaml`, `src/Wino.Mail.WinUI/Views/Settings/McpServerPage.xaml`, `src/Wino.Mail.MacOS/Infrastructure/Mcp/`, `src/Wino.Mail.MacOS/Views/Mcp/`, `src/Wino.Mail.Linux/Infrastructure/Mcp/`, `src/Wino.Mail.Linux/Views/Mcp/`
 
 ---
 

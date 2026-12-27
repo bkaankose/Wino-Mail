@@ -164,7 +164,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Rewrite](feature-guide.md#rewrite) | Rewrite a draft for tone and clarity. | yes | yes | yes | yes | ? | yes |
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
-| [MCP Server](feature-guide.md#mcp-server) | Let AI apps on this computer, such as Claude, read and change mail, calendar and tasks. | yes | no | no | no | no | no |
+| [MCP Server](feature-guide.md#mcp-server) | Let AI apps on this computer, such as Claude, read and change mail, calendar and tasks. | yes | yes | no | no | no | yes |
 
 ## Local AI
 
