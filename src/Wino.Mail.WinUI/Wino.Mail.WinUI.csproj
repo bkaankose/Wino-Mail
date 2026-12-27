@@ -31,6 +31,10 @@
     <PublishAot Condition="'$(WinoIsReleaseBuild)' == 'true'">$(UseNativeAot)</PublishAot>
     <PublishTrimmed Condition="'$(WinoIsReleaseBuild)' == 'true'">$(UseNativeAot)</PublishTrimmed>
     <TrimMode Condition="'$(WinoIsReleaseBuild)' == 'true'">full</TrimMode>
+    <!-- Release links the app as Wino.Mail.WinUI.dll and starts it from a small Wino.Mail.WinUI.exe (WinoBuildLauncher in
+         build/Wino.Windows.targets). CustomNativeMain keeps OutputType WinExe, which Sentry's native crash handler needs. -->
+    <NativeLib Condition="'$(PublishAot)' == 'true'">Shared</NativeLib>
+    <CustomNativeMain Condition="'$(PublishAot)' == 'true'">true</CustomNativeMain>
     <IncludePublishItemsOutputGroup Condition="'$(WinoIsReleaseBuild)' == 'true' and '$(PublishAot)' == 'true' and '$(GenerateAppxPackageOnBuild)' == 'true'">true</IncludePublishItemsOutputGroup>
     <Nullable>enable</Nullable>
 	<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
