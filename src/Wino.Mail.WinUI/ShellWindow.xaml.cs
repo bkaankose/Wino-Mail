@@ -339,6 +339,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 NavigationService.RestoreShell(WinoApplicationMode.Mail);
 
             completion?.TrySetResult();
+            FocusMainListIfRequested();
         }
         catch (Exception exception)
         {
@@ -555,6 +556,16 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             restoredShell.FocusMainListForAccessibility();
     }
 
+    // Not a RunWhenUnlockedAsync request: it would replace the pending one that shows the shell after the unlock.
+    private void FocusMainListIfRequested()
+    {
+        if (!_focusListOnNextActivation || _isAppLocked)
+            return;
+
+        _focusListOnNextActivation = false;
+        FocusMainListAfterRestore();
+    }
+
     // "Start in the main list" applies when the window comes back from the tray or from minimized, not on Alt+Tab.
     private void OnAppWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
     {
@@ -571,11 +582,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         if (args.WindowActivationState == Microsoft.UI.Xaml.WindowActivationState.Deactivated)
             return;
 
-        if (_focusListOnNextActivation)
-        {
-            _focusListOnNextActivation = false;
-            _ = RunWhenUnlockedAsync(FocusMainListAfterRestore);
-        }
+        FocusMainListIfRequested();
 
         if (!_isAppLocked && MainShellFrame.Content is WinoAppShell shell)
             shell.AnnounceProductHuntLaunch();
