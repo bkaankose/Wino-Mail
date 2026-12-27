@@ -79,7 +79,8 @@ internal static class FluentFoldRowTemplate
             .body { padding: 12px; border-radius: 0; }
             .bubble.last .body { border-radius: 0 0 3px 3px; }
             .text { display: flex; align-items: baseline; }
-            .title { flex: 0 1 auto; min-width: 0; max-width: 60%; }
+            .title { flex: 0 1 auto; min-width: 0; }
+            .row.folded .title { width: clamp(7em, 24%, 11.5em); }
             .preview { display: block; flex: 1 1 0; min-width: 0; margin-left: 12px; font-size: 12px; }
             .row.expanded .preview { visibility: hidden; }
             .subtitle { flex: none; padding-left: 12px; }
