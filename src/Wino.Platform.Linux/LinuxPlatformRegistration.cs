@@ -148,6 +148,7 @@ public static class LinuxPlatformRegistration
             MailListDensity: true,
             MailTriage: true,
             MailingLists: true,
+            McpServer: true,
             NotificationActions: true,
             Notifications: true,
             OAuthLoopbackRedirect: true,

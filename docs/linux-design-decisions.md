@@ -88,3 +88,11 @@ The Settings window is not an application window: it keeps its own Ctrl+W and Es
 - **Four or two in a row.** The suggested times stand four in a row when each gets 140 px, otherwise two by two. Below 440 px the week arrows shrink from 52 to 44 px and the gaps from 8 to 4 px. The date rows wrap in a narrow window.
 - **The timeline is one widget.** `WinoSchedulingTimeline` draws all rows and the chosen time on one focusable surface with the slider role; its value is the chosen time in words. A click moves the event when the button is released, so a touch drag scrolls the form. Left and Right move it in steps.
 - **The chosen time uses the fill colour.** The band takes `@accent_bg_color`, not `@accent_color`: the text shade of an orange or red accent looks like the red of a conflict.
+
+## Requests of AI apps (27 December 2026)
+
+- **Own window, no parent.** The MCP Server's approval window is a normal window with a header bar, not transient for the main window, so it opens while the main window is hidden. It is not registered with `WindowManager`, because the app lock hides those windows, and it does not join the application, so the app's accelerators do not run in it.
+- **The compositor decides about place and focus.** The window is shown without asking for the focus. When it is not active after 0.8 seconds, a desktop notification with the same title opens it (`app.mcp-approval`, which the app lock leaves enabled).
+- **No default button.** The first focus rests on the title. A Return or Space typed for another app answers nothing. The PIN field takes the focus only once an answer counts.
+- **Refusal first.** The two answers stand side by side with the refusal at the start and the suggested button at the end, and "Edit in Wino" is a flat button below. "Attach file" is the action of the warning it answers. The close button refuses.
+- **Fixed width.** The window is 452 px wide and as tall as its content; the part above the warnings scrolls when the screen is low.
