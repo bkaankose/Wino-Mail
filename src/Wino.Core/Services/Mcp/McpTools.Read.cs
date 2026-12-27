@@ -230,16 +230,29 @@ internal sealed partial class McpTools
             return keywords.SkipsKeywordSearch ? [] : await FetchNewestAsync(folders, keywords, filter, wanted, ct).ConfigureAwait(false);
         }
 
-        var folderIds = folders.Select(static folder => folder.Id).ToHashSet();
+        // The copies come back bare; the mail list query puts the account and the folder on them.
         var copies = await _mails.GetMailCopiesByUniqueIdsAsync(result.Hits.SelectMany(static hit => hit.UniqueIds).Distinct().ToList()).ConfigureAwait(false);
-        var byId = copies.Where(mail => mail.AssignedAccount is not null && folderIds.Contains(mail.FolderId)).ToDictionary(static mail => mail.UniqueId);
+        var hitPage = await _mails.FetchMailPageAsync(
+            new MailListInitializationOptions(
+                folders.Cast<IMailItemFolder>().ToList(), FilterOptionType.All, SortingOptionType.ReceiveDate,
+                CreateThreads: false, IsFocusedOnly: null, SearchQuery: string.Empty, PreFetchMailCopies: copies, PreservePreFetchedOrder: true),
+            cancellationToken: ct).ConfigureAwait(false);
+        var byId = hitPage.Items.Where(static mail => mail.AssignedAccount is not null).ToDictionary(static mail => mail.UniqueId);
 
         // One message can sit in several folders; the first copy stands for it.
-        return result.Hits
+        var found = result.Hits
             .Select(hit => hit.UniqueIds.Select(id => byId.GetValueOrDefault(id)).FirstOrDefault(static mail => mail is not null))
             .OfType<MailCopy>()
             .Where(filter.Matches)
             .ToList();
+
+        // The index knows only mail whose content is on this computer, so the rest is searched by sender, subject and preview.
+        // An operator that this search cannot apply would bring mail that does not fit.
+        var remaining = result.Query.ToKeywordQuery();
+        if (!remaining.HasUnmappedOperators)
+            found.AddRange(await FetchNewestAsync(folders, remaining, filter, wanted, ct).ConfigureAwait(false));
+
+        return found.DistinctBy(static mail => (mail.AssignedAccount.Id, mail.Id)).ToList();
     }
 
     private async Task<List<MailCopy>> FetchNewestAsync(List<MailItemFolder> folders, AdvancedSearchKeywordQuery keywords, MailFilter filter, int wanted, CancellationToken ct)
