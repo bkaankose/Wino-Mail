@@ -12,7 +12,7 @@ using Wino.Presentation.Bindings;
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
-/// Settings › General › MCP Server (Windows McpServerPage): the switch or Get Plus, what AI apps can do, the accounts
+/// Settings › General › MCP Server (Windows McpServerPage): the switch, what AI apps can do, the accounts
 /// they see, the connected apps with the Connect menu, and what they changed since Wino started.
 /// </summary>
 public sealed class McpServerPageViewController(McpServerPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -23,10 +23,7 @@ public sealed class McpServerPageViewController(McpServerPageViewModel viewModel
         var vm = ViewModel;
 
         var toggle = Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.McpServer_Enable_Title);
-        Bind.Visible(toggle, vm, nameof(vm.HasPlan), s => s.HasPlan);
-        var getPlus = Bind.Button(Translator.McpServer_GetPlus, vm.GetPlusCommand, primary: true);
-        Bind.Visible(getPlus, vm, nameof(vm.IsPlanMissing), s => s.IsPlanMissing);
-        Add(Card(Translator.McpServer_Enable_Title, Translator.McpServer_Enable_Description, WinoIconGlyph.Link, Row(getPlus, toggle)));
+        Add(Card(Translator.McpServer_Enable_Title, Translator.McpServer_Enable_Description, WinoIconGlyph.Link, toggle));
 
         var error = InfoBar(WinoInfoBarSeverity.Error, null, null);
         Bind.Bind(vm, nameof(vm.ErrorText), s => s.ErrorText, text =>
@@ -40,7 +37,7 @@ public sealed class McpServerPageViewController(McpServerPageViewModel viewModel
         WinoAccessibility.Label(access, Translator.McpServer_Access_Title);
         var accessCard = Card(Translator.McpServer_Access_Title, null, WinoIconGlyph.Shield, access);
         Bind.Bind(vm, nameof(vm.AccessDescription), s => s.AccessDescription, text => accessCard.Description = text.Length == 0 ? null : text);
-        Bind.Enabled(Add(accessCard), vm, nameof(vm.CanConfigure), s => s.CanConfigure);
+        Bind.Enabled(Add(accessCard), vm, nameof(vm.IsEnabled), s => s.IsEnabled);
 
         AddList(Translator.McpServer_Accounts_Title, WinoIconGlyph.Mail, null, true, vm.Accounts, null, (rows, account) =>
         {
@@ -74,9 +71,9 @@ public sealed class McpServerPageViewController(McpServerPageViewModel viewModel
             expander.Clear();
             foreach (var item in items) expander.Add(createRow(rows, item));
             if (items.Count == 0 && empty is not null) expander.Add(Caption(empty));
-            expander.IsEnabled = vm.CanConfigure;
+            expander.IsEnabled = vm.IsEnabled;
         });
-        Bind.Enabled(expander, vm, nameof(vm.CanConfigure), s => s.CanConfigure);
+        Bind.Enabled(expander, vm, nameof(vm.IsEnabled), s => s.IsEnabled);
     }
 
     private NSPopUpButton ConnectMenu()

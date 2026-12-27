@@ -4,21 +4,18 @@ using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.Messaging;
 using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Mcp;
 
 namespace Wino.Core.Services.Mcp;
 
 /// <summary>
-/// Owns the MCP server for the life of the app: it listens only while the user turned it on, the platform supports it
-/// and the plan has it.
+/// Owns the MCP server for the life of the app: it listens only while the user turned it on and the platform supports it.
 /// </summary>
-public sealed class McpServerController : IMcpServerController, IRecipient<ProEntitlementChanged>, IDisposable
+public sealed class McpServerController : IMcpServerController, IDisposable
 {
     public const int DefaultPort = 42819;
     private const int MaximumRecentChanges = 50;
@@ -27,7 +24,6 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
     private readonly IMcpServerSettings _settings;
     private readonly IPlatformCapabilities _capabilities;
     private readonly IApplicationRuntime _runtime;
-    private readonly IWinoBillingService _billing;
     private readonly McpApprovalQueue _approvals;
     private readonly Func<McpToolServices> _toolServices;
     private readonly string _version;
@@ -43,8 +39,6 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         IMcpServerSettings settings,
         IPlatformCapabilities capabilities,
         IApplicationRuntime runtime,
-        IWinoBillingService billing,
-        IMessenger messenger,
         McpApprovalQueue approvals,
         Func<McpToolServices> toolServices,
         string version,
@@ -54,7 +48,6 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         _settings = settings;
         _capabilities = capabilities;
         _runtime = runtime;
-        _billing = billing;
         _approvals = approvals;
         _toolServices = toolServices;
         _version = version;
@@ -62,7 +55,6 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         _port = port;
         _settings.Changed += OnSettingsChanged;
         _runtime.StateChanged += OnRuntimeStateChanged;
-        messenger.Register<ProEntitlementChanged>(this);
     }
 
     public McpServerStatus Status { get; private set; }
@@ -89,8 +81,7 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         await _applyGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            var isWanted = _settings.IsEnabled && _capabilities.McpServer && !IsStopping
-                           && await IsInPlanAsync().ConfigureAwait(false);
+            var isWanted = _settings.IsEnabled && _capabilities.McpServer && !IsStopping;
             if (isWanted && _server is null)
                 Start();
             else if (!isWanted && _server is not null)
@@ -104,24 +95,12 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         }
     }
 
-    public async Task<bool> IsInPlanAsync()
-    {
-#if DEBUG
-        // Debug builds skip the plan, as they do for the local AI models, so the server can be tested without an entitled account.
-        return await Task.FromResult(true).ConfigureAwait(false);
-#else
-        return (await _billing.GetPlanAsync().ConfigureAwait(false)).Plan != WinoPlan.Free;
-#endif
-    }
-
     public async Task<bool> ConnectClaudeDesktopAsync(string key)
         => await AiAppConnector.OpenInClaudeDesktopAsync(await ClaudeDesktopExtension.CreateAsync(_temporaryFolder, Endpoint, key, _version).ConfigureAwait(false)).ConfigureAwait(false);
 
     public Task<bool> ConnectClaudeCodeAsync(string key) => AiAppConnector.AddToClaudeCodeAsync(Endpoint, key);
 
     public Task<bool> ConnectCodexAsync(string key) => AiAppConnector.AddToCodexAsync(Endpoint, key);
-
-    public void Receive(ProEntitlementChanged message) => _ = ApplySafelyAsync();
 
     public void Dispose()
     {

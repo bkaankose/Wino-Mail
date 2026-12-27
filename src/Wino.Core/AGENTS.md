@@ -31,7 +31,7 @@ Keep the module contract small. Add a member only when shared code would otherwi
 
 ## The MCP server
 
-`Services/Mcp` lets AI apps on this computer use the backend. `McpServerController` starts and stops it from the settings, the plan and `IPlatformCapabilities.McpServer`; a head sets that capability only when it shows `IMcpApprovalQueue` in an approval window. Rules:
+`Services/Mcp` lets AI apps on this computer use the backend. `McpServerController` starts and stops it from the settings and `IPlatformCapabilities.McpServer`; a head sets that capability only when it shows `IMcpApprovalQueue` in an approval window. Rules:
 
 - It listens on the loopback address only, and every request needs the key of a connected app. Requests with a web page's `Origin` are refused.
 - A tool that reaches another person (send, invite, answer) or changes much mail at once asks through `McpCall.AskAsync`. Never add a tool, a setting or an answer that skips it.

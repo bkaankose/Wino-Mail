@@ -59,7 +59,7 @@ internal static class McpDebugActions
         switch (arguments)
         {
             case ["page", var path]:
-                DebugActions.WriteText(path, $"plan={vm.HasPlan} known={vm.IsPlanKnown} enabled={vm.IsEnabled} access={vm.AccessIndex} status={provider.GetRequiredService<IMcpServerController>().Status} error='{vm.ErrorText}'\n"
+                DebugActions.WriteText(path, $"enabled={vm.IsEnabled} access={vm.AccessIndex} status={provider.GetRequiredService<IMcpServerController>().Status} error='{vm.ErrorText}'\n"
                     + $"accounts: {string.Join("; ", vm.Accounts.Select(static account => $"{account.Name}={account.IsShared}"))}\n"
                     + $"apps: {string.Join("; ", vm.Apps.Select(static app => app.Name))}\n"
                     + string.Join('\n', vm.RecentChanges.Select(static change => $"{change.Time} {change.Text} [{change.Detail}]")));

@@ -20,19 +20,10 @@
             <controls:SettingsCard.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="Link" />
             </controls:SettingsCard.HeaderIcon>
-            <Grid>
-                <ToggleSwitch
-                    AutomationProperties.AutomationId="McpServerEnableToggle"
-                    AutomationProperties.Name="{x:Bind domain:Translator.McpServer_Enable_Title, Mode=OneTime}"
-                    IsOn="{x:Bind ViewModel.IsEnabled, Mode=TwoWay}"
-                    Visibility="{x:Bind ViewModel.HasPlan, Mode=OneWay}" />
-                <Button
-                    AutomationProperties.AutomationId="McpServerGetPlusButton"
-                    Command="{x:Bind ViewModel.GetPlusCommand}"
-                    Content="{x:Bind domain:Translator.McpServer_GetPlus, Mode=OneTime}"
-                    Style="{ThemeResource AccentButtonStyle}"
-                    Visibility="{x:Bind ViewModel.IsPlanMissing, Mode=OneWay}" />
-            </Grid>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="McpServerEnableToggle"
+                AutomationProperties.Name="{x:Bind domain:Translator.McpServer_Enable_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.IsEnabled, Mode=TwoWay}" />
         </controls:SettingsCard>
 
         <InfoBar
@@ -46,7 +37,7 @@
             AutomationProperties.AutomationId="McpServerAccessCard"
             Description="{x:Bind ViewModel.AccessDescription, Mode=OneWay}"
             Header="{x:Bind domain:Translator.McpServer_Access_Title, Mode=OneTime}"
-            IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}">
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}">
             <controls:SettingsCard.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="Shield" />
             </controls:SettingsCard.HeaderIcon>
@@ -62,7 +53,7 @@
         <controls:SettingsExpander
             AutomationProperties.AutomationId="McpServerAccountsExpander"
             Header="{x:Bind domain:Translator.McpServer_Accounts_Title, Mode=OneTime}"
-            IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}"
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}"
             IsExpanded="True"
             ItemsSource="{x:Bind ViewModel.Accounts}">
             <controls:SettingsExpander.HeaderIcon>
@@ -80,7 +71,7 @@
         <controls:SettingsExpander
             AutomationProperties.AutomationId="McpServerAppsExpander"
             Header="{x:Bind domain:Translator.McpServer_Apps_Title, Mode=OneTime}"
-            IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}"
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}"
             IsExpanded="True"
             ItemsSource="{x:Bind ViewModel.Apps}">
             <controls:SettingsExpander.HeaderIcon>
@@ -133,7 +124,7 @@
         <controls:SettingsExpander
             AutomationProperties.AutomationId="McpServerRecentChangesExpander"
             Header="{x:Bind domain:Translator.McpServer_RecentChanges_Title, Mode=OneTime}"
-            IsEnabled="{x:Bind ViewModel.CanConfigure, Mode=OneWay}"
+            IsEnabled="{x:Bind ViewModel.IsEnabled, Mode=OneWay}"
             ItemsSource="{x:Bind ViewModel.RecentChanges}">
             <controls:SettingsExpander.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="History" />

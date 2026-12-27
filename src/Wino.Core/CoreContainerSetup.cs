@@ -112,8 +112,6 @@ public static class CoreContainerSetup
             provider.GetRequiredService<IMcpServerSettings>(),
             provider.GetRequiredService<IPlatformCapabilities>(),
             provider.GetRequiredService<IApplicationRuntime>(),
-            provider.GetRequiredService<IWinoBillingService>(),
-            provider.GetRequiredService<CommunityToolkit.Mvvm.Messaging.IMessenger>(),
             provider.GetRequiredService<Services.Mcp.McpApprovalQueue>(),
             () => provider.GetRequiredService<Services.Mcp.McpToolServices>(),
             provider.GetService<IAppMetadataService>()?.AppVersion ?? "1.0",

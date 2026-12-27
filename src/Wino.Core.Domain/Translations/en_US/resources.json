@@ -7601,7 +7601,6 @@
   "McpServer_SearchKeywords": "mcp;ai;claude;chatgpt;codex;agent;tools;assistant;connect;server",
   "McpServer_Enable_Title": "Let AI apps on this computer use Wino",
   "McpServer_Enable_Description": "The AI app and its provider receive what it reads.",
-  "McpServer_GetPlus": "Get Plus",
   "McpServer_Access_Title": "What they can do",
   "McpServer_Access_Read": "Read only",
   "McpServer_Access_Change": "Read and make changes",

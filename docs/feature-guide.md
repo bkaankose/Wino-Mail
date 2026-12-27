@@ -1200,7 +1200,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Where:**
   - Windows, macOS, Linux: Settings > General > MCP Server.
   - iPhone, iPad, Android: not available.
-- **Needs:** Wino Plus or Pro. Wino must be running (in the background is enough).
+- **Needs:** Wino must be running (in the background is enough).
 - **Code:** `src/Wino.Core/Services/Mcp/`, `src/Wino.Mail.ViewModels/Mcp/`, `src/Wino.Mail.WinUI/Services/Mcp/McpApprovalService.cs`, `src/Wino.Mail.WinUI/Views/Mcp/McpApprovalView.xaml`, `src/Wino.Mail.WinUI/Views/Settings/McpServerPage.xaml`, `src/Wino.Mail.MacOS/Infrastructure/Mcp/`, `src/Wino.Mail.MacOS/Views/Mcp/`, `src/Wino.Mail.Linux/Infrastructure/Mcp/`, `src/Wino.Mail.Linux/Views/Mcp/`
 
 ---

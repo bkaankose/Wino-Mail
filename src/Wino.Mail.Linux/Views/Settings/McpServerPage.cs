@@ -11,7 +11,7 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
-/// Settings › General › MCP Server (Windows McpServerPage): the switch or Get Plus, what AI apps may do, the accounts
+/// Settings › General › MCP Server (Windows McpServerPage): the switch, what AI apps may do, the accounts
 /// they see, the connected apps with "Connect an app", and the changes they made since Wino started.
 /// </summary>
 internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewServices services)
@@ -71,17 +71,15 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
 #endif
 
     private TWidget WhenConfigurable<TWidget>(TWidget widget) where TWidget : Gtk.Widget
-        => Settings.Enabled(widget, ViewModel, nameof(ViewModel.CanConfigure), static s => s.CanConfigure);
+        => Settings.Enabled(widget, ViewModel, nameof(ViewModel.IsEnabled), static s => s.IsEnabled);
 
     private Adw.ActionRow EnableRow()
     {
         var vm = ViewModel;
         var row = WinoSettingsRows.Action(Translator.McpServer_Enable_Title, Translator.McpServer_Enable_Description, WinoIconGlyph.Link);
         var toggle = Settings.SwitchSuffix(vm, Translator.McpServer_Enable_Title, nameof(vm.IsEnabled), static s => s.IsEnabled, static (s, value) => s.IsEnabled = value);
-        WinoSettingsRows.Suffix(row, Settings.Visible(toggle, vm, nameof(vm.HasPlan), static s => s.HasPlan));
+        WinoSettingsRows.Suffix(row, toggle);
         row.SetActivatableWidget(toggle);
-        var plus = Settings.Button(Translator.McpServer_GetPlus, vm.GetPlusCommand, suggested: true);
-        WinoSettingsRows.Suffix(row, Settings.Visible(plus, vm, nameof(vm.IsPlanMissing), static s => s.IsPlanMissing));
         return row;
     }
 

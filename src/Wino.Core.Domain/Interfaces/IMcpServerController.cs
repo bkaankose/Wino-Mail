@@ -8,8 +8,8 @@ using Wino.Core.Domain.Models.Mcp;
 namespace Wino.Core.Domain.Interfaces;
 
 /// <summary>
-/// Runs the local MCP server while <see cref="IMcpServerSettings.IsEnabled"/> is on, the platform supports it and the
-/// user has Plus or Pro. While it is off nothing is listening.
+/// Runs the local MCP server while <see cref="IMcpServerSettings.IsEnabled"/> is on and the platform supports it.
+/// While it is off nothing is listening.
 /// </summary>
 public interface IMcpServerController
 {
@@ -27,9 +27,6 @@ public interface IMcpServerController
     event EventHandler? StatusChanged;
 
     event EventHandler? RecentChangesChanged;
-
-    /// <summary>The user's plan has the MCP server: Plus or Pro.</summary>
-    Task<bool> IsInPlanAsync();
 
     /// <summary>Opens Claude Desktop with the file that adds Wino; the user confirms there. False when it is not on this computer.</summary>
     Task<bool> ConnectClaudeDesktopAsync(string key);

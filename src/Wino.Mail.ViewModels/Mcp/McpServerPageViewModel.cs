@@ -10,8 +10,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Messaging.Client.Navigation;
-using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.Mcp;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.ViewModels.Common;
@@ -66,26 +64,13 @@ public sealed partial class McpServerPageViewModel(
     IMcpServerController controller,
     IAccountService accounts,
     IClipboardService clipboard,
-    IMailDialogService dialogs) : CoreBaseViewModel(messenger), IRecipient<ProEntitlementChanged>
+    IMailDialogService dialogs) : CoreBaseViewModel(messenger)
 {
     public ObservableCollection<McpAccountItem> Accounts { get; } = [];
 
     public ObservableCollection<McpConnectedAppItem> Apps { get; } = [];
 
     public ObservableCollection<McpRecentChangeItem> RecentChanges { get; } = [];
-
-    /// <summary>False until the plan is known, so the page never shows the wrong control for a moment.</summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPlanMissing), nameof(CanConfigure))]
-    public partial bool HasPlan { get; set; }
-
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPlanMissing))]
-    public partial bool IsPlanKnown { get; set; }
-
-    public bool IsPlanMissing => IsPlanKnown && !HasPlan;
-
-    public bool CanConfigure => HasPlan && IsEnabled;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -109,7 +94,6 @@ public sealed partial class McpServerPageViewModel(
 
             settings.IsEnabled = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(CanConfigure));
         }
     }
 
@@ -138,7 +122,7 @@ public sealed partial class McpServerPageViewModel(
         ShowStatus();
         ShowApps();
         ShowRecentChanges();
-        await Task.WhenAll(LoadPlanAsync(), LoadAccountsAsync());
+        await LoadAccountsAsync();
     }
 
     public override void OnNavigatedFrom(NavigationMode mode, object? parameters)
@@ -147,15 +131,6 @@ public sealed partial class McpServerPageViewModel(
         controller.StatusChanged -= OnStatusChanged;
         controller.RecentChangesChanged -= OnRecentChangesChanged;
     }
-
-    public void Receive(ProEntitlementChanged message) => _ = LoadPlanAsync();
-
-    protected override void RegisterRecipients() => Messenger.Register<ProEntitlementChanged>(this);
-
-    protected override void UnregisterRecipients() => Messenger.Unregister<ProEntitlementChanged>(this);
-
-    [RelayCommand]
-    private void GetPlus() => Messenger.Send(new SettingsRootNavigationRequested(WinoPage.WinoAccountManagementPage));
 
     [RelayCommand]
     private Task ConnectClaudeCodeAsync()
@@ -236,16 +211,6 @@ public sealed partial class McpServerPageViewModel(
     }
 
     private void Notify(string message, InfoBarMessageType type) => dialogs.InfoBarMessage(Translator.McpServer_Title, message, type);
-
-    private async Task LoadPlanAsync()
-    {
-        var isInPlan = await controller.IsInPlanAsync();
-        await ExecuteUIThread(() =>
-        {
-            HasPlan = isInPlan;
-            IsPlanKnown = true;
-        });
-    }
 
     private async Task LoadAccountsAsync()
     {
