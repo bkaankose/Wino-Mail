@@ -35,7 +35,7 @@ internal sealed partial class McpTools
             McpToolLevel.Read, IsDestructive: false, IsOpenWorld: false, ReadMailAsync),
 
         new("update_mail", "Read, flag, pin, archive, delete, junk, category",
-            "Makes one change to one or more mails. 'delete' moves them to the deleted folder; mails that are already there cannot be deleted for good. The user must approve in Wino when you delete 20 or more mails or archive 100.",
+            "Makes one change to one or more mails. 'delete' moves them to the deleted folder; mails that are already there cannot be deleted for good. Drafts have no deleted folder: they are deleted for good, so the user must always approve that in Wino. The user must also approve when you delete 20 or more mails or archive 100.",
             """{"type":"object","properties":{"mail_ids":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":100,"description":"Ids from search_mail or read_mail."},"change":{"type":"string","enum":["mark_read","mark_unread","flag","unflag","pin","unpin","archive","unarchive","delete","mark_junk","mark_not_junk","add_category","remove_category"]},"category_id":{"type":"string","description":"For add_category and remove_category, from list_folders."}},"required":["mail_ids","change"],"additionalProperties":false}""",
             McpToolLevel.Change, IsDestructive: true, IsOpenWorld: false, UpdateMailAsync),
 

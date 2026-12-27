@@ -63,7 +63,7 @@ internal sealed partial class McpTools
             target = category.Name;
         }
 
-        if (action == AgentAction.Delete && mails.Exists(static mail => mail.AssignedFolder?.SpecialFolderType == SpecialFolderType.Deleted))
+        if (action == AgentAction.Delete && mails.Exists(static mail => mail.AssignedFolder?.RoleInMailbox == SpecialFolderType.Deleted))
             throw new McpInputException("Some of these mails are already in the deleted folder. Only the user can delete them for good, in Wino.");
 
         var moves = action is AgentAction.Archive or AgentAction.Unarchive or AgentAction.Delete or AgentAction.MarkJunk or AgentAction.MarkNotJunk;
@@ -93,7 +93,7 @@ internal sealed partial class McpTools
         var folder = await _folders.GetFolderAsync(folderId).ConfigureAwait(false);
         if (folder is null || mails.Exists(mail => mail.AssignedAccount.Id != folder.MailAccountId))
             throw new McpInputException("'folder_id' is not a folder of the account these mails are in. Call list_folders.");
-        if (folder.SpecialFolderType == SpecialFolderType.Deleted)
+        if (folder.RoleInMailbox == SpecialFolderType.Deleted)
             throw new McpInputException("Use update_mail with 'delete' to delete mail.");
 
         return await ChangeMailsAsync(call, AgentAction.MoveToFolder, mails, new StepArgs.MailChangeArgs(DestinationFolderId: folderId),
@@ -114,23 +114,28 @@ internal sealed partial class McpTools
         var target = new StepTarget.MailItems(mails.ConvertAll(static mail => new ItemRef(mail.IsDraft ? ItemKind.Draft : ItemKind.Mail, mail.AssignedAccount.Id, mail.UniqueId.ToString())));
         var index = await DomainIndex.LoadAsync(_queries, call.Ct).ConfigureAwait(false);
         var assessment = PlanPolicy.Assess(action, target, args, mails.Count, index);
-        if (assessment.NeedsConfirmation)
+        var isDelete = action == AgentAction.Delete;
+        // Wino has no way back for a deleted draft, so the user decides about every one of them.
+        var drafts = isDelete ? mails.Count(static mail => mail.IsDraft) : 0;
+        if (assessment.NeedsConfirmation || drafts > 0)
         {
-            var isDelete = action == AgentAction.Delete;
             var request = new McpApprovalRequest(
                 Guid.NewGuid(), McpApprovalKind.LargeChange, call.App.Name,
                 string.Format(CultureInfo.CurrentCulture, isDelete ? Translator.McpApproval_DeleteTitle : action == AgentAction.Archive ? Translator.McpApproval_ArchiveTitle : Translator.McpApproval_ChangeTitle, call.App.Name, mails.Count),
                 isDelete ? Translator.McpApproval_Delete : Translator.McpApproval_Allow,
                 isDelete ? Translator.McpApproval_DontDelete : Translator.McpApproval_DontAllow)
             {
-                Detail = isDelete ? Translator.McpApproval_DeleteDetail : string.Empty,
-                Facts = SenderFacts(mails)
+                Detail = !isDelete ? string.Empty
+                    : drafts == 0 ? Translator.McpApproval_DeleteDetail
+                    : drafts == mails.Count ? Translator.McpApproval_DeleteDraftsDetail
+                    : string.Format(CultureInfo.CurrentCulture, Translator.McpApproval_DeleteSomeDraftsDetail, drafts),
+                Facts = drafts == mails.Count ? DraftFacts(mails) : SenderFacts(mails)
             };
             if (!(await call.AskAsync(request).ConfigureAwait(false)).IsApproved)
                 return Declined();
         }
 
-        var step = new ResolvedStep(1, action, target, args, null, null, assessment.Risk, assessment.NeedsConfirmation, "mcp", mails.Count, assessment.Permanent);
+        var step = new ResolvedStep(1, action, target, args, null, null, assessment.Risk, assessment.NeedsConfirmation || drafts > 0, "mcp", mails.Count, assessment.Permanent || drafts > 0);
         var outcome = (await _executor.ExecuteAsync(new ResolvedPlan(Guid.NewGuid(), [step], "mcp", 1, false), NoProgress.Instance, call.Ct).ConfigureAwait(false)).Steps[0];
         if (outcome.Status != StepStatus.Done)
             return McpToolResult.Fail(outcome.Detail?.Replace("**", string.Empty).Trim() is { Length: > 0 } reason ? reason : "Wino could not make this change. Tell the user.");
@@ -155,6 +160,11 @@ internal sealed partial class McpTools
             facts.Add(new McpApprovalFact(Translator.McpApproval_OtherSenders, senders.Skip(6).Sum(static group => group.Count()).ToString(CultureInfo.CurrentCulture)));
         return facts;
     }
+
+    /// <summary>All drafts are from the user, so their subjects say more than their sender.</summary>
+    private static List<McpApprovalFact> DraftFacts(List<MailCopy> drafts)
+        => drafts.Take(6).Select(static draft => new McpApprovalFact(Translator.McpApproval_Subject,
+            string.IsNullOrWhiteSpace(draft.Subject) ? Translator.MailItemNoSubject : draft.Subject)).ToList();
 
     private static string AccountNames(IEnumerable<MailCopy> mails)
         => string.Join(", ", mails.Select(static mail => mail.AssignedAccount.Name).Distinct(StringComparer.Ordinal));
