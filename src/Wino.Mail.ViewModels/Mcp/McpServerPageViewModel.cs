@@ -65,7 +65,6 @@ public sealed partial class McpServerPageViewModel(
     IMcpServerSettings settings,
     IMcpServerController controller,
     IAccountService accounts,
-    IWinoBillingService billing,
     IClipboardService clipboard,
     IExternalLauncher launcher,
     IMailDialogService dialogs) : CoreBaseViewModel(messenger), IRecipient<ProEntitlementChanged>
@@ -230,10 +229,10 @@ public sealed partial class McpServerPageViewModel(
 
     private async Task LoadPlanAsync()
     {
-        var plan = await billing.GetPlanAsync();
+        var isInPlan = await controller.IsInPlanAsync();
         await ExecuteUIThread(() =>
         {
-            HasPlan = plan.Plan != WinoPlan.Free;
+            HasPlan = isInPlan;
             IsPlanKnown = true;
         });
     }

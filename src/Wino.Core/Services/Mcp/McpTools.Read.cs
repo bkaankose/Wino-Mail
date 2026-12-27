@@ -418,7 +418,7 @@ internal sealed partial class McpTools
                     writer.WriteString("location", item.Location);
                 if (CalendarJoinLinkResolver.TryGetEffectiveJoinUri(item, out var link))
                     writer.WriteString("meeting_link", link.AbsoluteUri);
-                if (MailHtmlText.ToReadableText(item.Description) is { Length: > 0 } notes)
+                if (!string.IsNullOrWhiteSpace(item.Description) && MailHtmlText.ToReadableText(McpHtmlStyle.RemoveHiddenText(item.Description)) is { Length: > 0 } notes)
                     writer.WriteString("notes", notes.Length > 2000 ? notes[..2000] : notes);
                 if (!string.IsNullOrWhiteSpace(item.OrganizerEmail))
                     writer.WriteString("organizer", item.OrganizerEmail);

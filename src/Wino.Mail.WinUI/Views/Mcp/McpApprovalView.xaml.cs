@@ -21,6 +21,7 @@ public sealed partial class McpApprovalView : UserControl
 {
     private readonly EngineReaderPresentation _presentation = new();
     private readonly EngineHtmlReaderSession _session;
+    private bool _isRenderWaitingForSize;
 
     internal McpApprovalView(McpApprovalViewModel viewModel, MailEngineHost engineHost)
     {
@@ -33,6 +34,7 @@ public sealed partial class McpApprovalView : UserControl
         MailHost.Child = mailView;
         _session = new EngineHtmlReaderSession(mailView, engineHost, _presentation);
 
+        MailHost.SizeChanged += OnMailHostSizeChanged;
         ViewModel.RequestChanged += OnRequestChanged;
         ViewModel.PropertyChanged += OnViewModelPropertyChanged;
     }
@@ -71,8 +73,24 @@ public sealed partial class McpApprovalView : UserControl
         RenderMail();
     }
 
+    private void OnMailHostSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_isRenderWaitingForSize || e.NewSize.Width <= 0)
+            return;
+
+        _isRenderWaitingForSize = false;
+        RenderMail();
+    }
+
     private async void RenderMail()
     {
+        // A mail loaded before the first layout keeps the engine's default width and does not wrap.
+        if (ViewModel.HasMail && MailHost.ActualWidth <= 0)
+        {
+            _isRenderWaitingForSize = true;
+            return;
+        }
+
         try
         {
             // Web pictures stay blocked: loading one would already send data out, before the user agreed to anything.

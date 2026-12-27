@@ -28,6 +28,9 @@ public interface IMcpServerController
 
     event EventHandler? RecentChangesChanged;
 
+    /// <summary>The user's plan has the MCP server: Plus or Pro.</summary>
+    Task<bool> IsInPlanAsync();
+
     /// <summary>Writes the file that adds Wino to Claude Desktop, with the app's own key in it.</summary>
     Task<string> CreateClaudeDesktopExtensionAsync(string key);
 

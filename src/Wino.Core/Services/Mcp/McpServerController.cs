@@ -90,7 +90,7 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         try
         {
             var isWanted = _settings.IsEnabled && _capabilities.McpServer && !IsStopping
-                           && (await _billing.GetPlanAsync().ConfigureAwait(false)).Plan != WinoPlan.Free;
+                           && await IsInPlanAsync().ConfigureAwait(false);
             if (isWanted && _server is null)
                 Start();
             else if (!isWanted && _server is not null)
@@ -102,6 +102,16 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
         {
             _applyGate.Release();
         }
+    }
+
+    public async Task<bool> IsInPlanAsync()
+    {
+#if DEBUG
+        // Debug builds skip the plan, as they do for the local AI models, so the server can be tested without an entitled account.
+        return await Task.FromResult(true).ConfigureAwait(false);
+#else
+        return (await _billing.GetPlanAsync().ConfigureAwait(false)).Plan != WinoPlan.Free;
+#endif
     }
 
     public Task<string> CreateClaudeDesktopExtensionAsync(string key) => ClaudeDesktopExtension.CreateAsync(_temporaryFolder, Endpoint, key, _version);
