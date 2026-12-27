@@ -5,6 +5,9 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsTrimmable>true</IsTrimmable>
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <!-- The app gets the Wino.AI models itself. Models that this project also carries are packaged a second time, under
+         Wino.Platform.Windows\Models. -->
+    <WinoAiBundleModels>false</WinoAiBundleModels>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
