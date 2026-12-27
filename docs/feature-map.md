@@ -62,6 +62,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Snooze](feature-guide.md#snooze) | Hide a conversation until a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Follow-up reminder](feature-guide.md#follow-up-reminder) | Bring back a sent message if nobody replies. | yes | yes | yes | yes | yes | yes |
 | [Ignore conversation](feature-guide.md#ignore-conversation) | Archive a conversation and keep later replies out. | yes | yes | yes | yes | yes | yes |
+| [Mailing lists](feature-guide.md#mailing-lists) | Scan the mail on the device for senders with an unsubscribe link, with bulk unsubscribe. | yes | yes | no | no | no | yes |
 | [Block sender](feature-guide.md#block-sender) | Move a sender's new mail to Junk. | yes | yes | yes | yes | yes | yes |
 | [Focused Inbox](feature-guide.md#focused-inbox) | Split the Outlook Inbox into Focused and Other. | yes | yes | yes | yes | yes | yes |
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |

@@ -2898,6 +2898,16 @@ IGmailChangeProcessor gmailChangeProcessor,
         return [new HttpRequestBundle<IGoogleApiRequest>(networkCall, request, request)];
     }
 
+    public override List<IRequestBundle<IGoogleApiRequest>> SendUnsubscribeMail(SendUnsubscribeMailRequest request)
+    {
+        request.Message.Prepare(EncodingConstraint.None);
+
+        var networkCall = _gmailService.Users.Messages.Send(
+            new Message { Raw = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(request.Message.ToString())) }, "me");
+
+        return [new HttpRequestBundle<IGoogleApiRequest>(networkCall, request, request)];
+    }
+
     public override async Task<List<MailCopy>> OnlineSearchAsync(RemoteMailSearchCriteria criteria, List<IMailItemFolder> folders, CancellationToken cancellationToken = default)
     {
         var queryText = BuildOnlineSearchQuery(criteria);
@@ -3788,6 +3798,12 @@ IGmailChangeProcessor gmailChangeProcessor,
         if (bundle?.UIChangeRequest is SendReadReceiptRequest readReceiptRequest)
         {
             await _gmailChangeProcessor.SaveReadReceiptSentAsync(readReceiptRequest.AccountId, readReceiptRequest.OriginalMessageId).ConfigureAwait(false);
+            return;
+        }
+
+        if (bundle?.UIChangeRequest is SendUnsubscribeMailRequest unsubscribeMailRequest)
+        {
+            await _gmailChangeProcessor.SaveUnsubscribeMailSentAsync(unsubscribeMailRequest.MailingListId).ConfigureAwait(false);
             return;
         }
 

@@ -25,6 +25,7 @@ internal sealed partial class LinuxPageRegistry
         WinoPage.MailCategoryManagementPage,
         WinoPage.MailFiltersPage,
         WinoPage.MailFilterEditorPage,
+        WinoPage.MailingListsPage,
         WinoPage.VirtualFoldersPage,
         WinoPage.VirtualFolderEditorPage,
         WinoPage.AccountUnreadBadgePage,

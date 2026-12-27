@@ -29,6 +29,7 @@ using Wino.Core.Domain.Models.Menus;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Printing;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Core.Interfaces;
 using Wino.Core.Services;
 using Wino.Mail.ViewModels.Common.Attachments;
 using Wino.Mail.ViewModels.Data;
@@ -49,6 +50,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     IRecipient<RemoteContentRulesChangedMessage>,
     IRecipient<BlockedSendersChanged>,
     IRecipient<IgnoredThreadChanged>,
+    IRecipient<MailingListChanged>,
     ITransferProgress // For listening IMAP message download progress.
 {
     private const int AttachmentPreviewLimit = 5;
@@ -69,6 +71,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     private readonly IContactService _contactService;
     private readonly IAccountService _accountService;
     private readonly IUnsubscriptionService _unsubscriptionService;
+    private readonly IMailingListService _mailingLists;
+    private readonly IMailingListUnsubscriber _mailingListUnsubscriber;
+    private readonly Dictionary<Guid, string> _sendingUnsubscribeMails = [];
     private readonly IApplicationConfiguration _applicationConfiguration;
     private readonly IAttachmentFileService _attachmentFileService;
     private readonly IRemoteContentPolicyService _remoteContentPolicyService;
@@ -326,8 +331,12 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IReadAloudService readAloudService = null,
         IAppLockService appLockService = null,
         IBriefingOpenItemsService briefingOpenItems = null,
+        IMailingListService mailingLists = null,
+        IMailingListUnsubscriber mailingListUnsubscriber = null,
         IOpenPgpService openPgp = null) : base(messenger)
     {
+        _mailingLists = mailingLists;
+        _mailingListUnsubscriber = mailingListUnsubscriber;
         _openPgp = openPgp;
         _briefingOpenItems = briefingOpenItems;
         _readAloudService = readAloudService;
@@ -432,6 +441,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         if (unsubscribeInfo?.Preferred is not { } method) return;
 
         var senderName = FromName;
+        var mail = initializedMailItemViewModel?.MailCopy;
         bool confirmed;
 
         // The renderer decided the method: the one-click POST (RFC 8058), the list's web page, or a mail to the list.
@@ -445,7 +455,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
                 if (isOneClickUnsubscribed)
                 {
-                    _dialogService.InfoBarMessage(Translator.Unsubscribe, string.Format(Translator.Info_UnsubscribeSuccessMessage, senderName), InfoBarMessageType.Success);
+                    await SaveUnsubscribedAsync(mail, unsubscribeInfo);
+                    ShowUnsubscribed(string.Format(Translator.Info_UnsubscribeSuccessMessage, senderName));
                 }
                 else
                 {
@@ -480,11 +491,91 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
                 if (!confirmed) return;
 
-                // TODO: Implement automatic mail send after user confirms the action.
-                // Currently it will launch compose page and user should manually press send button.
+                if (await SendUnsubscribeMailAsync(mail, unsubscribeInfo, senderName)) return;
+
+                // Wino cannot send it for this account (or the mail is an opened file), so the user sends it from the composer.
                 (await ExternalLauncher.LaunchUriAsync(mailUri)).ThrowIfNotSucceeded();
                 break;
         }
+    }
+
+    // The list already accepted the request, so a failure to store the note is not shown as a failed unsubscribe.
+    private async Task SaveUnsubscribedAsync(MailCopy mail, UnsubscribeInfo info)
+    {
+        if (mail is null || _mailingLists is null) return;
+
+        try
+        {
+            if (await _mailingLists.GetOrAddAsync(mail, info) is { } list)
+                await _mailingLists.SaveUnsubscribedAsync(list.Id, MailingListStatus.Unsubscribed);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not store that the user unsubscribed from a mailing list.");
+        }
+    }
+
+    /// <returns>False when nothing was queued and the composer has to do it.</returns>
+    private async Task<bool> SendUnsubscribeMailAsync(MailCopy mail, UnsubscribeInfo info, string senderName)
+    {
+        if (mail is null || _mailingLists is null || _mailingListUnsubscriber is null) return false;
+
+        try
+        {
+            if (await _mailingLists.GetOrAddAsync(mail, info) is not { } list) return false;
+
+            _sendingUnsubscribeMails[list.Id] = senderName;
+
+            switch (await _mailingListUnsubscriber.UnsubscribeByEmailAsync(list.Id))
+            {
+                case MailingListUnsubscribeOutcome.EmailQueued:
+                    return true;
+                case MailingListUnsubscribeOutcome.NeedsUser:
+                    _sendingUnsubscribeMails.Remove(list.Id);
+                    return false;
+                default:
+                    _sendingUnsubscribeMails.Remove(list.Id);
+                    _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.Info_UnsubscribeErrorMessage, InfoBarMessageType.Error);
+                    return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Queueing an unsubscribe mail failed.");
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error);
+            return true;
+        }
+    }
+
+    public async void Receive(MailingListChanged message)
+    {
+        if (message.Source == EntityUpdateSource.ClientUpdated) return;
+
+        await ExecuteUIThread(() =>
+        {
+            if (!_sendingUnsubscribeMails.Remove(message.MailingListId, out var senderName)) return;
+
+            if (message.Source == EntityUpdateSource.ClientReverted)
+                _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, Translator.Info_UnsubscribeErrorMessage, InfoBarMessageType.Error);
+            else
+                ShowUnsubscribed(string.Format(Translator.MailingLists_EmailSent, senderName));
+        });
+    }
+
+    private void ShowUnsubscribed(string text)
+    {
+        if (!PlatformCapabilities.MailingLists)
+        {
+            _dialogService.InfoBarMessage(Translator.Unsubscribe, text, InfoBarMessageType.Success);
+            return;
+        }
+
+        _dialogService.InfoBarMessage(Translator.Unsubscribe, text, InfoBarMessageType.Success, Translator.MailingLists_SeeAll,
+            () => _navigationService.ChangeApplicationMode(WinoApplicationMode.Settings, new ShellModeActivationContext
+            {
+                Parameter = new SettingsPageActivationContext(WinoPage.MailingListsPage),
+                SuppressStartupFlows = true
+            }));
     }
 
     [RelayCommand]
@@ -1660,6 +1751,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Register<ReadReceiptAnswerChanged>(this);
         Messenger.Register<BlockedSendersChanged>(this);
         Messenger.Register<IgnoredThreadChanged>(this);
+        Messenger.Register<MailingListChanged>(this);
     }
 
     protected override void UnregisterRecipients()
@@ -1673,5 +1765,6 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         Messenger.Unregister<ReadReceiptAnswerChanged>(this);
         Messenger.Unregister<BlockedSendersChanged>(this);
         Messenger.Unregister<IgnoredThreadChanged>(this);
+        Messenger.Unregister<MailingListChanged>(this);
     }
 }

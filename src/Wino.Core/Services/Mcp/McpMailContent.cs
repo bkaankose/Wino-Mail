@@ -128,7 +128,7 @@ internal static partial class McpMailContent
         if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal))
             throw new McpInputException($"'{path}' in '{input}' is not the full path of a file on this computer.");
         if (!File.Exists(path))
-            throw new McpInputException($"This file does not exist: {path}. Check the path with the user.");
+            throw new McpInputException(AiAppConnector.IsSandboxed ? SandboxText(path, input) : $"This file does not exist: {path}. Check the path with the user.");
 
         try
         {
@@ -136,9 +136,13 @@ internal static partial class McpMailContent
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new McpInputException($"Wino cannot read this file: {path}. Another program may use it.");
+            throw new McpInputException(AiAppConnector.IsSandboxed ? SandboxText(path, input) : $"Wino cannot read this file: {path}. Another program may use it.");
         }
     }
+
+    private static string SandboxText(string path, string input) => input == "html_file"
+        ? $"macOS does not let Wino read this file: {path}. Read the file yourself and give its content unchanged as 'html', with its local pictures as data: addresses."
+        : $"macOS does not let Wino read this file: {path}. Make a draft without it, show the draft with open_in_wino, and ask the user to attach the file there.";
 
     /// <summary>
     /// Builds the body of <paramref name="message"/> from <paramref name="html"/>. The pictures the HTML still names stay,

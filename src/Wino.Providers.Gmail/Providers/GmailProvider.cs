@@ -62,6 +62,7 @@ public sealed class GmailProviderModule(
         TracksMailChangesPerAccount = true,
         RunsLocalMailRules = true,
         SendsReadReceipts = true,
+        SendsUnsubscribeMail = true,
         LiveCoverage = LiveCoverageKind.RelayMailbox,
         MimeBackfillPerMinute = 120,
         AuthenticationResultsTrust = AuthenticationResultsTrust.AuthServId,

@@ -115,7 +115,7 @@ public sealed class McpServerController : IMcpServerController, IRecipient<ProEn
     }
 
     public async Task<bool> ConnectClaudeDesktopAsync(string key)
-        => AiAppConnector.OpenInClaudeDesktop(await ClaudeDesktopExtension.CreateAsync(_temporaryFolder, Endpoint, key, _version).ConfigureAwait(false));
+        => await AiAppConnector.OpenInClaudeDesktopAsync(await ClaudeDesktopExtension.CreateAsync(_temporaryFolder, Endpoint, key, _version).ConfigureAwait(false)).ConfigureAwait(false);
 
     public Task<bool> ConnectClaudeCodeAsync(string key) => AiAppConnector.AddToClaudeCodeAsync(Endpoint, key);
 

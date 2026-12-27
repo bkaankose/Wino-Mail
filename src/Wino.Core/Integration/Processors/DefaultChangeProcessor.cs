@@ -117,6 +117,9 @@ public interface IDefaultChangeProcessor
     /// <summary>Stores that a read receipt was sent for the message. Called only after the server accepted the receipt.</summary>
     Task SaveReadReceiptSentAsync(Guid accountId, string messageId);
 
+    /// <summary>Stores that the mailing list was asked to stop. Called only after the server accepted the mail.</summary>
+    Task SaveUnsubscribeMailSentAsync(Guid mailingListId);
+
     Task CommitContactMutationAsync(Guid contactId, AccountContact contact, bool deleted);
     Task CommitTaskListMutationAsync(Guid listId, AccountTaskList list, bool deleted);
     Task CommitTaskMutationAsync(
@@ -151,9 +154,13 @@ public class DefaultChangeProcessor(IDatabaseService databaseService, IMessenger
     private readonly IContactService _contactService = contactService;
     private readonly ITaskService _taskService = taskService;
     private readonly ReadReceiptResponseService _readReceiptResponses = new(databaseService, messenger);
+    private readonly MailingListService _mailingLists = new(databaseService, messenger);
 
     public Task SaveReadReceiptSentAsync(Guid accountId, string messageId)
         => _readReceiptResponses.SaveSentAsync(accountId, messageId);
+
+    public Task SaveUnsubscribeMailSentAsync(Guid mailingListId)
+        => _mailingLists.SaveUnsubscribedAsync(mailingListId, MailingListStatus.AskedByEmail);
 
     public Task CommitContactMutationAsync(Guid contactId, AccountContact contact, bool deleted)
         => (_contactService ?? throw new InvalidOperationException("Contact persistence is unavailable."))

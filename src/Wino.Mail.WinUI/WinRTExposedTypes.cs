@@ -166,6 +166,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(ContactFilterGroup))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ContactListMembershipViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(FolderCustomizationItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MailingListRowViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailingListRowViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderListItemViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<VirtualFolderListItemViewModel>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(VirtualFolderAccountOption))]

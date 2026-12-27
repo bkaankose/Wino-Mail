@@ -554,6 +554,13 @@ IImapChangeProcessor imapChangeProcessor,
             await _imapChangeProcessor.SaveReadReceiptSentAsync(request.AccountId, request.OriginalMessageId).ConfigureAwait(false);
         }, request, request);
 
+    public override List<IRequestBundle<ImapRequest>> SendUnsubscribeMail(SendUnsubscribeMailRequest request)
+        => CreateSingleTaskBundle(async (client, item) =>
+        {
+            await _smtpTransport.SendAsync(Account, request.Message).ConfigureAwait(false);
+            await _imapChangeProcessor.SaveUnsubscribeMailSentAsync(request.MailingListId).ConfigureAwait(false);
+        }, request, request);
+
     private async Task FinalizeAcceptedDraftAsync(
         IImapClient client,
         SendDraftPreparationRequest request,

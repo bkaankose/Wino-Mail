@@ -26,11 +26,20 @@ internal static partial class AiAppConnector
     // Claude Desktop does take the file as an argument.
     private static readonly string[] ClaudeDesktopPackages = ["AnthropicPBC.Claude_fnn82j28hfe8t", "Claude_pzs8sxrjxfjjc"];
 
+    /// <summary>
+    /// True in the macOS App Sandbox. The user's home folder is then the app's own container, and a started program is in
+    /// the sandbox too, so the settings of another app are out of reach even when a command reports success.
+    /// </summary>
+    internal static bool IsSandboxed { get; } = OperatingSystem.IsMacOS() && Environment.GetEnvironmentVariable("APP_SANDBOX_CONTAINER_ID") is { Length: > 0 };
+
     /// <summary>Opens the extension file in Claude Desktop, which then asks the user to install it.</summary>
-    public static bool OpenInClaudeDesktop(string extensionFile)
+    public static async Task<bool> OpenInClaudeDesktopAsync(string extensionFile)
     {
+        // "open" itself reports with its exit code that there is no such app.
         if (OperatingSystem.IsMacOS())
-            return Start(new ProcessStartInfo("/usr/bin/open") { ArgumentList = { "-a", "Claude", extensionFile } });
+            return await RunAsync("/usr/bin/open", ["-a", "Claude", extensionFile]).ConfigureAwait(false);
+        if (OperatingSystem.IsLinux())
+            return FindOnPath("claude-desktop") is { } program && Start(new ProcessStartInfo(program) { ArgumentList = { extensionFile } });
         if (!OperatingSystem.IsWindows())
             return false;
 
@@ -48,7 +57,7 @@ internal static partial class AiAppConnector
     /// <summary>Lets Claude Code change its own settings, because it writes that file all the time.</summary>
     public static async Task<bool> AddToClaudeCodeAsync(string endpoint, string key)
     {
-        if (FindClaudeCode() is not { } command)
+        if (IsSandboxed || FindClaudeCode() is not { } command)
             return false;
 
         await RunAsync(command, ["mcp", "remove", "--scope", "user", ServerName]).ConfigureAwait(false);
@@ -61,7 +70,7 @@ internal static partial class AiAppConnector
         var folder = Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } custom
             ? custom
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".codex");
-        if (!Directory.Exists(folder))
+        if (IsSandboxed || !Directory.Exists(folder))
             return false;
 
         var path = Path.Combine(folder, "config.toml");
@@ -111,9 +120,7 @@ internal static partial class AiAppConnector
     private static string? FindClaudeCode()
     {
         var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var folders = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
-            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Append(Path.Combine(home, ".local", "bin"));
+        var folders = PathFolders().Append(Path.Combine(home, ".local", "bin"));
         string[] names;
         if (OperatingSystem.IsWindows())
         {
@@ -128,6 +135,12 @@ internal static partial class AiAppConnector
 
         return folders.Where(Path.IsPathFullyQualified).SelectMany(folder => names.Select(name => Path.Combine(folder, name))).FirstOrDefault(File.Exists);
     }
+
+    private static string? FindOnPath(string program)
+        => PathFolders().Where(Path.IsPathFullyQualified).Select(folder => Path.Combine(folder, program)).FirstOrDefault(File.Exists);
+
+    private static string[] PathFolders()
+        => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
     private static async Task<bool> RunAsync(string command, string[] arguments)
     {
@@ -158,7 +171,7 @@ internal static partial class AiAppConnector
             catch (OperationCanceledException)
             {
                 process.Kill(entireProcessTree: true);
-                Logger.Warning("Claude Code did not answer in time.");
+                Logger.Warning("{Program} did not answer in time.", Path.GetFileName(command));
                 return false;
             }
 
@@ -166,7 +179,7 @@ internal static partial class AiAppConnector
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or InvalidOperationException)
         {
-            Logger.Warning(ex, "Claude Code could not be started.");
+            Logger.Warning(ex, "{Program} could not be started.", Path.GetFileName(command));
             return false;
         }
     }

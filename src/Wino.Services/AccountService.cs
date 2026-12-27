@@ -464,6 +464,7 @@ public class AccountService : BaseDatabaseService, IAccountService
         await Connection.Table<MailFollowUpReminder>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<ScheduledSend>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<IgnoredMailThread>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
+        await Connection.Table<MailingListSubscription>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
         await Connection.Table<AccountProviderFeature>().DeleteAsync(a => a.MailAccountId == account.Id).ConfigureAwait(false);
 
         var accountContacts = await Connection.Table<AccountContact>()
