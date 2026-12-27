@@ -17,6 +17,12 @@ public sealed class DraftMappingLifecycle(Guid accountId, Guid uniqueId)
         get { lock (_gate) return _remoteIdentity != null; }
     }
 
+    /// <summary>The draft is open in a composer: the composer is the only observer.</summary>
+    public bool IsObserved
+    {
+        get { lock (_gate) return Changed != null; }
+    }
+
     /// <summary>Registers before delivering current state. Notifications always expose the latest identity.</summary>
     public IDisposable Observe(Action<DraftMappingLifecycle> observer)
     {

@@ -3753,6 +3753,24 @@ IAuthenticator authenticator,
         return [new HttpRequestBundle<RequestInformation>(sendRequest, request, request)];
     }
 
+    public override List<IRequestBundle<RequestInformation>> SendUnsubscribeMail(SendUnsubscribeMailRequest request)
+    {
+        var sendRequest = _graphClient.Me.SendMail.ToPostRequestInformation(new Microsoft.Graph.Me.SendMail.SendMailPostRequestBody
+        {
+            Message = new Message
+            {
+                Subject = request.Message.Subject,
+                Body = new ItemBody { ContentType = BodyType.Text, Content = request.Message.TextBody },
+                ToRecipients = request.Message.To.Mailboxes
+                    .Select(mailbox => new Recipient { EmailAddress = new EmailAddress { Address = mailbox.Address, Name = mailbox.Name } })
+                    .ToList()
+            },
+            SaveToSentItems = true
+        });
+
+        return [new HttpRequestBundle<RequestInformation>(sendRequest, request, request)];
+    }
+
     private Task UploadDraftAttachmentsAsync(SendDraftRequest request, CancellationToken cancellationToken)
         => ReconcileDraftAttachmentsAsync(request.Request.MailItem.Id, GetSentDraftMailbox(request), request.Request.Mime, cancellationToken);
 
@@ -4465,6 +4483,12 @@ IAuthenticator authenticator,
             if (bundle?.UIChangeRequest is SendReadReceiptRequest readReceiptRequest)
             {
                 await _outlookChangeProcessor.SaveReadReceiptSentAsync(readReceiptRequest.AccountId, readReceiptRequest.OriginalMessageId).ConfigureAwait(false);
+                return;
+            }
+
+            if (bundle?.UIChangeRequest is SendUnsubscribeMailRequest unsubscribeMailRequest)
+            {
+                await _outlookChangeProcessor.SaveUnsubscribeMailSentAsync(unsubscribeMailRequest.MailingListId).ConfigureAwait(false);
                 return;
             }
 

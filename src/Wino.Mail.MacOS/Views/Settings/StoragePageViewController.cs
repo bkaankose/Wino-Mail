@@ -14,7 +14,7 @@ namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
 /// Storage (Windows StoragePage): the overall download and search state, one expander per account (icon, name,
-/// address, state line, state pill, a bar while mail is not all downloaded, and the user's deletion of downloaded
+/// address, state line, status, a bar while mail is not all downloaded, and the user's deletion of downloaded
 /// mail), then the search index with its rebuild. States only: no counts or sizes.
 /// </summary>
 public sealed class StoragePageViewController(StoragePageViewModel viewModel, IPictureStorageService pictures, IDispatcher dispatcher, IWinoLogger logger)
@@ -45,10 +45,10 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
 
         if (!vm.IsSearchIndexAvailable) return;
 
-        var pill = new StatusPill();
-        Bind.Bind(vm, nameof(vm.IndexPillText), s => s.IndexPillText, text => pill.Apply(text, vm.IndexTone));
+        var status = new StatusLabelView();
+        Bind.Bind(vm, nameof(vm.IndexPillText), s => s.IndexPillText, text => status.Apply(text, vm.IndexTone));
         var rebuild = Bind.Button(Translator.SettingsStorage_SearchIndex_Rebuild, vm.RebuildIndexCommand);
-        var index = new WinoSettingsCard(Translator.SettingsStorage_SearchIndex_Title, Translator.SettingsStorage_SearchIndex_Description, WinoIconGlyph.Find, Row(pill.View, rebuild));
+        var index = new WinoSettingsCard(Translator.SettingsStorage_SearchIndex_Title, Translator.SettingsStorage_SearchIndex_Description, WinoIconGlyph.Find, Row(status, rebuild));
         var bar = ProgressBar();
         index.BottomContent = bar;
         Bind.Bind(vm, nameof(vm.IsIndexProgressVisible), s => s.IsIndexProgressVisible, visible => ShowBar(bar, visible, animated: true));
@@ -74,8 +74,8 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
 
             if (showsHealth)
             {
-                var pill = new StatusPill();
-                var trailing = Row(pill.View);
+                var status = new StatusLabelView();
+                var trailing = Row(status);
                 if (item.SignInCommand is { } signIn)
                 {
                     var signInButton = rows.Visible(rows.Button(Translator.SettingsStorage_SignIn, signIn, () => item, primary: true),
@@ -89,8 +89,8 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
                 rows.Bind(item, nameof(item.DownloadStatus), i => i.DownloadStatus, _ =>
                 {
                     expander.HeaderCard.Description = item.HasStatus ? $"{item.AccountAddress}\n{item.StatusText}" : item.AccountAddress;
-                    pill.View.Hidden = !item.HasStatus;
-                    pill.Apply(item.PillText, item.Tone);
+                    status.Hidden = !item.HasStatus;
+                    status.Apply(item.PillText, item.Tone);
                     // A paused download keeps its bar, still, so the account still reads as not complete.
                     ShowBar(bar, item.IsProgressVisible, animated: !item.IsPaused);
                 });
@@ -150,37 +150,5 @@ public sealed class StoragePageViewController(StoragePageViewModel viewModel, IP
         bar.Hidden = !visible;
         if (visible && animated) bar.StartAnimation(null);
         else bar.StopAnimation(null);
-    }
-
-    /// <summary>A tinted rounded label in the tone's system color; the text carries the state, not the color alone.</summary>
-    private sealed class StatusPill
-    {
-        private readonly WinoSurfaceView _surface = new() { CornerRadius = 9, TranslatesAutoresizingMaskIntoConstraints = false };
-        private readonly NSTextField _text = WinoStyle.Label(string.Empty, NSFont.SystemFontOfSize(11, NSFontWeight.Medium), WinoStyle.SecondaryText);
-
-        public StatusPill()
-        {
-            WinoLayout.Fill(_text, _surface, 2, 8, 2, 8);
-            _surface.HeightAnchor.ConstraintEqualTo(18).Active = true;
-            _text.CenterYAnchor.ConstraintEqualTo(_surface.CenterYAnchor).Active = true;
-        }
-
-        public NSView View => _surface;
-
-        public void Apply(string text, StorageStatusTone tone)
-        {
-            var color = tone switch
-            {
-                StorageStatusTone.Accent => NSColor.ControlAccent,
-                StorageStatusTone.Caution => NSColor.SystemOrange,
-                StorageStatusTone.Critical => NSColor.SystemRed,
-                StorageStatusTone.Success => NSColor.SystemGreen,
-                _ => NSColor.SecondaryLabel
-            };
-            _text.StringValue = text;
-            _text.TextColor = color;
-            _surface.Fill = color.ColorWithAlphaComponent(0.15f);
-            _surface.AccessibilityLabel = text;
-        }
     }
 }

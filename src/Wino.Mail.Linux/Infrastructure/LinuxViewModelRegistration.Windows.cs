@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.Linux.Infrastructure.Mcp;
 using Wino.Mail.ViewModels.Lifecycle;
 using Wino.Platform.Linux.Security;
 
@@ -19,5 +20,7 @@ internal static partial class LinuxViewModelRegistration
         services.AddSingleton<IApplicationLifecycleHook>(provider => provider.GetRequiredService<AppLockCoordinator>());
         services.AddSingleton(provider => new NotificationResponseHost(provider, provider.GetRequiredService<IDispatcher>()));
         services.AddSingleton<IApplicationLifecycleHook>(provider => provider.GetRequiredService<NotificationResponseHost>());
+        services.AddSingleton<LinuxMcpApprovalCoordinator>();
+        services.AddSingleton<IApplicationLifecycleHook>(provider => provider.GetRequiredService<LinuxMcpApprovalCoordinator>());
     }
 }

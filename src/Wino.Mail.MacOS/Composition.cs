@@ -164,7 +164,7 @@ internal static class Composition
             // The Dock badge launches the app; there is one Dock tile, so the taskbar identity never follows the mode.
             PointerHover: true, MailListDensity: true, PresentationDetection: true, ConfigurableSyncIntervals: true,
             BadgeLaunchNavigation: true, AddressFirstAccountSetup: true, FlaggedMailTaskView: true, MailTriage: true,
-            MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true,
+            MailFollowUp: true, SharedMailboxSettings: true, VirtualFolders: true, MailingLists: true, McpServer: true,
             LocalSearch: true, CommandPalette: true, SingleLineMailList: true,
             // Wino's local models run on Apple silicon only.
             LocalAi: System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture == System.Runtime.InteropServices.Architecture.Arm64,

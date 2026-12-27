@@ -290,7 +290,7 @@ public sealed class AppKitNavigationService : INavigationService, INavigationHos
         foreach (var window in AppWindows.All())
         {
             if (keep is not null && window.Handle == keep.Handle) continue;
-            if (!window.IsVisible || window.SheetParent is not null || !window.StyleMask.HasFlag(NSWindowStyle.Titled)) continue;
+            if (!window.IsVisible || window.SheetParent is not null || !window.StyleMask.HasFlag(NSWindowStyle.Titled) || window is Mcp.McpApprovalPanel) continue;
             // Close (not PerformClose) so windows whose delegates guard closing still go; WillClose runs their cleanup.
             window.Close();
         }

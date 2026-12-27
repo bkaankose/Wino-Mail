@@ -7,16 +7,6 @@ using Wino.Core.Extensions;
 
 namespace Wino.Mail.ViewModels.Data;
 
-/// <summary>The color of a state pill or progress bar on the Storage page; each head maps it to its own palette.</summary>
-public enum StorageStatusTone
-{
-    Neutral,
-    Accent,
-    Caution,
-    Critical,
-    Success
-}
-
 public partial class AccountStorageItemViewModel(MailAccount account, long sizeBytes, ICommand deleteAllCommand, ICommand deleteOneMonthCommand, ICommand deleteThreeMonthsCommand, ICommand deleteSixMonthsCommand, ICommand deleteYearCommand, ICommand? signInCommand = null) : ObservableObject
 {
     public MailAccount Account { get; } = account;
@@ -100,13 +90,13 @@ public partial class AccountStorageItemViewModel(MailAccount account, long sizeB
         _ => string.Empty
     };
 
-    public StorageStatusTone Tone => State switch
+    public StatusTone Tone => State switch
     {
-        AccountDownloadState.Downloading => StorageStatusTone.Accent,
-        AccountDownloadState.Completed => StorageStatusTone.Success,
-        AccountDownloadState.NeedsAttention => StorageStatusTone.Critical,
-        AccountDownloadState.Paused when PauseReason == AccountDownloadPauseReason.LowDiskSpace => StorageStatusTone.Critical,
-        AccountDownloadState.Paused => StorageStatusTone.Caution,
-        _ => StorageStatusTone.Neutral
+        AccountDownloadState.Downloading => StatusTone.Accent,
+        AccountDownloadState.Completed => StatusTone.Success,
+        AccountDownloadState.NeedsAttention => StatusTone.Critical,
+        AccountDownloadState.Paused when PauseReason == AccountDownloadPauseReason.LowDiskSpace => StatusTone.Critical,
+        AccountDownloadState.Paused => StatusTone.Caution,
+        _ => StatusTone.Neutral
     };
 }

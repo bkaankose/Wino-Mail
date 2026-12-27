@@ -100,6 +100,9 @@ public interface IPlatformCapabilities
     /// <summary>The head shows virtual folders in the folder list and has their Settings pages. A head turns it on once it has them.</summary>
     bool VirtualFolders => false;
 
+    /// <summary>The head has the Mailing lists settings page. A head turns it on once it has the page.</summary>
+    bool MailingLists => false;
+
     /// <summary>
     /// The head draws the folder pane's items as they are, so a separator item goes above an account's block of virtual
     /// folders (Windows). The other heads place that separator themselves from the rows they show.
@@ -123,6 +126,9 @@ public interface IPlatformCapabilities
     /// Linux). iPhone and iPad run only the attachment check.
     /// </summary>
     bool LocalAiMailInsights => false;
+
+    /// <summary>AI apps on this computer can connect to Wino's local MCP server, and the head shows its approval window.</summary>
+    bool McpServer => false;
 
     /// <summary>
     /// The head hosts the command palette and its Settings > General page (Windows, macOS and Linux). A head turns it

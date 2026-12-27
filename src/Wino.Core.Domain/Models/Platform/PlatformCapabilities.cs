@@ -44,4 +44,6 @@ public sealed record PlatformCapabilities(
     bool SingleLineMailList = false,
     bool AccessibilityMode = false,
     bool IntelligenceAccountSetup = false,
-    bool LocalAiMailInsights = false) : IPlatformCapabilities;
+    bool LocalAiMailInsights = false,
+    bool MailingLists = false,
+    bool McpServer = false) : IPlatformCapabilities;

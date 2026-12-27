@@ -170,6 +170,7 @@ public partial class WinoWindowManager : IWinoWindowManager
         if (window.AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } presenter)
             presenter.Restore();
 
+        (window as IWinoShellWindow)?.ShowFirstTime();
         window.Show();
         window.BringToFront();
         window.Activate();

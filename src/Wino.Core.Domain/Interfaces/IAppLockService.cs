@@ -6,7 +6,7 @@ using Wino.Core.Domain.Models.AppLock;
 namespace Wino.Core.Domain.Interfaces;
 
 /// <summary>
-/// The application lock: a PIN, optionally with the platform's biometric prompt, asked once per main window.
+/// The application lock: a PIN, optionally with the platform's biometric prompt, asked once per main window. The approval window of the MCP server can unlock it too.
 /// The configuration lives in the platform secure store only, so it is never part of a backup or settings sync.
 /// </summary>
 public interface IAppLockService

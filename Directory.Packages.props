@@ -7,9 +7,9 @@
   <PropertyGroup>
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). Each package has its own version. -->
     <WinoTuvalMimeVersion>1.0.0</WinoTuvalMimeVersion>
-    <WinoTuvalExtractionVersion>1.0.0</WinoTuvalExtractionVersion>
-    <WinoTuvalVersion>1.0.1</WinoTuvalVersion>
-    <WinoTuvalWindowsVersion>1.0.1</WinoTuvalWindowsVersion>
+    <WinoTuvalExtractionVersion>1.1.0</WinoTuvalExtractionVersion>
+    <WinoTuvalVersion>1.1.1</WinoTuvalVersion>
+    <WinoTuvalWindowsVersion>1.1.0</WinoTuvalWindowsVersion>
     <WinoTuvalAndroidVersion>1.0.0</WinoTuvalAndroidVersion>
     <WinoTuvaliOSVersion>1.0.0</WinoTuvaliOSVersion>
     <WinoTuvalmacOSVersion>1.0.0</WinoTuvalmacOSVersion>
@@ -32,85 +32,90 @@
     <PackageVersion Include="Wino.Tuval.Linux" Version="$(WinoTuvalLinuxVersion)" />
   </ItemGroup>
   <ItemGroup>
-    <PackageVersion Include="ColorHashSharp" Version="1.1.0" />
+    <PackageVersion Include="ColorHashSharp" Version="2.0.0" />
     <PackageVersion Include="CommunityToolkit.Common" Version="8.4.2" />
     <PackageVersion Include="CommunityToolkit.Diagnostics" Version="8.4.2" />
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Animations" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Controls.RangeSelector" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Controls.Sizers" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Controls.TabbedCommandBar" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Controls.TokenizingTextBox" Version="8.2.251219" />
-    <PackageVersion Include="CommunityToolkit.WinUI.Extensions" Version="8.2.251219" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Animations" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.Segmented" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.RangeSelector" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.SettingsControls" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.Sizers" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.TabbedCommandBar" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Controls.TokenizingTextBox" Version="8.3.261208" />
+    <PackageVersion Include="CommunityToolkit.WinUI.Extensions" Version="8.3.261208" />
     <PackageVersion Include="CommunityToolkit.Labs.WinUI.Controls.MarkdownTextBlock" Version="0.1.250926-build.2293" />
     <PackageVersion Include="CommunityToolkit.Labs.WinUI.DependencyPropertyGenerator" Version="0.1.250926-build.2293" />
     <PackageVersion Include="EmailValidation" Version="1.4.0" />
-    <PackageVersion Include="Exchange.WebServices.NETCore" Version="3.3.1" />
+    <PackageVersion Include="Exchange.WebServices.NETCore" Version="3.4.0" />
     <PackageVersion Include="GirCore.Adw-1" Version="0.8.1" />
     <PackageVersion Include="GirCore.Gtk-4.0" Version="0.8.1" />
     <PackageVersion Include="GirCore.WebKit-6.0" Version="0.8.1" />
-    <PackageVersion Include="Ical.Net" Version="5.2.3" />
+    <PackageVersion Include="Ical.Net" Version="5.2.4" />
     <PackageVersion Include="IsExternalInit" Version="1.0.3" />
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
-    <!-- Source generators must not reference a newer Roslyn than the SDK compiler (CS9057). Keep in step with the .NET SDK. -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0" />
+    <!-- Source generators must not reference a newer Roslyn than the SDK compiler (CS9057). Keep in step with the .NET SDK (11.0.100 has 5.12). -->
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
     <!-- The desktop relay socket (Wino.PushRelay.Socket); 10.0.13 and later fix CVE-2026-70159 in SignalR.Common. -->
-    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Graph" Version="6.10.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.5.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Graph" Version="6.13.0" />
     <PackageVersion Include="Microsoft.Graph.Core" Version="4.0.1" />
     <PackageVersion Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
-    <PackageVersion Include="Microsoft.Identity.Client" Version="4.90.1" />
-    <PackageVersion Include="Microsoft.Identity.Client.Broker" Version="4.90.1" />
-    <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.90.1" />
+    <PackageVersion Include="Microsoft.Identity.Client" Version="4.94.0" />
+    <PackageVersion Include="Microsoft.Identity.Client.Broker" Version="4.94.0" />
+    <PackageVersion Include="Microsoft.Identity.Client.Extensions.Msal" Version="4.94.0" />
     <!-- Keep both equal to the ONNX Runtime version in Wino.AI's Directory.Packages.props. -->
     <PackageVersion Include="Microsoft.ML.OnnxRuntime" Version="1.30.0" />
     <PackageVersion Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.30.0" />
-    <PackageVersion Include="Microsoft.NETCore.UniversalWindowsPlatform" Version="6.2.14" />
+    <PackageVersion Include="Microsoft.NETCore.UniversalWindowsPlatform" Version="6.2.15" />
     <!-- 1.7.261102100 or later is required to package a Native AOT build with the .NET 11 SDK (WindowsAppSDK issue 6897). -->
-    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261119100" />
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261201100" />
     <PackageVersion Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
     <PackageVersion Include="Wino.Mail.Contracts" Version="4.0.0-alpha.7" />
     <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
-    <PackageVersion Include="MimeKit" Version="4.18.1" />
+    <!-- MimeKit and MailKit 5 move the types to other assemblies, so Wino.Tuval, built against MimeKit.dll 4, cannot
+         load with them. Both change together with a renderer release built against 5. -->
+    <PackageVersion Include="MimeKit" Version="4.18.2" />
     <PackageVersion Include="morelinq" Version="4.4.0" />
     <PackageVersion Include="Nito.AsyncEx" Version="5.1.2" />
     <PackageVersion Include="Nito.AsyncEx.Tasks" Version="5.1.2" />
-    <PackageVersion Include="NodaTime" Version="3.3.5" />
-    <PackageVersion Include="Sentry.Serilog" Version="6.12.0" />
-    <PackageVersion Include="Serilog" Version="4.4.0" />
-    <PackageVersion Include="Serilog.Extensions.Logging" Version="10.0.0" />
-    <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.0" />
-    <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <PackageVersion Include="Serilog.Sinks.ApplicationInsights" Version="4.0.0" />
-    <PackageVersion Include="SkiaSharp" Version="4.153.1" />
-    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.1" />
+    <PackageVersion Include="NodaTime" Version="3.3.7" />
+    <!-- Sentry 7 requires Android API 24 (the app's floor is 23) and always uploads Serilog events as Sentry logs. -->
+    <PackageVersion Include="Sentry.Serilog" Version="6.13.0" />
+    <PackageVersion Include="Serilog" Version="4.4.2" />
+    <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Serilog.Sinks.Debug" Version="3.0.1" />
+    <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
+    <PackageVersion Include="Serilog.Sinks.ApplicationInsights" Version="5.0.1" />
+    <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     <PackageVersion Include="sqlite-net-pcl" Version="1.11.285" />
-    <PackageVersion Include="System.DirectoryServices.Protocols" Version="11.0.0" />
-    <PackageVersion Include="System.Drawing.Common" Version="10.0.5" />
+    <PackageVersion Include="System.DirectoryServices.Protocols" Version="11.0.1" />
+    <PackageVersion Include="System.Drawing.Common" Version="11.0.1" />
     <!-- Transitive via MimeKit, which asks for 10.0.0; 10.0.13 and later fix CVE-2026-84008 and CVE-2026-70162. -->
-    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.0" />
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
     <!-- Transitive via Exchange.WebServices.NETCore, which asks for the vulnerable 10.0.10. -->
-    <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.0" />
+    <PackageVersion Include="System.Security.Cryptography.Xml" Version="11.0.1" />
     <PackageVersion Include="System.Private.Uri" Version="4.3.2" />
-    <PackageVersion Include="System.Text.Encoding.CodePages" Version="9.0.10" />
+    <PackageVersion Include="System.Text.Encoding.CodePages" Version="11.0.1" />
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <PackageVersion Include="CommunityToolkit.WinUI.Notifications" Version="7.1.2" />
     <PackageVersion Include="HtmlKit" Version="1.3.0" />
-    <PackageVersion Include="MailKit" Version="4.18.1" />
+    <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="TimePeriodLibrary.NET" Version="2.1.6" />
-    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.0" />
-    <PackageVersion Include="System.Text.Encodings.Web" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2705" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.6.5" />
-    <PackageVersion Include="WinUIEx" Version="2.9.3" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="11.0.1" />
+    <PackageVersion Include="System.Text.Encodings.Web" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <PackageVersion Include="WinUIEx" Version="2.10.0" />
     <!-- Android (net11.0-android) platform packages -->
     <PackageVersion Include="Xamarin.AndroidX.Browser" Version="1.10.0.1" />
-    <PackageVersion Include="Xamarin.AndroidX.Core" Version="1.19.0.1" />
+    <PackageVersion Include="Xamarin.AndroidX.Core" Version="1.19.1" />
     <!-- Sentry.Bindings.Android 6.12 pins these two below 2.9.3 while current AndroidX needs Lifecycle 2.11; they are
          lifted to the Lifecycle version the rest of the graph uses, as Gradle would (NU1608 remains until Sentry updates). -->
     <PackageVersion Include="Xamarin.AndroidX.Lifecycle.Common.Java8" Version="2.11.0.1" />
@@ -121,23 +126,25 @@
     <PackageVersion Include="Xamarin.AndroidX.SwipeRefreshLayout" Version="1.2.0.3" />
     <!-- Android head (Wino.Mail.Android): single activity, fragments and Material Components. -->
     <PackageVersion Include="Xamarin.AndroidX.Activity" Version="1.13.0.1" />
-    <PackageVersion Include="Xamarin.AndroidX.AppCompat" Version="1.7.1.4" />
-    <PackageVersion Include="Xamarin.AndroidX.Fragment" Version="1.9.0" />
+    <PackageVersion Include="Xamarin.AndroidX.AppCompat" Version="1.8.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Fragment" Version="1.9.1" />
     <PackageVersion Include="Xamarin.Google.Android.Material" Version="1.14.0.6" />
     <!-- Gmail sign-in through Play services AuthorizationClient (Wino.Platform.Android). play-services-auth 22 requires
          minSdk 24; 21.6.0 is the last release for the API 23 floor. It pulls androidx.fragment 1.9.0 (lifted above). -->
     <PackageVersion Include="Xamarin.GooglePlayServices.Auth" Version="121.6.0.2" />
     <!-- Credential Manager for Wino Account Google sign-in (GetSignInWithGoogleOption with the web serverClientId). -->
     <PackageVersion Include="Xamarin.AndroidX.Credentials" Version="1.6.0.1" />
+    <!-- PlayServicesAuth 1.6.0.3 pulls play-services-auth 22 (minSdk 24, see above). -->
     <PackageVersion Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.6.0.2" />
     <PackageVersion Include="Xamarin.Google.Android.Libraries.Identity.GoogleId" Version="1.1.0.16" />
     <!-- Background flush of queued changes (WorkManager) and relay pushes (FCM, compile-only until Firebase is
-         registered) in Wino.Platform.Android and the head. Both need minSdk 23 at these versions. -->
+         registered) in Wino.Platform.Android and the head. Both need minSdk 23 at these versions;
+         WorkManager 2.12 and Firebase Messaging 26 need 24. -->
     <PackageVersion Include="Xamarin.AndroidX.Work.Runtime" Version="2.11.2.1" />
     <PackageVersion Include="Xamarin.Firebase.Messaging" Version="125.1.3" />
     <!-- Play Integrity classic requests prove the genuine Play build to the Wino API before the relay device is issued (Wino.Platform.Android). -->
-    <PackageVersion Include="Xamarin.Google.Android.Play.Integrity" Version="1.6.0.4" />
+    <PackageVersion Include="Xamarin.Google.Android.Play.Integrity" Version="1.6.0.5" />
     <!-- WorkManager 2.11 pins tracing-ktx 1.3 while androidx.fragment 1.9 brings tracing 2.0; lifted like Gradle would. -->
-    <PackageVersion Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.0" />
+    <PackageVersion Include="Xamarin.AndroidX.Tracing.Tracing.Ktx" Version="2.0.5" />
   </ItemGroup>
 </Project>

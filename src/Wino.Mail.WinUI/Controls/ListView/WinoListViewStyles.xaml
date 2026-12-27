@@ -16,6 +16,7 @@
                 x:Key="DefaultThreadListViewItemStyle"
                 BasedOn="{StaticResource DefaultListViewItemStyle}"
                 TargetType="mailControls:WinoMailListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="mailControls:WinoMailListViewItem">
@@ -123,6 +124,7 @@
                 x:Key="DefaultMailListViewItemStyle"
                 BasedOn="{StaticResource DefaultListViewItemStyle}"
                 TargetType="mailControls:WinoMailListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="mailControls:WinoMailListViewItem">
@@ -228,6 +230,7 @@
                 x:Key="DefaultThreadListViewItemStyleWithoutSwipe"
                 BasedOn="{StaticResource DefaultListViewItemStyle}"
                 TargetType="mailControls:WinoMailListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="mailControls:WinoMailListViewItem">
@@ -324,6 +327,7 @@
                 x:Key="DefaultMailListViewItemStyleWithoutSwipe"
                 BasedOn="{StaticResource DefaultListViewItemStyle}"
                 TargetType="mailControls:WinoMailListViewItem">
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="mailControls:WinoMailListViewItem">

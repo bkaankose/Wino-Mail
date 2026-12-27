@@ -1,0 +1,38 @@
+<UserControl
+    x:Class="Wino.Mail.WinUI.Controls.ReplyBubblePalette"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    AutomationProperties.AccessibilityView="Raw"
+    IsHitTestVisible="False"
+    IsTabStop="False"
+    Opacity="0">
+    <!--  Never seen: it only resolves the theme's brushes. The order is the parameter order of ReplyBubbleColors.  -->
+    <Grid Width="0" Height="0">
+        <Grid x:Name="LightColors" RequestedTheme="Light">
+            <Border Background="{ThemeResource ReplyBubbleBackgroundBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBackgroundPointerOverBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBackgroundPressedBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBorderBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBorderPointerOverBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBorderPressedBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleContentBackgroundBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleChevronBackgroundPointerOverBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleChevronBackgroundPressedBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleForegroundBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleSecondaryForegroundBrush}" />
+        </Grid>
+        <Grid x:Name="DarkColors" RequestedTheme="Dark">
+            <Border Background="{ThemeResource ReplyBubbleBackgroundBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBackgroundPointerOverBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBackgroundPressedBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBorderBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBorderPointerOverBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleBorderPressedBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleContentBackgroundBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleChevronBackgroundPointerOverBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleChevronBackgroundPressedBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleForegroundBrush}" />
+            <Border Background="{ThemeResource ReplyBubbleSecondaryForegroundBrush}" />
+        </Grid>
+    </Grid>
+</UserControl>

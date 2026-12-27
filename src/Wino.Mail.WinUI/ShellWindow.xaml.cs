@@ -61,6 +61,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     IRecipient<AccountSynchronizationProgressUpdatedMessage>,
     IRecipient<LanguageChanged>
 {
+    private readonly WindowPlacementKeeper _placementKeeper;
     private bool _allowClose;
     private bool _suppressSessionLock;
     private string _cachedModeTitle = string.Empty;
@@ -115,7 +116,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         HomeMode = startingMode;
         DisplayedMode = startingMode;
         InitializeComponent();
-        if (PersistenceId is { Length: > 0 } persistenceId) WindowPlacementKeeper.AdaptToCurrentDisplays(persistenceId);
         RegisterModeAccelerators();
         ShellPreferences.SeparateModeWindowsChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateSeparateModeChrome);
         UpdateSeparateModeChrome();
@@ -138,6 +138,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         MinWidth = 420;
         MinHeight = 420;
+        _placementKeeper = new WindowPlacementKeeper(this, "WinoShellWindow");
         ConfigureTitleBar();
         UpdateShellTitles();
         UpdateWinoAccountButtonVisibility();
@@ -471,6 +472,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
                 NavigationService.RestoreShell(WinoApplicationMode.Mail);
 
             completion?.TrySetResult();
+            FocusMainListIfRequested();
         }
         catch (Exception exception)
         {
@@ -695,6 +697,16 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             restoredShell.FocusMainListForAccessibility();
     }
 
+    // Not a RunWhenUnlockedAsync request: it would replace the pending one that shows the shell after the unlock.
+    private void FocusMainListIfRequested()
+    {
+        if (!_focusListOnNextActivation || _isAppLocked)
+            return;
+
+        _focusListOnNextActivation = false;
+        FocusMainListAfterRestore();
+    }
+
     // "Start in the main list" applies when the window comes back from the tray or from minimized, not on Alt+Tab.
     private void OnAppWindowChanged(Microsoft.UI.Windowing.AppWindow sender, Microsoft.UI.Windowing.AppWindowChangedEventArgs args)
     {
@@ -711,11 +723,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         if (args.WindowActivationState == Microsoft.UI.Xaml.WindowActivationState.Deactivated)
             return;
 
-        if (_focusListOnNextActivation)
-        {
-            _focusListOnNextActivation = false;
-            _ = RunWhenUnlockedAsync(FocusMainListAfterRestore);
-        }
+        FocusMainListIfRequested();
 
         if (!_isAppLocked && MainShellFrame.Content is WinoAppShell shell)
             shell.AnnounceProductHuntLaunch();
@@ -1213,6 +1221,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         => WinoAccountButton.Visibility = PreferencesService.IsWinoAccountButtonHidden
             ? Visibility.Collapsed
             : Visibility.Visible;
+
+    public void ShowFirstTime() => _placementKeeper.ShowFirstTime();
 
     public void PrepareForClose()
     {

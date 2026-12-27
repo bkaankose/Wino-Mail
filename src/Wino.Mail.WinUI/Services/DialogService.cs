@@ -650,6 +650,16 @@ public class DialogService : DialogServiceBase, IMailDialogService, IWinoDialogS
         return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary;
     }
 
+    public async Task<string?> ShowCreateOpenPgpKeyDialogAsync(IReadOnlyList<string> addresses)
+    {
+        var dialog = new CreateOpenPgpKeyDialog(addresses)
+        {
+            RequestedTheme = ThemeService.RootTheme.ToWindowsElementTheme()
+        };
+
+        return await HandleDialogPresentationAsync(dialog) == ContentDialogResult.Primary ? dialog.SelectedAddress : null;
+    }
+
     public async Task<string?> ShowWinoAccountSyncSecretDialogAsync(SyncSnapshotSecretRequest request)
     {
         var dialog = new WinoAccountSyncSecretDialog(request)

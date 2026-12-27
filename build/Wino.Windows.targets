@@ -50,6 +50,37 @@
   </Target>
 
   <!--
+    Wino.Mail.WinUI.exe. Windows (code integrity) reads and hashes a complete .exe each time it creates a process from
+    an image that is not in memory, about 5 ms per MB in the installed package: one second for a 195 MB Native AOT
+    executable, before any Wino code runs. It does not hash a .dll that way. So ILC links the app as
+    Wino.Mail.WinUI.dll (NativeLib and CustomNativeMain in the project) and this target links a small executable that
+    calls its Main. The executable gets the icon, version and application manifest of the managed assembly: the
+    self-contained Windows App SDK finds its WinRT classes through the manifest inside the .exe.
+    CppCompiler, CppLinker, LinkerArg with Shim metadata and DumpNativeResources belong to the Native AOT SDK, whose own
+    executable shims (CreateShimExes) use them the same way: recheck this target on an SDK move.
+  -->
+  <Target Name="WinoBuildLauncher"
+          AfterTargets="LinkNative"
+          Condition="'$(MSBuildProjectName)' == 'Wino.Mail.WinUI' and '$(PublishAot)' == 'true' and '$(NativeLib)' == 'Shared'">
+    <PropertyGroup>
+      <_WinoLauncherSource>$(MSBuildProjectDirectory)\Launcher\WinoLauncher.c</_WinoLauncherSource>
+      <_WinoLauncherObject>$(NativeIntermediateOutputPath)WinoLauncher.obj</_WinoLauncherObject>
+      <_WinoLauncherResources>$(NativeIntermediateOutputPath)WinoLauncher.res</_WinoLauncherResources>
+    </PropertyGroup>
+    <DumpNativeResources MainAssembly="@(ManagedBinary->'%(FullPath)')" ResourceFile="$(_WinoLauncherResources)" />
+    <Exec Command="&quot;$(CppCompiler)&quot; /nologo /c /MT /W4 /WX /sdl &quot;$(_WinoLauncherSource)&quot; /Fo&quot;$(_WinoLauncherObject)&quot;" />
+    <ItemGroup>
+      <_WinoLauncherLinkArg Include="&quot;$(_WinoLauncherObject)&quot;;&quot;$(NativeImportLibrary)&quot;;&quot;$(_WinoLauncherResources)&quot;" />
+      <_WinoLauncherLinkArg Include="/OUT:&quot;$(NativeOutputPath)$(TargetName).exe&quot;" />
+      <_WinoLauncherLinkArg Include="/SUBSYSTEM:WINDOWS;/ENTRY:wmainCRTStartup;/STACK:$(IlcDefaultStackSize);/INCREMENTAL:NO" />
+      <_WinoLauncherLinkArg Include="@(LinkerArg)" Condition="'%(LinkerArg.Shim)' == 'true' and '%(LinkerArg.Identity)' != '/DEBUG'" />
+      <_WinoLauncherLinkArg Include="@(AdditionalNativeLibraryDirectories->'/LIBPATH:&quot;%(Identity)&quot;')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(NativeIntermediateOutputPath)WinoLauncher.link.rsp" Lines="@(_WinoLauncherLinkArg)" Overwrite="true" Encoding="utf-8" />
+    <Exec Command="&quot;$(CppLinker)&quot; @&quot;$(NativeIntermediateOutputPath)WinoLauncher.link.rsp&quot;" />
+  </Target>
+
+  <!--
     The MSIX targets can retain both a pre-link CopyLocal item and its Native AOT
     publish replacement. Prefer the publish item for every colliding package path;
     non-colliding XAML, PRI, manifest, and Windows App SDK payload items are untouched.
@@ -60,8 +91,11 @@
           Condition="'$(MSBuildProjectName)' == 'Wino.Mail.WinUI' and '$(PublishAot)' == 'true' and '$(IncludePublishItemsOutputGroup)' == 'true'">
     <PropertyGroup>
       <_WinoNativeAotLinkedOutputRoot>$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)linked\'))</_WinoNativeAotLinkedOutputRoot>
-      <_WinoNativeAotExecutable>$(OutputPath)native\$(TargetName).exe</_WinoNativeAotExecutable>
+      <_WinoNativeAotImage>$(OutputPath)native\$(TargetName).dll</_WinoNativeAotImage>
+      <_WinoNativeAotLauncher>$(OutputPath)native\$(TargetName).exe</_WinoNativeAotLauncher>
     </PropertyGroup>
+    <Error Condition="!Exists('$(_WinoNativeAotImage)') or !Exists('$(_WinoNativeAotLauncher)')"
+           Text="The Native AOT image or its launcher is missing: $(_WinoNativeAotImage), $(_WinoNativeAotLauncher)" />
     <ItemGroup>
       <_WinoNativeAotPublishPayload Include="@(PackagingOutputs)"
                                     Condition="'%(OutputGroup)' == 'PublishItemsOutputGroupOutput'" />
@@ -87,8 +121,16 @@
       <PackagingOutputs Remove="@(PackagingOutputs)"
                         Condition="$([System.String]::Copy('%(FullPath)').StartsWith('$(_WinoNativeAotLinkedOutputRoot)'))" />
 
-      <!-- .NET 10 does not surface the ILC executable in ResolvedFileToPublish for this WinUI app. -->
-      <PackagingOutputs Include="$(_WinoNativeAotExecutable)" Condition="Exists('$(_WinoNativeAotExecutable)')">
+      <!-- The SDK does not surface the linked image in ResolvedFileToPublish for this WinUI app, and does not know the
+           launcher. Both replace the managed assembly and its apphost, which use the same names. -->
+      <PackagingOutputs Remove="@(PackagingOutputs)"
+                        Condition="'%(PackagingOutputs.TargetPath)' == '$(TargetName).dll' or '%(PackagingOutputs.TargetPath)' == '$(TargetName).exe'" />
+      <PackagingOutputs Include="$(_WinoNativeAotImage)">
+        <TargetPath>$(TargetName).dll</TargetPath>
+        <OutputGroup>PublishItemsOutputGroupOutput</OutputGroup>
+        <ProjectName>$(ProjectName)</ProjectName>
+      </PackagingOutputs>
+      <PackagingOutputs Include="$(_WinoNativeAotLauncher)">
         <TargetPath>$(TargetName).exe</TargetPath>
         <OutputGroup>PublishItemsOutputGroupOutput</OutputGroup>
         <ProjectName>$(ProjectName)</ProjectName>

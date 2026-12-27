@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.MacOS.Infrastructure.Mcp;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.Companion;
 using Wino.Core.Domain.Messaging.UI;
@@ -82,6 +83,7 @@ public sealed partial class AppDelegate
             UpdateStatusItem();
             StartCompanionHotKey();
             StartVoice();
+            StartMcpApprovals();
             // Other windows (Settings, compose) keep the Dock icon; the last titled window closing finishes it.
             _windowClosingObserver = NSNotificationCenter.DefaultCenter.AddObserver(NSWindow.WillCloseNotification,
                 _ => NSApplication.SharedApplication.BeginInvokeOnMainThread(TryEnterBackground));
@@ -109,6 +111,7 @@ public sealed partial class AppDelegate
                 _windowClosingObserver.Dispose();
                 _windowClosingObserver = null;
             }
+            StopMcpApprovals();
             StopVoice();
             StopCompanionHotKey();
             // A teardown failure must not abort quitting.
@@ -169,7 +172,8 @@ public sealed partial class AppDelegate
         foreach (var window in AppWindows.All())
         {
             // A minimized window counts: it lives in the Dock, which must not go away under it.
-            if ((window.IsVisible || window.IsMiniaturized) && window.StyleMask.HasFlag(NSWindowStyle.Titled) && window.SheetParent is null) return true;
+            if ((window.IsVisible || window.IsMiniaturized) && window.StyleMask.HasFlag(NSWindowStyle.Titled) && window.SheetParent is null
+                && window is not McpApprovalPanel) return true;
         }
         return false;
     }

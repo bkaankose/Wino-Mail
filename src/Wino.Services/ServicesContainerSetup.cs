@@ -47,6 +47,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IMailUnsubscribeReader, MailUnsubscribeReader>();
         services.AddSingleton<IMailAttachmentIndexService, MailAttachmentIndexService>();
         services.AddSingleton<IMimeFileService, MimeFileService>();
+        services.AddSingleton<IOpenPgpService, Security.OpenPgp.OpenPgpService>();
         services.AddTransient<IPersonHubStore, PersonHubStore>();
         services.AddTransient<IMimeBackfillStore, MimeBackfillStore>();
         services.AddSingleton<MimeBackfillStateStore>();
@@ -81,6 +82,8 @@ public static class ServicesContainerSetup
         services.AddSingleton<IMailFollowUpService, MailFollowUpService>();
         services.AddSingleton<IScheduledSendService, ScheduledSendService>();
         services.AddSingleton<IIgnoredThreadService, IgnoredThreadService>();
+        services.AddSingleton<IMailingListService, MailingListService>();
+        services.AddSingleton<IMailingListScanner, MailingListScanner>();
         services.AddTransient<IPop3PersistenceService, Pop3PersistenceService>();
         services.AddTransient<IMailCategoryService, MailCategoryService>();
         services.AddTransient<IMailFilterService, MailFilterService>();

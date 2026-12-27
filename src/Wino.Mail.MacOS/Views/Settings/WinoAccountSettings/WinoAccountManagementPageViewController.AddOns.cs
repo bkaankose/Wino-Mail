@@ -4,6 +4,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Settings;
 using Wino.Mail.ViewModels.Common;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings.WinoAccountSettings;
@@ -34,10 +35,10 @@ public sealed partial class WinoAccountManagementPageViewController
         var vm = ViewModel;
         var addOn = vm.AiPackAddOn;
 
-        var active = SuccessPill(Translator.WinoAccount_Management_ActiveShort);
+        var active = new StatusLabelView(Translator.WinoAccount_Management_ActiveShort, StatusTone.Success);
         active.AccessibilityIdentifier = "WinoAccountIntelligenceActiveBadge";
         Bind.Visible(active, addOn, nameof(addOn.IsPurchased), a => a.IsPurchased);
-        var ended = NeutralPill(Translator.WinoIntelligence_Status_Ended);
+        var ended = new StatusLabelView(Translator.WinoIntelligence_Status_Ended);
         ended.AccessibilityIdentifier = "WinoAccountIntelligenceEndedBadge";
         Bind.Visible(ended, vm, nameof(vm.IsAiPackEnded), s => s.IsAiPackEnded);
         var included = LinkButton(Translator.WinoAccount_Management_SeeWhatsIncluded, vm.OpenIntelligencePageCommand);
@@ -110,7 +111,7 @@ public sealed partial class WinoAccountManagementPageViewController
         var purchase = Bind.Button(Translator.WinoPlan_GetPlus, vm.PurchaseAddOnCommand, () => vm.PlusAddOn);
         purchase.SetValueForKey(new NSString("WinoAccountPlusPurchaseButton"), new NSString("accessibilityIdentifier"));
         Bind.Visible(purchase, vm, nameof(vm.ShowPlusPurchase), s => s.ShowPlusPurchase);
-        var unlocked = SuccessPill(Translator.WinoAccount_Management_Unlocked);
+        var unlocked = new StatusLabelView(Translator.WinoAccount_Management_Unlocked, StatusTone.Success);
         unlocked.AccessibilityIdentifier = "WinoAccountPlusOwnedBadge";
         Bind.Visible(unlocked, vm, nameof(vm.ShowPlusOwned), s => s.ShowPlusOwned);
 
@@ -137,7 +138,7 @@ public sealed partial class WinoAccountManagementPageViewController
         var upgrade = Bind.Button(Translator.WinoPlan_UpgradeToPro, vm.PurchaseAddOnCommand, () => vm.ProUpgradeAddOn, primary: true);
         upgrade.SetValueForKey(new NSString("WinoAccountProUpgradeButton"), new NSString("accessibilityIdentifier"));
         Bind.Visible(upgrade, vm, nameof(vm.ShowProUpgrade), s => s.ShowProUpgrade);
-        var unlocked = SuccessPill(Translator.WinoAccount_Management_Unlocked);
+        var unlocked = new StatusLabelView(Translator.WinoAccount_Management_Unlocked, StatusTone.Success);
         unlocked.AccessibilityIdentifier = "WinoAccountProOwnedBadge";
         Bind.Visible(unlocked, vm, nameof(vm.ShowProOwned), s => s.ShowProOwned);
 

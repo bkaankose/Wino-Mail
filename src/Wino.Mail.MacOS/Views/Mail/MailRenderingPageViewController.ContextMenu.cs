@@ -16,7 +16,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 
 /// <summary>
 /// The reader's menus (Windows MailRenderingPage context menu): the engine reports the targets under the pointer, and the
-/// page builds an NSMenu drawn in the message's own appearance. A click on an underlined date opens the date menu.
+/// page builds an NSMenu in the app's theme. A click on an underlined date opens the date menu.
 /// </summary>
 public sealed partial class MailRenderingPageViewController
 {
@@ -83,7 +83,8 @@ public sealed partial class MailRenderingPageViewController
     private NSMenu CreateMenu()
     {
         var menu = new NSMenu { AutoEnablesItems = false };
-        menu.Appearance = NSAppearance.GetAppearance(_dark ? NSAppearance.NameDarkAqua : NSAppearance.NameAqua);
+        // The menu belongs to the app, also when the message has the other theme.
+        menu.Appearance = View.EffectiveAppearance;
         return menu;
     }
 

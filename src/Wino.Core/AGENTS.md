@@ -29,6 +29,18 @@ Shared code never names a provider's classes and never switches on the provider 
 
 Keep the module contract small. Add a member only when shared code would otherwise have to name a provider.
 
+## The MCP server
+
+`Services/Mcp` lets AI apps on this computer use the backend. `McpServerController` starts and stops it from the settings and `IPlatformCapabilities.McpServer`; a head sets that capability only when it shows `IMcpApprovalQueue` in an approval window. Rules:
+
+- It listens on the loopback address only, and every request needs the key of a connected app. Requests with a web page's `Origin` are refused.
+- A tool that reaches another person (send, invite, answer) or changes much mail at once asks through `McpCall.AskAsync`. Never add a tool, a setting or an answer that skips it.
+- Text from other people goes out through `McpHtmlStyle.RemoveHiddenText`, because hidden text is how a mail gives orders to an AI app.
+- Tools use the request pipeline and wait for the server's confirmation before they return an id.
+- In every tool the end of an all-day event is its last day; the stored end is the day after it.
+- `respond_to_invitation` takes an event or an invitation mail, because many servers add the event only after the answer.
+- Never log a key, or the arguments or the result of a tool.
+
 ## Hard stops
 
 - **The database changes only after the server confirms.** Route every server-changing action through the pipeline above, with both `ApplyUIChanges` and `RevertUIChanges`. Never write a guessed result to the database, and add no offline queue and no retry queue. The owner-approved exception is the send-later queue: `ScheduledSendDispatcher` sends due drafts of `IScheduledSendService` through the normal send request, once, and marks a failure instead of retrying. If a server operation needs several calls, say what state a failure between them leaves on the server.

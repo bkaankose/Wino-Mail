@@ -631,8 +631,7 @@
       "framework7": "lock"
     },
     "Key": {
-      "material": "key",
-      "framework7": "lock"
+      "material": "key"
     },
     "Certificate": {
       "material": "license",

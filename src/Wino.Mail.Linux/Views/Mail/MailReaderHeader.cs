@@ -1,6 +1,8 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.Linux.Common;
+using Wino.Mail.Linux.Views.Common;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.Linux;
 using Wino.Presentation.Linux.Style;
 
@@ -8,9 +10,12 @@ namespace Wino.Mail.Linux.Views.Mail;
 
 internal readonly record struct ReaderCategoryChip(string Name, string? BackgroundHex, string? TextHex);
 
+/// <summary>What the signature indicator says; the tone also decides its shape.</summary>
+internal sealed record ReaderSignature(StatusTone Tone, string Text);
+
 /// <summary>
 /// The reader's sender block (macOS layout): contact picture | the sender link and the To, Cc and Bcc rows | the date,
-/// Unsubscribe and the S/MIME indicators; then the category chips.
+/// Unsubscribe and the signature and encryption indicators; then the category chips.
 /// </summary>
 internal sealed class MailReaderHeader : IDisposable
 {
@@ -24,8 +29,8 @@ internal sealed class MailReaderHeader : IDisposable
     private readonly Gtk.Box _intelligenceCorner = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
     private bool _intelligenceCornerShown;
     private readonly Gtk.Button _unsubscribe = Gtk.Button.New();
-    private readonly Gtk.Overlay _signature = Gtk.Overlay.New();
-    private readonly Adw.Bin _signatureDot = Adw.Bin.New();
+    private readonly Gtk.Button _signature = Gtk.Button.New();
+    private readonly Gtk.Image _signatureState = StatusLabel.Symbol(12);
     private readonly Gtk.Box _encrypted;
     private readonly Adw.WrapBox _chips = Adw.WrapBox.New();
     private readonly List<IDisposable> _subscriptions = [];
@@ -33,7 +38,9 @@ internal sealed class MailReaderHeader : IDisposable
     private string _senderText = string.Empty;
     private string _addressText = string.Empty;
     private bool _compact;
-    private bool _canUnsubscribe, _signed, _valid, _isEncrypted;
+    private bool _canUnsubscribe;
+    private ReaderSignature? _signatureInfo;
+    private string? _encryptionText;
 
     public MailReaderHeader()
     {
@@ -76,17 +83,14 @@ internal sealed class MailReaderHeader : IDisposable
         _unsubscribe.AddCssClass("accent");
         WinoA11y.Rename(_unsubscribe, Translator.Unsubscribe);
         _subscriptions.Add(GtkSignals.OnClicked(_unsubscribe, () => UnsubscribeInvoked?.Invoke()));
-        var signatureButton = WinoIcons.Button(WinoIconGlyph.Certificate, Translator.SmimeSignedTooltip);
-        _subscriptions.Add(GtkSignals.OnClicked(signatureButton, () => SignatureInvoked?.Invoke()));
-        _signatureDot.AddCssClass(WinoCssClass.StatusDot);
-        _signatureDot.SetHalign(Gtk.Align.End);
-        _signatureDot.SetValign(Gtk.Align.Start);
-        _signatureDot.SetCanTarget(false);
-        _signature.SetChild(signatureButton);
-        _signature.AddOverlay(_signatureDot);
+        var signature = Gtk.Box.New(Gtk.Orientation.Horizontal, 4);
+        signature.Append(WinoIcons.Label(WinoIconGlyph.Certificate, 16));
+        signature.Append(_signatureState);
+        _signature.SetChild(signature);
+        _signature.AddCssClass("flat");
+        _subscriptions.Add(GtkSignals.OnClicked(_signature, () => SignatureInvoked?.Invoke()));
         _encrypted = Gtk.Box.New(Gtk.Orientation.Horizontal, 0);
         _encrypted.AccessibleRole = Gtk.AccessibleRole.Img;
-        WinoA11y.LabelWithTooltip(_encrypted, Translator.SmimeEncryptedTooltip);
         _encrypted.SetValign(Gtk.Align.Center);
         _encrypted.Append(WinoIcons.Label(WinoIconGlyph.LockClosed, 16));
         _status.SetHalign(Gtk.Align.End);
@@ -95,7 +99,7 @@ internal sealed class MailReaderHeader : IDisposable
         _status.Append(_encrypted);
         _intelligenceCorner.SetVisible(false);
         _status.Append(_intelligenceCorner);
-        SetStatus(false, false, false, false);
+        SetStatus(false, null, null);
 
         var details = Gtk.Box.New(Gtk.Orientation.Vertical, 4);
         details.SetHalign(Gtk.Align.End);
@@ -146,15 +150,21 @@ internal sealed class MailReaderHeader : IDisposable
 
     public void SetDate(string text) => _date.SetText(text);
 
-    public void SetStatus(bool canUnsubscribe, bool isSigned, bool signaturesValid, bool isEncrypted)
+    /// <summary>The signature and the encryption are null when the message has none; S/MIME and OpenPGP are never both present.</summary>
+    public void SetStatus(bool canUnsubscribe, ReaderSignature? signature, string? encryptionText)
     {
-        (_canUnsubscribe, _signed, _valid, _isEncrypted) = (canUnsubscribe, isSigned, signaturesValid, isEncrypted);
+        (_canUnsubscribe, _signatureInfo, _encryptionText) = (canUnsubscribe, signature, encryptionText);
         _unsubscribe.SetVisible(canUnsubscribe);
-        _signature.SetVisible(isSigned);
-        _signatureDot.RemoveCssClass(signaturesValid ? "warning" : "success");
-        _signatureDot.AddCssClass(signaturesValid ? "success" : "warning");
-        _encrypted.SetVisible(isEncrypted);
-        _status.SetVisible(canUnsubscribe || isSigned || isEncrypted || _intelligenceCornerShown);
+        _signature.SetVisible(signature is not null);
+        if (signature is not null)
+        {
+            StatusLabel.SetTone(_signatureState, signature.Tone);
+            _signature.SetTooltipText(signature.Text);
+            WinoA11y.Rename(_signature, signature.Text);
+        }
+        _encrypted.SetVisible(encryptionText is not null);
+        if (encryptionText is not null) WinoA11y.LabelWithTooltip(_encrypted, encryptionText);
+        _status.SetVisible(canUnsubscribe || signature is not null || encryptionText is not null || _intelligenceCornerShown);
     }
 
     /// <summary>Wino Intelligence's Translate and Summarize buttons while its card has nothing to show: at the end of the To line.</summary>
@@ -169,7 +179,7 @@ internal sealed class MailReaderHeader : IDisposable
         if (shown == _intelligenceCornerShown) return;
         _intelligenceCornerShown = shown;
         _intelligenceCorner.SetVisible(shown);
-        SetStatus(_canUnsubscribe, _signed, _valid, _isEncrypted);
+        SetStatus(_canUnsubscribe, _signatureInfo, _encryptionText);
     }
 
     public void SetCategories(ReaderCategoryChip[] chips)
@@ -193,7 +203,7 @@ internal sealed class MailReaderHeader : IDisposable
     }
 
     public string Describe()
-        => $"sender=\"{_senderText}\" address=\"{_addressText}\" picture={_picture.Picture is not null} date=\"{_date.GetText()}\" unsubscribe={_canUnsubscribe} signed={_signed} valid={_valid} encrypted={_isEncrypted} chips={_chipValues.Length} compact={_compact} intelligenceCorner={_intelligenceCornerShown}";
+        => $"sender=\"{_senderText}\" address=\"{_addressText}\" picture={_picture.Picture is not null} date=\"{_date.GetText()}\" unsubscribe={_canUnsubscribe} signature=\"{_signatureInfo?.Tone} {_signatureInfo?.Text}\" encryption=\"{_encryptionText}\" chips={_chipValues.Length} compact={_compact} intelligenceCorner={_intelligenceCornerShown}";
 
     public void Dispose()
     {

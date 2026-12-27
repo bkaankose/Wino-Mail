@@ -374,7 +374,7 @@ public sealed partial class NotificationResponseService(
         return false;
     }
 
-    private async Task<(MailCopy Draft, string Base64)> CreateDraftAsync(ComposeSource source, MailOperation action, string? initialText = null)
+    private async Task<(MailCopy Draft, string Base64)> CreateDraftAsync(ComposeSource source, MailOperation action, string? initialText = null, bool opensInComposer = false)
     {
         var options = new DraftCreationOptions
         {
@@ -386,6 +386,7 @@ public sealed partial class NotificationResponseService(
                 _ => DraftCreationReason.Empty
             },
             InitialBodyText = initialText ?? string.Empty,
+            OpensInComposer = opensInComposer,
             ReferencedMessage = new ReferencedMessage { MimeMessage = source.Mime, MailCopy = source.MailItem }
         };
 
@@ -409,7 +410,7 @@ public sealed partial class NotificationResponseService(
         MailCopy draft;
         try
         {
-            (draft, _) = await CreateDraftAsync(source, action);
+            (draft, _) = await CreateDraftAsync(source, action, opensInComposer: true);
         }
         catch (AppLockedException error)
         {

@@ -1,0 +1,280 @@
+﻿<UserControl
+    x:Class="Wino.Mail.WinUI.Views.Mcp.McpApprovalView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:helpers="using:Wino.Mail.WinUI.Helpers"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:Wino.Core.Domain.Models.Mcp"
+    AutomationProperties.AutomationId="McpApproval"
+    AutomationProperties.Name="{x:Bind domain:Translator.McpApproval_WindowName, Mode=OneTime}"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <!--  The window is its own XAML island, where the application's implicit styles do not apply.  -->
+        <Style TargetType="coreControls:WinoFontIcon">
+            <Setter Property="FontFamily" Value="{ThemeResource WinoIconFontFamily}" />
+        </Style>
+        <Style x:Key="ApprovalLabelStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style x:Key="ApprovalValueStyle" TargetType="TextBlock">
+            <Setter Property="IsTextSelectionEnabled" Value="True" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </UserControl.Resources>
+
+    <Border
+        Margin="12"
+        Padding="20"
+        Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+        BorderBrush="{ThemeResource SurfaceStrokeColorFlyoutBrush}"
+        BorderThickness="1"
+        CornerRadius="{ThemeResource OverlayCornerRadius}">
+        <StackPanel Spacing="12">
+            <TextBlock
+                x:Name="TitleText"
+                AutomationProperties.AutomationId="McpApprovalTitle"
+                AutomationProperties.HeadingLevel="Level1"
+                Style="{ThemeResource SubtitleTextBlockStyle}"
+                Text="{x:Bind ViewModel.Title, Mode=OneWay}"
+                TextWrapping="Wrap" />
+
+            <ScrollViewer x:Name="ContentScroller" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="12">
+                    <TextBlock
+                        AutomationProperties.AutomationId="McpApprovalDetail"
+                        Style="{StaticResource ApprovalValueStyle}"
+                        Text="{x:Bind ViewModel.Detail, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.HasDetail, Mode=OneWay}" />
+
+                    <ItemsControl AutomationProperties.AutomationId="McpApprovalFacts" ItemsSource="{x:Bind ViewModel.Facts}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:McpApprovalFact">
+                                <Grid Padding="0,3" ColumnSpacing="12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="104" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Text="{x:Bind Label}"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        IsTextSelectionEnabled="True"
+                                        Text="{x:Bind Value}"
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.HasMail, Mode=OneWay}">
+                        <Grid ColumnSpacing="12" RowSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource ApprovalLabelStyle}" Text="{x:Bind domain:Translator.McpApproval_From, Mode=OneTime}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="McpApprovalFrom"
+                                Style="{StaticResource ApprovalValueStyle}"
+                                Text="{x:Bind ViewModel.Mail.From, Mode=OneWay, FallbackValue=''}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Style="{StaticResource ApprovalLabelStyle}"
+                                Text="{x:Bind domain:Translator.McpApproval_To, Mode=OneTime}"
+                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(ViewModel.ToText), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="McpApprovalTo"
+                                Style="{StaticResource ApprovalValueStyle}"
+                                Text="{x:Bind ViewModel.ToText, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(ViewModel.ToText), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Style="{StaticResource ApprovalLabelStyle}"
+                                Text="{x:Bind domain:Translator.McpApproval_Cc, Mode=OneTime}"
+                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(ViewModel.CcText), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="McpApprovalCc"
+                                Style="{StaticResource ApprovalValueStyle}"
+                                Text="{x:Bind ViewModel.CcText, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(ViewModel.CcText), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="3"
+                                Style="{StaticResource ApprovalLabelStyle}"
+                                Text="{x:Bind domain:Translator.McpApproval_Bcc, Mode=OneTime}"
+                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(ViewModel.BccText), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="3"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="McpApprovalBcc"
+                                Style="{StaticResource ApprovalValueStyle}"
+                                Text="{x:Bind ViewModel.BccText, Mode=OneWay}"
+                                Visibility="{x:Bind helpers:XamlHelpers.TextToVisibility(ViewModel.BccText), Mode=OneWay}" />
+                            <TextBlock
+                                Grid.Row="4"
+                                Style="{StaticResource ApprovalLabelStyle}"
+                                Text="{x:Bind domain:Translator.McpApproval_Subject, Mode=OneTime}" />
+                            <TextBlock
+                                Grid.Row="4"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="McpApprovalSubject"
+                                FontWeight="SemiBold"
+                                Style="{StaticResource ApprovalValueStyle}"
+                                Text="{x:Bind ViewModel.Mail.Subject, Mode=OneWay, FallbackValue=''}" />
+                        </Grid>
+
+                        <Border
+                            x:Name="MailHost"
+                            Height="240"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{ThemeResource ControlCornerRadius}" />
+
+                        <ItemsControl
+                            AutomationProperties.AutomationId="McpApprovalAttachments"
+                            AutomationProperties.Name="{x:Bind domain:Translator.McpApproval_Attachments, Mode=OneTime}"
+                            ItemsSource="{x:Bind ViewModel.Attachments}"
+                            Visibility="{x:Bind ViewModel.HasAttachments, Mode=OneWay}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Grid Padding="0,3" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <coreControls:WinoFontIcon
+                                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                                            FontSize="16"
+                                            Icon="Attachment" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{x:Bind}"
+                                            TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <CheckBox
+                AutomationProperties.AutomationId="McpApprovalSeparateCheckBox"
+                Content="{x:Bind domain:Translator.McpApproval_SendSeparately, Mode=OneTime}"
+                IsChecked="{x:Bind ViewModel.SendsSeparately, Mode=TwoWay}"
+                Visibility="{x:Bind ViewModel.CanSendSeparately, Mode=OneWay}" />
+
+            <ItemsControl
+                AutomationProperties.AutomationId="McpApprovalWarnings"
+                ItemsSource="{x:Bind ViewModel.Warnings}"
+                Visibility="{x:Bind ViewModel.HasWarnings, Mode=OneWay}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="models:McpApprovalWarning">
+                        <Grid Padding="0,3" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <coreControls:WinoFontIcon
+                                Margin="0,2,0,0"
+                                VerticalAlignment="Top"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="16"
+                                Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                Icon="Warning" />
+                            <StackPanel Grid.Column="1">
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind Title}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock Text="{x:Bind Detail}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Button
+                AutomationProperties.AutomationId="McpApprovalAttachButton"
+                Command="{x:Bind ViewModel.AttachFileCommand}"
+                Content="{x:Bind domain:Translator.McpApproval_AttachFile, Mode=OneTime}"
+                Visibility="{x:Bind ViewModel.CanAttach, Mode=OneWay}" />
+
+            <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.IsUnlocking, Mode=OneWay}">
+                <TextBlock
+                    AutomationProperties.AutomationId="McpApprovalUnlockText"
+                    Text="{x:Bind ViewModel.UnlockText, Mode=OneWay}"
+                    TextWrapping="Wrap" />
+                <PasswordBox
+                    x:Name="PinBox"
+                    AutomationProperties.AutomationId="McpApprovalPinBox"
+                    AutomationProperties.Name="{x:Bind domain:Translator.AppLock_PinFieldName, Mode=OneTime}"
+                    InputScope="NumericPin"
+                    KeyDown="PinBox_KeyDown"
+                    MaxLength="12"
+                    Password="{x:Bind ViewModel.Pin, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    PasswordChanged="PinBox_PasswordChanged"
+                    PlaceholderText="{x:Bind domain:Translator.AppLock_PinFieldName, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.IsPinVisible, Mode=OneWay}" />
+                <TextBlock
+                    AutomationProperties.AutomationId="McpApprovalErrorText"
+                    AutomationProperties.LiveSetting="Assertive"
+                    Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                    Text="{x:Bind ViewModel.ErrorText, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind ViewModel.HasError, Mode=OneWay}" />
+            </StackPanel>
+
+            <StackPanel Spacing="8">
+                <Button
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="McpApprovalBiometricButton"
+                    Command="{x:Bind ViewModel.UseBiometricCommand}"
+                    Content="{x:Bind domain:Translator.AppLock_UseHello, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.IsBiometricVisible, Mode=OneWay}" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="McpApprovalAcceptButton"
+                        Command="{x:Bind ViewModel.AcceptCommand}"
+                        Content="{x:Bind ViewModel.AcceptText, Mode=OneWay}"
+                        Style="{ThemeResource AccentButtonStyle}"
+                        Visibility="{x:Bind ViewModel.IsAcceptVisible, Mode=OneWay}" />
+                    <Button
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        AutomationProperties.AutomationId="McpApprovalDeclineButton"
+                        Command="{x:Bind ViewModel.DeclineCommand}"
+                        Content="{x:Bind ViewModel.DeclineText, Mode=OneWay}" />
+                </Grid>
+                <Button
+                    HorizontalAlignment="Stretch"
+                    AutomationProperties.AutomationId="McpApprovalEditButton"
+                    Command="{x:Bind ViewModel.EditInWinoCommand}"
+                    Content="{x:Bind domain:Translator.McpApproval_EditInWino, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.HasMail, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>

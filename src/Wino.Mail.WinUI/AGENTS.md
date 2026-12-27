@@ -22,6 +22,7 @@ The Windows app: WinUI 3 pages in XAML over the shared services and ViewModels, 
 
 ### Native AOT
 
+- Release links the app as `Wino.Mail.WinUI.dll` and starts it from a small `Wino.Mail.WinUI.exe` ([Launcher/WinoLauncher.c](Launcher/WinoLauncher.c), target `WinoBuildLauncher` in `build/Wino.Windows.targets`). Do not put the app or large data back into the executable: Windows reads and hashes a whole `.exe` at each process start, about one second for 195 MB, before Wino runs. Measure a cold start in the event log `Microsoft-Windows-AppModel-Runtime/Admin`: the time between event 210 (container created) and event 201 (process created).
 - Every value that reaches `ItemsSource`, `MenuItemsSource`, `FooterMenuItemsSource`, `TabItemsSource` or `CollectionViewSource.Source` has a concrete static type: an array, `List<T>`, `ObservableCollection<T>` or a concrete collection class. An interface type there throws in Release. `WINOAOT001` fails the build; fix the type.
 - Release treats trim, AOT, single-file and CsWinRT warnings as errors. Fix the cause. The only allowed suppressions are the allowlist in `build/Wino.Windows.targets`; add nothing to `NoWarn`.
 - Fix CsWinRT1034 and CsWinRT1035 with `[WinRT.DynamicWindowsRuntimeCast(typeof(T))]`.

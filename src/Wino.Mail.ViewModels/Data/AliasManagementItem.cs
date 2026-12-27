@@ -42,6 +42,13 @@ public sealed partial class AliasManagementItem(MailAccountAlias alias, bool smi
 
     public string StatusText => Alias.CapabilityDisplayName;
 
+    public StatusTone StatusTone => Alias.SendCapability switch
+    {
+        AliasSendCapability.Confirmed => StatusTone.Success,
+        AliasSendCapability.Denied => StatusTone.Critical,
+        _ => StatusTone.Caution
+    };
+
     /// <summary>
     /// What the status means for sending. A confirmed alias says everything in its badge, so it has no
     /// detail line; the other states carry a consequence the badge alone cannot express.

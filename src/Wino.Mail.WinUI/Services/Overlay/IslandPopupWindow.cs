@@ -22,6 +22,7 @@ internal sealed partial class IslandPopupWindow : IDisposable
     private const uint WsExToolWindow = 0x00000080;
     private const int SwHide = 0;
     private const int SwShow = 5;
+    private const int SwShowNoActivate = 4;
     private const uint SwpNoActivate = 0x0010;
     private const uint WmActivate = 0x0006;
     private const uint WmActivateApp = 0x001C;
@@ -133,6 +134,18 @@ internal sealed partial class IslandPopupWindow : IDisposable
 
         SetForegroundWindow(_windowHandle);
         _xamlSource.NavigateFocus(new XamlSourceFocusNavigationRequest(XamlSourceFocusNavigationReason.First));
+    }
+
+    /// <summary>Shows the popup on top and leaves the foreground and the keyboard focus where they are.</summary>
+    internal void ShowWithoutActivation()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_xamlSource is null || IsOpen)
+            return;
+
+        ShowWindow(_windowHandle, SwShowNoActivate);
+        _xamlSource.SiteBridge.Show();
+        IsOpen = true;
     }
 
     /// <summary>

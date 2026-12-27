@@ -281,8 +281,10 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                                 IMailFollowUpService followUpService = null,
                                 ILocalAiService localAi = null,
                                 Links.ConnectedItemsCoordinator connectedItems = null,
-                                Suggestions.AfterSendSuggestionActions afterSendSuggestions = null) : base(messenger)
+                                Suggestions.AfterSendSuggestionActions afterSendSuggestions = null,
+                                IOpenPgpService openPgp = null) : base(messenger)
     {
+        _openPgp = openPgp;
         _afterSendSuggestions = afterSendSuggestions;
         _localAi = localAi;
         _connectedItems = connectedItems;
@@ -354,6 +356,17 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
     partial void OnSelectedAliasChanged(MailAccountAlias value)
     {
+        var openPgp = (Sign: IsOpenPgpSignatureEnabled, Encrypt: IsOpenPgpEncryptionEnabled);
+        ApplyAliasSmimeDefaults(value);
+
+        // The alias's S/MIME defaults turned OpenPGP off, but the choice made for this message wins.
+        IsOpenPgpSignatureEnabled = openPgp.Sign;
+        IsOpenPgpEncryptionEnabled = openPgp.Encrypt;
+        RefreshOpenPgpAvailability();
+    }
+
+    private void ApplyAliasSmimeDefaults(MailAccountAlias value)
+    {
         ReleaseSigningCertificates();
         if (!IsSmimeAvailable)
         {
@@ -364,7 +377,6 @@ public partial class ComposePageViewModel : MailBaseViewModel,
 
         if (value != null)
         {
-            IsSmimeSignatureEnabled = value.SelectedSigningCertificateThumbprint != null;
             IsSmimeEncryptionEnabled = value.IsSmimeEncryptionEnabled;
 
             AvailableCertificates.Clear();
@@ -375,6 +387,16 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             }
             SelectedSigningCertificate = AvailableCertificates
                 .Where(c => c.Thumbprint == SelectedAlias.SelectedSigningCertificateThumbprint).FirstOrDefault() ?? AvailableCertificates.FirstOrDefault();
+
+            // Selecting a certificate turns signing on, so the alias's own setting is applied last.
+            var signs = !string.IsNullOrEmpty(value.SelectedSigningCertificateThumbprint);
+            IsSmimeSignatureEnabled = signs && SelectedSigningCertificate != null;
+
+            if (signs && SelectedSigningCertificate == null)
+            {
+                _dialogService.InfoBarMessage(Translator.Composer_SmimeSignature,
+                    string.Format(Translator.Composer_SmimeNoCertificateTooltip, value.AliasAddress), InfoBarMessageType.Warning);
+            }
         }
         OnPropertyChanged(nameof(AreCertificatesAvailable));
     }
@@ -530,7 +552,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             return false;
         }
 
-        return await ConfirmDraftChecksAsync();
+        return await ValidateSmimeEncryptionAsync() && await ValidateOpenPgpAsync() && await ConfirmDraftChecksAsync();
     }
 
     /// <summary>Sends the draft now, or with a deferred send time the account's server honours. True when the send was queued.</summary>
@@ -538,6 +560,8 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     {
         bool shouldSign = IsSmimeSignatureEnabled;
         bool shouldEncrypt = IsSmimeEncryptionEnabled;
+        var signingThumbprint = SelectedSigningCertificate?.Thumbprint;
+        var openPgpOptions = new OpenPgpDraftOptions(IsOpenPgpSignatureEnabled, IsOpenPgpEncryptionEnabled);
 
         // Save mime changes before sending.
         if (!await UpdateMimeChangesAsync().ConfigureAwait(false)) return false;
@@ -561,43 +585,26 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             if (shouldSign || shouldEncrypt)
             {
                 var ownedCertificates = new List<X509Certificate2>();
-                IReadOnlyList<X509Certificate2> GetSendCertificates(string email, SmimeCertificatePurpose purpose = SmimeCertificatePurpose.Personal)
-                {
-                    var certificates = _smimeCertificateService.GetCertificates(purpose, email);
-                    ownedCertificates.AddRange(certificates);
-                    return certificates;
-                }
 
                 try
                 {
-                    // Load alias certs
-                    var certs = GetSendCertificates(SelectedAlias.AliasAddress);
                     using var secureMimeContext = _smimeCertificateService.CreateContext();
 
                     if (shouldSign)
                     {
-                        var signingCertificate = !string.IsNullOrEmpty(SelectedAlias.SelectedSigningCertificateThumbprint)
-                            ? certs.FirstOrDefault(c => c?.Thumbprint == SelectedAlias.SelectedSigningCertificateThumbprint)
-                            : null;
+                        var certs = _smimeCertificateService.GetCertificates(emailAddress: SelectedAlias.AliasAddress);
+                        ownedCertificates.AddRange(certs);
+                        var signingCertificate = certs.FirstOrDefault(c => c?.Thumbprint == signingThumbprint)
+                            ?? throw new InvalidOperationException(string.Format(Translator.Composer_SmimeNoCertificateTooltip, SelectedAlias.AliasAddress));
 
                         var signer = new CmsSigner(signingCertificate) { DigestAlgorithm = DigestAlgorithm.Sha1 };
 
                         if (shouldEncrypt)
                         {
-                            var recipients = new CmsRecipientCollection();
-                            var cmsRecipients = CurrentMimeMessage.To.Mailboxes
-                                .Select(mailbox => new CmsRecipient(
-                                    GetSendCertificates(mailbox.Address).FirstOrDefault() ?? GetSendCertificates(mailbox.Address, SmimeCertificatePurpose.Recipient).FirstOrDefault()
-                                ));
-                            foreach (var recipient in cmsRecipients)
-                            {
-                                recipients.Add(recipient);
-                            }
-
                             CurrentMimeMessage.Body = ApplicationPkcs7Mime.SignAndEncrypt(
                                 secureMimeContext,
                                 signer,
-                                recipients,
+                                GetEncryptionRecipients(CurrentMimeMessage, SelectedAlias.AliasAddress, ownedCertificates),
                                 CurrentMimeMessage.Body);
                         }
                         else
@@ -611,13 +618,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     }
                     else if (shouldEncrypt)
                     {
-                        // var encryptionCertificate = !string.IsNullOrEmpty(SelectedAlias.SelectedEncryptionCertificateThumbprint)
-                        //     ? certs.FirstOrDefault(c => c?.Thumbprint == SelectedAlias.SelectedEncryptionCertificateThumbprint)
-                        //     : null;
-                        // Encrypt the message if encryption certificate is selected.
                         CurrentMimeMessage.Body = ApplicationPkcs7Mime.Encrypt(
                             secureMimeContext,
-                            CurrentMimeMessage.To.Mailboxes,
+                            GetEncryptionRecipients(CurrentMimeMessage, SelectedAlias.AliasAddress, ownedCertificates),
                             CurrentMimeMessage.Body);
                     }
 
@@ -627,6 +630,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     foreach (var certificate in ownedCertificates) certificate.Dispose();
                 }
             }
+
+            if (openPgpOptions.Sign || openPgpOptions.Encrypt)
+                _openPgp.Protect(CurrentMimeMessage, openPgpOptions.Sign, openPgpOptions.Encrypt);
 
             using MemoryStream memoryStream = new();
             CurrentMimeMessage.WriteTo(FormatOptions.Default, memoryStream);
@@ -658,7 +664,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
             if (ComposingAccount is { } failedAccount)
                 await CancelOutgoingFollowUpAsync(failedAccount.Id);
 
-            // Stopping the draft updates dropped the pending server update, and S/MIME replaced the body in place.
+            // Stopping the draft updates dropped the pending server update, and S/MIME or OpenPGP replaced the body in place.
             await UpdateMimeChangesAsync().ConfigureAwait(false);
 
             if (ex is not AppLockedException)
@@ -754,7 +760,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
                     Importance = mail.Importance, IsDraft = true
                 };
                 using var stream = new MemoryStream();
-                CurrentMimeMessage.WriteTo(stream);
+                GetDraftToStore(CurrentMimeMessage).WriteTo(stream);
                 bytes = stream.ToArray();
             }).ConfigureAwait(false);
             if (metadata == null) return false;
@@ -768,7 +774,7 @@ public partial class ComposePageViewModel : MailBaseViewModel,
     private void UpdateMailCopyProperties()
     {
         CurrentMailDraftItem.Subject = CurrentMimeMessage.Subject;
-        CurrentMailDraftItem.PreviewText = CurrentMimeMessage.TextBody;
+        CurrentMailDraftItem.PreviewText = IsOpenPgpEncryptionEnabled ? string.Empty : CurrentMimeMessage.TextBody;
         CurrentMailDraftItem.FromAddress = SelectedAlias.AliasAddress;
 
         // The local copy takes its sender from the MIME that was just written, so the list and
@@ -1237,7 +1243,9 @@ public partial class ComposePageViewModel : MailBaseViewModel,
         if (mimeMessageInformation == null)
             return;
 
-        var replyingMime = mimeMessageInformation.MimeMessage;
+        if (await OpenDraftAsync(mimeMessageInformation.MimeMessage).ConfigureAwait(false) is not { } replyingMime)
+            return;
+
         var mimeFilePath = mimeMessageInformation.Path;
 
         var renderDraftAsync = RenderDraftAsyncFunc;

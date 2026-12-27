@@ -80,7 +80,7 @@ public static class WinoSettingsStyle
             or WinoIconGlyph.Library or WinoIconGlyph.List or WinoIconGlyph.Filter or WinoIconGlyph.ArrowSort or WinoIconGlyph.Grid or WinoIconGlyph.Board
             or WinoIconGlyph.GroupList or WinoIconGlyph.TextFont or WinoIconGlyph.TextLineSpacing or WinoIconGlyph.TextDescription
             or WinoIconGlyph.TextBulletListTree => WinoSettingsTint.Teal,
-        WinoIconGlyph.LockClosed or WinoIconGlyph.Certificate or WinoIconGlyph.Keyboard or WinoIconGlyph.Speaker or WinoIconGlyph.Eye
+        WinoIconGlyph.LockClosed or WinoIconGlyph.Key or WinoIconGlyph.Certificate or WinoIconGlyph.Keyboard or WinoIconGlyph.Speaker or WinoIconGlyph.Eye
             or WinoIconGlyph.EyeOff or WinoIconGlyph.Find => WinoSettingsTint.Amber,
         WinoIconGlyph.Settings or WinoIconGlyph.More => WinoSettingsTint.Gray,
         _ => (WinoSettingsTint)((int)glyph % (int)WinoSettingsTint.Gray)

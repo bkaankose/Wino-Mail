@@ -62,6 +62,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Snooze](feature-guide.md#snooze) | Hide a conversation until a chosen time. | yes | yes | yes | yes | yes | yes |
 | [Follow-up reminder](feature-guide.md#follow-up-reminder) | Bring back a sent message if nobody replies. | yes | yes | yes | yes | yes | yes |
 | [Ignore conversation](feature-guide.md#ignore-conversation) | Archive a conversation and keep later replies out. | yes | yes | yes | yes | yes | yes |
+| [Mailing lists](feature-guide.md#mailing-lists) | Scan the mail on the device for senders with an unsubscribe link, with bulk unsubscribe. | yes | yes | no | no | no | yes |
 | [Block sender](feature-guide.md#block-sender) | Move a sender's new mail to Junk. | yes | yes | yes | yes | yes | yes |
 | [Focused Inbox](feature-guide.md#focused-inbox) | Split the Outlook Inbox into Focused and Other. | yes | yes | yes | yes | yes | yes |
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
@@ -78,7 +79,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Remote content and sender rules](feature-guide.md#remote-content-and-sender-rules) | Block remote content and trackers; per-sender rules. | yes | yes | yes | yes | yes | yes |
 | [Read receipts](feature-guide.md#read-receipts) | Answer read receipt requests and choose a default. | yes | yes | yes | yes | yes | yes |
 | [Smart content in messages](feature-guide.md#smart-content-in-messages) | Booking cards, copy code, dates and clickable links. | partial | yes | partial | partial | partial | partial |
-| [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages and writing options. | yes | yes | yes | yes | yes | yes |
+| [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages (with three styles on Windows, macOS and Linux) and writing options. | yes | yes | yes | yes | yes | yes |
 | [Spell check in several languages](feature-guide.md#rendering-settings) | Check spelling in more than one language at once. | yes | yes | no | no | no | yes |
 | [Mail preferences](feature-guide.md#mail-preferences) | Startup item, sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
 | [Compose](feature-guide.md#compose) | Write, reply and forward with formatting and attachments. | yes | yes | partial | partial | partial | yes |
@@ -99,6 +100,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Mail filters (rules)](feature-guide.md#mail-filters-rules) | Rules that act on incoming mail. | yes | yes | yes | yes | yes | yes |
 | [Categories](feature-guide.md#categories) | Colored categories on messages, managed per account. | yes | yes | yes | yes | ? | yes |
 | [S/MIME signing and encryption](feature-guide.md#smime-signing-and-encryption) | Sign and encrypt messages with certificates. | yes | yes | no | no | no | yes |
+| [OpenPGP signing and encryption](feature-guide.md#openpgp-signing-and-encryption) | Read, sign and encrypt messages with OpenPGP (PGP) keys. | yes | yes | no | no | no | yes |
 | [Meeting invitations in mail](feature-guide.md#meeting-invitations-in-mail) | Answer invitations from the message. | yes | yes | yes | yes | yes | partial |
 | [Create a task or event from a message](feature-guide.md#create-a-task-or-event-from-a-message) | Turn a message into a linked task or event. | yes | yes | yes | yes | yes | yes |
 | [Storage](feature-guide.md#storage) | Delete downloaded message content. | yes | yes | yes | yes | yes | yes |
@@ -162,6 +164,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Rewrite](feature-guide.md#rewrite) | Rewrite a draft for tone and clarity. | yes | yes | yes | yes | ? | yes |
 | [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
 | [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
+| [MCP Server](feature-guide.md#mcp-server) | Let AI apps on this computer, such as Claude, read and change mail, calendar and tasks. | yes | yes | no | no | no | yes |
 
 ## Local AI
 

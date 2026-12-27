@@ -5,13 +5,15 @@ using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>Rendering page: reader and composer fonts, dark mode, folding, smart content, writing, reply style and checks before sending (Windows ReadComposePanePage).</summary>
-public sealed class ReadComposePanePageViewController(ReadComposePanePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
+public sealed class ReadComposePanePageViewController(ReadComposePanePageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger, MailEngineHost engineHost)
     : SettingsPageViewController<ReadComposePanePageViewModel>(viewModel, dispatcher, logger)
 {
     protected override void BuildPage()
@@ -35,6 +37,23 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
             Card(Translator.SettingsRendering_ConversationFolding_Title, Translator.SettingsRendering_ConversationFolding_Description, WinoIconGlyph.None,
                 Bind.Switch(p, nameof(p.IsConversationFoldingEnabled), s => s.IsConversationFoldingEnabled, (s, v) => s.IsConversationFoldingEnabled = v, Translator.SettingsRendering_ConversationFolding_Title)),
             p, nameof(p.IsReaderFoldingEnabled), s => s.IsReaderFoldingEnabled);
+
+        var replyStyle = Card(Translator.SettingsRendering_ConversationStyle_Title, Translator.SettingsRendering_ConversationStyle_Description, WinoIconGlyph.None,
+            Bind.PopUp(vm, vm.ConversationStyleOptions, nameof(vm.SelectedConversationStyleIndex),
+                s => s.SelectedConversationStyleIndex, (s, v) => s.SelectedConversationStyleIndex = v, width: 200));
+        var replyPreview = new ReplyStylePreviewView(engineHost, p, Dispatcher);
+        Bindings.Own(new ActionDisposable(replyPreview.Release));
+        var folding = Expander(Translator.SettingsRendering_Folding_Title, Translator.SettingsRendering_Folding_Description, WinoIconGlyph.TextQuote, foldingSwitch,
+            conversationFolding, replyStyle, replyPreview);
+        // The style and its preview mean nothing until both folding switches are on.
+        void UpdateReplyStyle()
+        {
+            var isHidden = !p.IsReaderFoldingEnabled || !p.IsConversationFoldingEnabled;
+            folding.SetRowHidden(replyStyle, isHidden);
+            folding.SetRowHidden(replyPreview, isHidden);
+        }
+        Bind.Bind(p, nameof(p.IsReaderFoldingEnabled), s => s.IsReaderFoldingEnabled, _ => UpdateReplyStyle());
+        Bind.Bind(p, nameof(p.IsConversationFoldingEnabled), s => s.IsConversationFoldingEnabled, _ => UpdateReplyStyle());
 
         var actionCardsSwitch = Bind.Switch(p, nameof(p.IsActionCardsEnabled), s => s.IsActionCardsEnabled, (s, v) => s.IsActionCardsEnabled = v, Translator.SettingsRendering_ActionCards_Title);
         var actionCardConfirmation = Bind.Enabled(
@@ -96,8 +115,7 @@ public sealed class ReadComposePanePageViewController(ReadComposePanePageViewMod
                 Card(Translator.SettingsReaderDarkModeMethod_Title, Translator.SettingsReaderDarkModeMethod_Description, WinoIconGlyph.None,
                     Bind.Segmented(vm, new[] { Translator.SettingsReaderDarkModeMethod_Adaptive, Translator.SettingsReaderDarkModeMethod_Inverted },
                         nameof(vm.SelectedReaderDarkModeMethodIndex), s => s.SelectedReaderDarkModeMethodIndex, (s, v) => s.SelectedReaderDarkModeMethodIndex = v))),
-            Expander(Translator.SettingsRendering_Folding_Title, Translator.SettingsRendering_Folding_Description, WinoIconGlyph.TextQuote, foldingSwitch,
-                conversationFolding),
+            folding,
             Card(Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
                 Bind.Switch(p, nameof(p.RenderPlaintextLinks), s => s.RenderPlaintextLinks, (s, v) => s.RenderPlaintextLinks = v, Translator.SettingsRendering_Linkify_Title)),
             Expander(Translator.SettingsAttachmentSave_Title, Translator.SettingsAttachmentSave_Description, WinoIconGlyph.Save,

@@ -1,0 +1,339 @@
+<UserControl
+    x:Class="Wino.Mail.WinUI.Controls.SecurityItemGroupView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:contextFlyout="using:Wino.Mail.Controls.ContextFlyout"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:data="using:Wino.Mail.ViewModels.Data"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:primitives="using:Wino.Mail.Controls.Primitives"
+    xmlns:winuiHelpers="using:Wino.Mail.WinUI.Helpers"
+    mc:Ignorable="d">
+
+    <UserControl.Resources>
+        <Style x:Key="SecurityItemLabelStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="SecurityItemValueStyle" TargetType="TextBlock">
+            <Setter Property="IsTextSelectionEnabled" Value="True" />
+            <Setter Property="Margin" Value="0,2" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <!--  The row itself, shared by the expander and by the check box of the selection mode.  -->
+        <DataTemplate x:Key="SecurityItemRowTemplate" x:DataType="data:SecurityItemViewModel">
+            <Grid Padding="0,10" ColumnSpacing="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <coreControls:WinoFontIcon
+                    Width="22"
+                    VerticalAlignment="Center"
+                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                    FontSize="18"
+                    Icon="{x:Bind coreControls:SecurityItemGroupView.GetIcon(IsCertificate)}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock TextTrimming="CharacterEllipsis">
+                        <Run Text="{x:Bind Name}" />
+                        <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Address}" />
+                    </TextBlock>
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="{x:Bind Summary}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <coreControls:StatusLabel
+                    Grid.Column="2"
+                    MinWidth="104"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="SecurityItemStatus"
+                    Text="{x:Bind StatusText}"
+                    Tone="{x:Bind Tone}" />
+            </Grid>
+        </DataTemplate>
+
+        <DataTemplate x:Key="SecurityItemTemplate" x:DataType="data:SecurityItemViewModel">
+            <Grid BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+                <Expander
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    AutomationProperties.AutomationId="{x:Bind Identifier}"
+                    AutomationProperties.Name="{x:Bind AutomationName}"
+                    IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(Group.IsSelecting), Mode=OneWay}">
+                    <Expander.Resources>
+                        <SolidColorBrush x:Key="ExpanderHeaderBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="ExpanderHeaderBorderBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="ExpanderHeaderBorderPointerOverBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="ExpanderHeaderBorderPressedBrush" Color="Transparent" />
+                        <SolidColorBrush x:Key="ExpanderContentBackground" Color="Transparent" />
+                        <SolidColorBrush x:Key="ExpanderContentBorderBrush" Color="Transparent" />
+                    </Expander.Resources>
+                    <Expander.Header>
+                        <Grid ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter
+                                HorizontalContentAlignment="Stretch"
+                                Content="{x:Bind}"
+                                ContentTemplate="{StaticResource SecurityItemRowTemplate}" />
+                            <Button
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                AutomationProperties.AutomationId="SecurityItemMoreButton"
+                                AutomationProperties.Name="{x:Bind MoreActionsName}"
+                                Style="{StaticResource TransparentActionButtonStyle}"
+                                ToolTipService.ToolTip="{x:Bind domain:Translator.SecurityItems_MoreActions, Mode=OneTime}">
+                                <coreControls:WinoFontIcon
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="14"
+                                    Icon="More" />
+                                <Button.Flyout>
+                                    <contextFlyout:WinoContextFlyout Placement="BottomEdgeAlignedRight">
+                                        <contextFlyout:WinoContextFlyoutItem
+                                            AutomationId="SecurityItemMenuExport"
+                                            Command="{x:Bind ExportCommand}"
+                                            CommandParameter="{x:Bind}"
+                                            IconGlyph="&#xEA43;"
+                                            Text="{x:Bind ExportText}" />
+                                        <contextFlyout:WinoContextFlyoutItem
+                                            AutomationId="SecurityItemMenuBackUp"
+                                            Command="{x:Bind BackUpCommand}"
+                                            CommandParameter="{x:Bind}"
+                                            IconGlyph="&#xE036;"
+                                            IsEnabled="{x:Bind CanBackUp}"
+                                            Text="{x:Bind domain:Translator.SecurityItems_BackUpPrivateKey, Mode=OneTime}" />
+                                        <contextFlyout:WinoContextFlyoutItem
+                                            AutomationId="SecurityItemMenuCopy"
+                                            Command="{x:Bind CopyCommand}"
+                                            CommandParameter="{x:Bind}"
+                                            IconGlyph="&#xE01F;"
+                                            Text="{x:Bind CopyText}" />
+                                        <contextFlyout:WinoContextFlyoutSeparator />
+                                        <contextFlyout:WinoContextFlyoutItem
+                                            AutomationId="SecurityItemMenuRemove"
+                                            Command="{x:Bind RemoveCommand}"
+                                            CommandParameter="{x:Bind}"
+                                            IconGlyph="&#xEEA6;"
+                                            IsDestructive="True"
+                                            Text="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}" />
+                                    </contextFlyout:WinoContextFlyout>
+                                </Button.Flyout>
+                            </Button>
+                        </Grid>
+                    </Expander.Header>
+
+                    <StackPanel Margin="42,0,0,0" Spacing="12">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="112" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBlock
+                                Style="{StaticResource SecurityItemLabelStyle}"
+                                Text="{x:Bind domain:Translator.SecurityItems_Address, Mode=OneTime}"
+                                Visibility="{x:Bind HasAddress}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Style="{StaticResource SecurityItemValueStyle}"
+                                Text="{x:Bind Address}"
+                                Visibility="{x:Bind HasAddress}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Style="{StaticResource SecurityItemLabelStyle}"
+                                Text="{x:Bind domain:Translator.SecurityItems_IssuedBy, Mode=OneTime}"
+                                Visibility="{x:Bind HasIssuer}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Style="{StaticResource SecurityItemValueStyle}"
+                                Text="{x:Bind Issuer}"
+                                Visibility="{x:Bind HasIssuer}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Style="{StaticResource SecurityItemLabelStyle}"
+                                Text="{x:Bind StartLabel}" />
+                            <TextBlock
+                                Grid.Row="2"
+                                Grid.Column="1"
+                                Style="{StaticResource SecurityItemValueStyle}"
+                                Text="{x:Bind StartText}" />
+                            <TextBlock
+                                Grid.Row="3"
+                                Style="{StaticResource SecurityItemLabelStyle}"
+                                Text="{x:Bind domain:Translator.SecurityItems_Expires, Mode=OneTime}" />
+                            <TextBlock
+                                Grid.Row="3"
+                                Grid.Column="1"
+                                Style="{StaticResource SecurityItemValueStyle}"
+                                Text="{x:Bind ExpiresText}" />
+                            <TextBlock
+                                Grid.Row="4"
+                                Style="{StaticResource SecurityItemLabelStyle}"
+                                Text="{x:Bind IdentifierLabel}" />
+                            <TextBlock
+                                Grid.Row="4"
+                                Grid.Column="1"
+                                AutomationProperties.AutomationId="SecurityItemIdentifier"
+                                FontFamily="Cascadia Mono, Consolas"
+                                FontSize="13"
+                                Style="{StaticResource SecurityItemValueStyle}"
+                                Text="{x:Bind DisplayIdentifier}" />
+                        </Grid>
+
+                        <primitives:WinoWrapPanel HorizontalSpacing="8" VerticalSpacing="8">
+                            <Button
+                                AutomationProperties.AutomationId="SecurityItemExportButton"
+                                Command="{x:Bind ExportCommand}"
+                                CommandParameter="{x:Bind}"
+                                Content="{x:Bind ExportText}" />
+                            <Button
+                                AutomationProperties.AutomationId="SecurityItemBackUpButton"
+                                Command="{x:Bind BackUpCommand}"
+                                CommandParameter="{x:Bind}"
+                                Content="{x:Bind domain:Translator.SecurityItems_BackUpPrivateKey, Mode=OneTime}"
+                                Visibility="{x:Bind CanBackUp}" />
+                            <Button
+                                AutomationProperties.AutomationId="SecurityItemCopyButton"
+                                Command="{x:Bind CopyCommand}"
+                                CommandParameter="{x:Bind}"
+                                Content="{x:Bind CopyText}" />
+                            <Button
+                                AutomationProperties.AutomationId="SecurityItemRemoveButton"
+                                Command="{x:Bind RemoveCommand}"
+                                CommandParameter="{x:Bind}"
+                                Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}" />
+                        </primitives:WinoWrapPanel>
+                    </StackPanel>
+                </Expander>
+
+                <CheckBox
+                    Margin="16,0,0,0"
+                    Padding="8,0,16,0"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Center"
+                    AutomationProperties.AutomationId="SecurityItemCheckBox"
+                    AutomationProperties.Name="{x:Bind AutomationName}"
+                    Content="{x:Bind}"
+                    ContentTemplate="{StaticResource SecurityItemRowTemplate}"
+                    IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                    Visibility="{x:Bind Group.IsSelecting, Mode=OneWay}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <controls:SettingsExpander
+        AutomationProperties.AutomationId="{x:Bind Group.Id, Mode=OneWay}"
+        AutomationProperties.Name="{x:Bind Group.Title, Mode=OneWay}"
+        Description="{x:Bind Group.Description, Mode=OneWay}"
+        Header="{x:Bind Group.Title, Mode=OneWay}"
+        IsExpanded="{x:Bind Group.IsExpanded, Mode=TwoWay}">
+        <controls:SettingsExpander.HeaderIcon>
+            <coreControls:WinoFontIcon FontFamily="{ThemeResource WinoIconFontFamily}" Icon="{x:Bind Icon, Mode=OneWay}" />
+        </controls:SettingsExpander.HeaderIcon>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button
+                AutomationProperties.AutomationId="{x:Bind GetAutomationId(Group.Id, 'SelectButton'), Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Group.SelectName, Mode=OneWay}"
+                Command="{x:Bind Group.StartSelectionCommand, Mode=OneWay}"
+                Visibility="{x:Bind Group.CanSelect, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <coreControls:WinoFontIcon FontSize="14" Icon="MultiSelect" />
+                    <TextBlock Text="{x:Bind domain:Translator.SecurityItems_Select, Mode=OneTime}" />
+                </StackPanel>
+            </Button>
+            <Button
+                AutomationProperties.AutomationId="{x:Bind GetAutomationId(Group.Id, 'CreateButton'), Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind domain:Translator.SecurityItems_CreateKey, Mode=OneTime}"
+                Command="{x:Bind CreateCommand, Mode=OneWay}"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="{x:Bind CanCreate, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <coreControls:WinoFontIcon FontSize="14" Icon="Add" />
+                    <TextBlock Text="{x:Bind domain:Translator.SecurityItems_CreateKey, Mode=OneTime}" />
+                </StackPanel>
+            </Button>
+            <Button
+                AutomationProperties.AutomationId="{x:Bind GetAutomationId(Group.Id, 'ImportButton'), Mode=OneWay}"
+                AutomationProperties.Name="{x:Bind Group.ImportName, Mode=OneWay}"
+                Command="{x:Bind Group.ImportCommand, Mode=OneWay}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <coreControls:WinoFontIcon FontSize="14" Icon="ArrowDownload" />
+                    <TextBlock Text="{x:Bind domain:Translator.Buttons_Import, Mode=OneTime}" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <controls:SettingsExpander.ItemsHeader>
+            <StackPanel Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                <Grid
+                    Padding="16,8"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                    ColumnSpacing="16"
+                    Visibility="{x:Bind Group.IsSelecting, Mode=OneWay}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <CheckBox
+                        x:Name="SelectAllCheckBox"
+                        AutomationProperties.AutomationId="SecurityItemSelectAll"
+                        AutomationProperties.Name="{x:Bind domain:Translator.SecurityItems_SelectAll, Mode=OneTime}"
+                        Click="SelectAll_Click"
+                        Content="{x:Bind Group.SelectedText, Mode=OneWay}"
+                        IsChecked="{x:Bind Group.AreAllSelected, Mode=OneWay}" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="8">
+                        <Button
+                            AutomationProperties.AutomationId="SecurityItemExportSelected"
+                            Command="{x:Bind Group.ExportSelectedCommand, Mode=OneWay}"
+                            Content="{x:Bind domain:Translator.Buttons_Export, Mode=OneTime}" />
+                        <Button
+                            AutomationProperties.AutomationId="SecurityItemRemoveSelected"
+                            Command="{x:Bind Group.RemoveSelectedCommand, Mode=OneWay}"
+                            Content="{x:Bind domain:Translator.Buttons_Remove, Mode=OneTime}" />
+                        <Button
+                            AutomationProperties.AutomationId="SecurityItemCancelSelection"
+                            Command="{x:Bind Group.CancelSelectionCommand, Mode=OneWay}"
+                            Content="{x:Bind domain:Translator.Buttons_Cancel, Mode=OneTime}" />
+                    </StackPanel>
+                </Grid>
+
+                <ItemsControl
+                    IsTabStop="False"
+                    ItemTemplate="{StaticResource SecurityItemTemplate}"
+                    ItemsSource="{x:Bind Group.Items, Mode=OneWay}" />
+
+                <TextBlock
+                    Padding="58,16,16,16"
+                    AutomationProperties.AutomationId="{x:Bind GetAutomationId(Group.Id, 'Empty'), Mode=OneWay}"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind Group.EmptyText, Mode=OneWay}"
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind Group.IsEmpty, Mode=OneWay}" />
+            </StackPanel>
+        </controls:SettingsExpander.ItemsHeader>
+    </controls:SettingsExpander>
+</UserControl>

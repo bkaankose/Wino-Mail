@@ -122,6 +122,8 @@ internal sealed partial class MailReaderView
 
 #if DEBUG
     /// <summary>The menu the engine raises for the middle of the view, without a pointer.</summary>
+    internal Wino.Tuval.MailViewController DebugController => _mailView.Controller;
+
     internal void DebugShowContextMenu()
     {
         var focusWidget = _mailView.FocusWidget;

@@ -148,7 +148,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _date.SetContentCompressionResistancePriority(1000, NSLayoutConstraintOrientation.Horizontal);
         _statusRow = new MailReaderStatusRow();
         _statusRow.UnsubscribeInvoked += (_, _) => Observe(ViewModel.UnsubscribeCommand.ExecuteAsync(null));
-        _statusRow.SignatureInvoked += (_, _) => Observe(ViewModel.ShowSmimeSigningCertificateInfoCommand.ExecuteAsync(null));
+        _statusRow.SignatureInvoked += (_, _) => Observe((ViewModel.IsOpenPgpSigned ? ViewModel.ShowOpenPgpSignatureInfoCommand : ViewModel.ShowSmimeSigningCertificateInfoCommand).ExecuteAsync(null));
         var dateLine = WinoLayout.HStack(4, _date, BuildPrivacyButton());
         dateLine.Alignment = NSLayoutAttribute.CenterY;
         dateLine.DetachesHiddenViews = true;
@@ -327,10 +327,11 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         Bind(nameof(ViewModel.CurrentRenderModel), vm => vm.CurrentRenderModel, _ =>
         {
             UpdatePrivacy();
-            _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
+            UpdateStatusRow();
             UpdateRecipients();
             UpdateAttachments();
         });
+        Bind(nameof(ViewModel.CurrentOpenPgpMessage), vm => vm.CurrentOpenPgpMessage, _ => UpdateStatusRow());
         BindPrivacy();
         BindServerScheduledSend();
         ObserveCollection(ViewModel.ToItems);
@@ -389,6 +390,19 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _senderAddress.StringValue = string.Equals(name, ViewModel.FromAddress, StringComparison.OrdinalIgnoreCase) ? string.Empty : ViewModel.FromAddress ?? string.Empty;
         _avatar.SetIdentity(name, ViewModel.FromAddress);
         _avatar.Image = _pictures.Get(ViewModel.FromAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId));
+    }
+
+    /// <summary>A message never has S/MIME and OpenPGP protection at the same time, so both use the same indicators.</summary>
+    private void UpdateStatusRow()
+    {
+        if (ViewModel.IsOpenPgpSigned || ViewModel.IsOpenPgpEncrypted)
+        {
+            bool? isValid = ViewModel.IsOpenPgpSignatureValid ? true : ViewModel.IsOpenPgpSignatureInvalid ? false : null;
+            _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsOpenPgpSigned, isValid, ViewModel.IsOpenPgpEncrypted,
+                ViewModel.OpenPgpSignatureText, ViewModel.OpenPgpEncryptionText);
+            return;
+        }
+        _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
     }
 
     private void UpdateRecipients()
@@ -683,7 +697,13 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             return _recipientRows.Dump() + $" card={_personHub.IsShown}";
         }));
         // "reader-frames": frames drawn so far and whether the view counts as visible (animations run only then).
-        MacDebugBridge.Register("reader-menu", _ => ReaderDebugAsync(() => LastReaderMenu));
+        MacDebugBridge.Register("reader-menu", _ => ReaderDebugAsync(() => $"{LastReaderMenu} theme={CreateMenu().Appearance?.Name} message={(_dark ? "dark" : "light")}"));
+        MacDebugBridge.Register("reader-find", args => ReaderDebugAsync(() =>
+        {
+            ViewModel.OpenFind();
+            ViewModel.FindQuery = string.Join(' ', args);
+            return ViewModel.FindStatusText;
+        }));
         MacDebugBridge.Register("reader-frames", _ => ReaderDebugAsync(() =>
             $"frames={_mailView.Controller.FrameCount} visible={_mailView.Controller.IsVisible} lastFrameMs={_mailView.Controller.LastFrameMs:F1}"));
         MacDebugBridge.Register("reader-pointer", args => ReaderDebugAsync(() =>
@@ -694,14 +714,19 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
             _mailView.LinkHoverChanged += OnHover;
             var controller = _mailView.Controller;
             controller.PointerMoved(point, Wino.Tuval.Platform.KeyModifiers.None);
-            if (args.Length > 2 && args[2] == "click")
-            {
+            if (args.Length > 2 && args[2] is "press" or "click")
                 controller.PointerPressed(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None, Wino.Tuval.Platform.PointerKind.Mouse, 1);
+            if (args.Length > 2 && args[2] == "click")
                 controller.PointerReleased(point, Wino.Tuval.Platform.PointerButtons.Left, Wino.Tuval.Platform.KeyModifiers.None);
-            }
 
             _mailView.LinkHoverChanged -= OnHover;
             return $"hover={hovered ?? "unchanged"} targetBar={(_linkTarget.Hidden ? "hidden" : "shown")}";
+        }));
+        // "reader-key NAME": an engine key such as Tab, Enter or Space in the body.
+        MacDebugBridge.Register("reader-key", args => ReaderDebugAsync(() =>
+        {
+            View.Window?.MakeFirstResponder(_mailView);
+            return _mailView.Controller.KeyDown(Enum.Parse<Wino.Tuval.Platform.Key>(args[0]), Wino.Tuval.Platform.KeyModifiers.None) ? "handled" : "not handled";
         }));
         // "reader-more" lists the bar's More menu; "reader-more TITLE" runs the entry with that title.
         MacDebugBridge.Register("reader-more", args => ReaderDebugAsync(() => RunMenu(
@@ -778,6 +803,8 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
     {
         if (_reader is null || _disposedReader) return;
         _disposedReader = true;
+        _replyBubbles?.StopWatching();
+        _systemColorsChanged?.Dispose();
         _linkTarget.Clear();
         ViewModel.PrintPresenter = null!;
         try { await _reader.ClearAsync(); _reader.Detach(); }

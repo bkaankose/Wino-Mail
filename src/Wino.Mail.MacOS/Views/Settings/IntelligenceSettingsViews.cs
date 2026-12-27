@@ -15,23 +15,6 @@ internal static class IntelligenceSettingsViews
 {
     public const string LearnMoreUrl = "https://www.winomail.app/intelligence";
 
-    /// <summary>A rounded status pill (Active, Unlocked).</summary>
-    public static NSView Pill(string text, NSColor textColor, NSColor fill, NSColor? stroke = null)
-    {
-        var label = WinoStyle.Label(text, WinoStyle.Caption, textColor);
-        var pill = new WinoSurfaceView { Fill = fill, Stroke = stroke, CornerRadius = 10, TranslatesAutoresizingMaskIntoConstraints = false };
-        WinoLayout.Fill(label, pill, 2, 10, 2, 10);
-        pill.SetContentHuggingPriorityForOrientation(751, NSLayoutConstraintOrientation.Horizontal);
-        pill.AccessibilityElement = true;
-        pill.AccessibilityRole = NSAccessibilityRoles.StaticTextRole;
-        pill.AccessibilityLabel = text;
-        label.AccessibilityElement = false;
-        return pill;
-    }
-
-    public static NSView SuccessPill(string text)
-        => Pill(text, WinoStyle.Success, WinoStyle.Dynamic(WinoStyle.Hex(0xDFF6DD), WinoStyle.Hex(0x393D1B)));
-
     /// <summary>The app icon at <paramref name="size"/> points (Windows StoreLogo).</summary>
     public static NSImageView AppLogo(double size)
     {
