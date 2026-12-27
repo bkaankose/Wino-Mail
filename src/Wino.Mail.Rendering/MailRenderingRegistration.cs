@@ -16,6 +16,7 @@ public static class MailRenderingRegistration
         services.AddSingleton<ISpellCheckLanguageSource, EngineSpellCheckLanguageSource>();
         services.AddSingleton<IMailFontSource, EngineMailFontSource>();
         services.AddSingleton<IVectorLogoRasterizer, EngineVectorLogoRasterizer>();
+        services.AddSingleton<StoredReplyPictures>();
         return services;
     }
 }

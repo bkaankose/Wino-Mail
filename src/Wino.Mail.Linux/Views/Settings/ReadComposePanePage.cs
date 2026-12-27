@@ -5,6 +5,8 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
+using Wino.Mail.Linux.Rendering;
+using Wino.Mail.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Presentation.Linux;
 
@@ -14,7 +16,7 @@ namespace Wino.Mail.Linux.Views.Settings;
 /// Rendering: reading, smart content, writing and related settings in the Windows order (Windows ReadComposePanePage,
 /// macOS <c>ReadComposePanePageViewController</c>). A switch that turns a feature off dims the rows that depend on it.
 /// </summary>
-internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel, WinoViewServices services)
+internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel, WinoViewServices services, MailEngineHost engineHost, LinuxEngineSystemSettings systemSettings)
     : SettingsPageView<ReadComposePanePageViewModel>(viewModel, services)
 {
     private static readonly string[] FallbackFonts =
@@ -38,6 +40,9 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
         Settings.Bind(vm, nameof(vm.CurrentComposerFont), static s => s.CurrentComposerFont, _ => UpdateComposer());
         Settings.Bind(vm, nameof(vm.CurrentComposerFontSize), static s => s.CurrentComposerFontSize, _ => UpdateComposer());
 
+        var replyPreview = new ReplyStylePreview(engineHost, systemSettings, p, Dispatcher);
+        Settings.Own(replyPreview);
+
         AddGroup(Translator.SettingsRendering_ReadingHeader,
             WinoSettingsRows.Expander(Translator.SettingsRendering_ReaderFont_Title, Translator.SettingsRendering_ReaderFont_Description, WinoIconGlyph.TextFont, false,
                 Settings.Choice<ReadComposePanePageViewModel, string>(vm, Translator.SettingsFontFamily_Title, null, WinoIconGlyph.None,
@@ -55,7 +60,11 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
             SwitchExpander(Translator.SettingsRendering_Folding_Title, Translator.SettingsRendering_Folding_Description, WinoIconGlyph.TextQuote,
                 p, nameof(p.IsReaderFoldingEnabled), static s => s.IsReaderFoldingEnabled, static (s, v) => s.IsReaderFoldingEnabled = v,
                 Settings.Switch(p, Translator.SettingsRendering_ConversationFolding_Title, Translator.SettingsRendering_ConversationFolding_Description, WinoIconGlyph.None,
-                    nameof(p.IsConversationFoldingEnabled), static s => s.IsConversationFoldingEnabled, static (s, v) => s.IsConversationFoldingEnabled = v)),
+                    nameof(p.IsConversationFoldingEnabled), static s => s.IsConversationFoldingEnabled, static (s, v) => s.IsConversationFoldingEnabled = v),
+                ShownWithBubbles(p, Settings.Choice(vm, Translator.SettingsRendering_ConversationStyle_Title, Translator.SettingsRendering_ConversationStyle_Description, WinoIconGlyph.None,
+                    [.. vm.ConversationStyleOptions],
+                    nameof(vm.SelectedConversationStyleIndex), static s => s.SelectedConversationStyleIndex, static (s, v) => s.SelectedConversationStyleIndex = v)),
+                ShownWithBubbles(p, WinoSettingsRows.Custom(replyPreview.Root, Translator.SettingsRendering_ConversationStyle_Preview))),
             Settings.Switch(p, Translator.SettingsRendering_Linkify_Title, Translator.SettingsRendering_Linkify_Description, WinoIconGlyph.Link,
                 nameof(p.RenderPlaintextLinks), static s => s.RenderPlaintextLinks, static (s, v) => s.RenderPlaintextLinks = v),
             WinoSettingsRows.Expander(Translator.SettingsAttachmentSave_Title, Translator.SettingsAttachmentSave_Description, WinoIconGlyph.Attachment, false,
@@ -121,6 +130,15 @@ internal sealed class ReadComposePanePage(ReadComposePanePageViewModel viewModel
         var expander = WinoSettingsRows.Expander(title, description, icon, false, children);
         WinoSettingsRows.Suffix(expander, Settings.SwitchSuffix(preferences, title, property, read, write));
         return expander;
+    }
+
+    // The style and its preview mean nothing until both folding switches are on.
+    private TWidget ShownWithBubbles<TWidget>(IPreferencesService preferences, TWidget row) where TWidget : Gtk.Widget
+    {
+        void Update() => row.SetVisible(preferences.IsReaderFoldingEnabled && preferences.IsConversationFoldingEnabled);
+        Settings.Bind(preferences, nameof(preferences.IsReaderFoldingEnabled), static s => s.IsReaderFoldingEnabled, _ => Update());
+        Settings.Bind(preferences, nameof(preferences.IsConversationFoldingEnabled), static s => s.IsConversationFoldingEnabled, _ => Update());
+        return row;
     }
 
     // A drop-down suffix keeps the whole value readable; a combo row ellipsized it beside the long subtitle.

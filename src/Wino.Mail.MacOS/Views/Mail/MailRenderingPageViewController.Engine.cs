@@ -1,5 +1,6 @@
 using System.Globalization;
 using AppKit;
+using Foundation;
 using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -29,6 +30,12 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
 {
     private MailEngineHost EngineHost => services.GetRequiredService<MailEngineHost>();
 
+    private ReplyBubblePresenter? _replyBubbles;
+    private NSObject? _systemColorsChanged;
+
+    // Read by the engine's worker while the reply rows are made.
+    private Guid? _replyAccountId;
+
     private void InitializeEngineReader()
     {
         if (_reader is not null) return;
@@ -39,7 +46,10 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         _mailView.ContextMenuRequested += MailView_ContextMenuRequested;
         // The engine needs the primary press and release itself: a click recognizer that delays them swallows a click on a reply row.
         _mailView.AddGestureRecognizer(new NSClickGestureRecognizer(MailView_Clicked) { DelaysPrimaryMouseButtonEvents = false });
-        _reader.FoldRowTemplate = AppKitFoldRowTemplate.Instance;
+        _replyBubbles = AppKitReplyBubbles.Create(_reader, ViewModel.PreferencesService, Dispatcher,
+            services.GetRequiredService<StoredReplyPictures>().CreateLoader(() => _replyAccountId, Dispatcher));
+        _replyBubbles.StartWatching();
+        _systemColorsChanged = NSNotificationCenter.DefaultCenter.AddObserver(NSColor.SystemColorsChanged, _ => _replyBubbles?.Apply());
         _reader.InsightsChanged += Reader_InsightsChanged;
         _reader.TrackersChanged += Reader_TrackersChanged;
         _reader.Attach();
@@ -68,6 +78,7 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         ApplyReaderPresentation();
         _linkTarget.Clear();
         UpdateAccessibleMailContext(string.Empty);
+        _replyAccountId = request.AccountId;
 
         // Read before the load starts: the engine's worker owns the message until the load ends.
         _currentRenderedHtml = EngineMailMessageReader.GetBodyHtml(request.Message);

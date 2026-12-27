@@ -115,7 +115,7 @@ public sealed partial class MailRenderingPage : MailRenderingPageAbstract,
             _readerPresentation,
             ViewModel.SecureMimeContextFactory,
             () => ViewModel.ShouldStripLinkTrackingParameters);
-        _replyBubbles = new ReplyBubblePresenter(_messageReader, ReplyPalette, _preferencesService,
+        _replyBubbles = FluentReplyBubbles.Create(_messageReader, ReplyPalette, _preferencesService,
             App.Current.Services.GetRequiredService<IContactService>(), () => _replyAccountId);
         _messageReader.InsightsChanged += MessageReader_InsightsChanged;
         _messageReader.TrackersChanged += MessageReader_TrackersChanged;

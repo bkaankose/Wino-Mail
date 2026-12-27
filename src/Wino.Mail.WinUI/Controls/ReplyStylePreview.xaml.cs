@@ -1,22 +1,12 @@
 using System;
-using System.Globalization;
-using System.Net;
-using System.Text;
-using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using MimeKit;
-using Serilog;
 using Wino.Core.Domain;
-using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Core.Domain.Models.Reader;
 using Wino.Mail.Rendering;
-using Wino.Mail.ViewModels;
 using Wino.Mail.WinUI.Rendering;
-using Wino.Tuval.Theme;
 using Wino.Tuval.WinUI;
 
 namespace Wino.Mail.WinUI.Controls;
@@ -43,9 +33,8 @@ public sealed partial class ReplyStylePreview : UserControl
         _view.ContentCornerRadius = ViewHost.CornerRadius;
         ViewHost.Children.Add(_view);
 
-        _reader = new EngineMailMessageReader(_view, App.Current.Services.GetRequiredService<MailEngineHost>(), _presentation,
-            static () => throw new NotSupportedException(), static () => false);
-        _bubbles = new ReplyBubblePresenter(_reader, Palette, _preferencesService, null, null);
+        _reader = ReplyStyleSample.CreateReader(_view, App.Current.Services.GetRequiredService<MailEngineHost>(), _presentation);
+        _bubbles = FluentReplyBubbles.Create(_reader, Palette, _preferencesService, null, null);
 
         Loaded += PreviewLoaded;
         Unloaded += PreviewUnloaded;
@@ -62,23 +51,7 @@ public sealed partial class ReplyStylePreview : UserControl
         _bubbles.StartWatching();
         ApplyPresentation();
 
-        try
-        {
-            var options = new MailRenderingOptions
-            {
-                RemoteContent = RemoteContentMode.BlockAll,
-                FoldEarlierMessages = true,
-                FoldConversation = true
-            };
-            await _reader.RenderAsync(new MailMessageRenderRequest(CreateSample(), null, options, false), CancellationToken.None);
-        }
-        catch (OperationCanceledException)
-        {
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "The reply style preview could not be shown.");
-        }
+        await ReplyStyleSample.ShowAsync(_reader);
     }
 
     private void PreviewUnloaded(object sender, RoutedEventArgs e)
@@ -94,49 +67,14 @@ public sealed partial class ReplyStylePreview : UserControl
 
     private void PreferenceChanged(object? sender, string propertyName)
     {
-        if (propertyName is nameof(IPreferencesService.ReaderContentTheme) or nameof(IPreferencesService.ReaderDarkModeMethod)
-            or nameof(IPreferencesService.ReaderFont) or nameof(IPreferencesService.ReaderFontSize))
-        {
+        if (ReplyStyleSample.IsPresentationPreference(propertyName))
             DispatcherQueue.TryEnqueue(ApplyPresentation);
-        }
     }
 
     private void ApplyPresentation()
     {
-        var isDark = _preferencesService.ReaderContentTheme switch
-        {
-            MailContentTheme.Light => false,
-            MailContentTheme.Dark => true,
-            _ => _underlyingThemeService.IsUnderlyingThemeDark()
-        };
-
+        var isDark = ReplyStyleSample.ApplyPreferences(_presentation, _preferencesService, _underlyingThemeService.IsUnderlyingThemeDark());
         ViewHost.RequestedTheme = isDark ? ElementTheme.Dark : ElementTheme.Light;
-        _presentation.IsDark = isDark;
-        _presentation.Method = _preferencesService.ReaderDarkModeMethod == MailDarkModeMethod.Inverted ? DarkModeMethod.Inverted : DarkModeMethod.Adaptive;
-        _presentation.SetTypography(_preferencesService.ReaderFont, _preferencesService.ReaderFontSize);
         _presentation.ApplyTo(_view);
-    }
-
-    private static MimeMessage CreateSample()
-    {
-        (string Name, string Address, string Text, int Hours)[] replies =
-        [
-            ("Ada Lindqvist", "ada@example.com", Translator.SettingsRendering_ConversationStyle_SampleReply1, 3),
-            ("Omar Haddad", "omar@example.com", Translator.SettingsRendering_ConversationStyle_SampleReply2, 21),
-            ("Mei Tanaka", "mei@example.com", Translator.SettingsRendering_ConversationStyle_SampleReply3, 29)
-        ];
-
-        var html = new StringBuilder("<div>").Append(WebUtility.HtmlEncode(Translator.SettingsRendering_ConversationStyle_SampleMessage)).Append("</div><br>");
-
-        foreach (var (name, address, text, hours) in replies)
-        {
-            var date = DateTime.Now.AddHours(-hours).ToString("ddd, MMM d, yyyy 'at' h:mm tt", CultureInfo.InvariantCulture);
-            html.Append(CultureInfo.InvariantCulture, $"<div class=\"gmail_quote\"><div class=\"gmail_attr\">On {date}, {name} &lt;{address}&gt; wrote:<br></div><blockquote class=\"gmail_quote\"><div>{WebUtility.HtmlEncode(text)}</div>");
-        }
-
-        foreach (var _ in replies)
-            html.Append("</blockquote></div>");
-
-        return new MimeMessage { Body = new TextPart("html") { Text = html.ToString() } };
     }
 }

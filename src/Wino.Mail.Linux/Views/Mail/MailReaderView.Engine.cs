@@ -32,12 +32,19 @@ internal sealed partial class MailReaderView : IMailMessageReader
 
     private LinuxEngineSystemSettings SystemSettings => _provider.GetRequiredService<LinuxEngineSystemSettings>();
 
+    // Read by the engine's worker while the reply rows are made.
+    private Guid? _replyAccountId;
+
     private void InitializeEngine()
     {
         if (_reader is not null) return;
         var viewModel = ViewModel;
         var reader = _reader = new EngineMailMessageReader(_mailView, EngineHost, _presentation, viewModel.SecureMimeContextFactory,
             () => viewModel.ShouldStripLinkTrackingParameters);
+        var bubbles = AdwaitaReplyBubbles.Create(reader, SystemSettings, viewModel.PreferencesService, Dispatcher,
+            _provider.GetRequiredService<StoredReplyPictures>().CreateLoader(() => _replyAccountId, Dispatcher));
+        bubbles.StartWatching();
+        Bindings.Own(new ActionDisposable(bubbles.StopWatching));
         WinoA11y.Description(_mailView.FocusWidget, Translator.Reader_MessageBodyAutomationHelpText);
         UpdateAccessibleMailContext(string.Empty);
 
@@ -53,7 +60,11 @@ internal sealed partial class MailReaderView : IMailMessageReader
         {
             if (!IsReleased) ViewModel.ShowTrackers(report);
         });
-        EventHandler settingsChanged = (_, _) => ApplyReaderPresentation();
+        EventHandler settingsChanged = (_, _) =>
+        {
+            bubbles.Apply();
+            ApplyReaderPresentation();
+        };
         _mailView.LinkActivated += activated;
         _mailView.LinkHoverChanged += hovered;
         reader.InsightsChanged += insights;
@@ -121,6 +132,7 @@ internal sealed partial class MailReaderView : IMailMessageReader
         foreach (var reset in _rendering) reset();
         ApplyReaderPresentation();
         UpdateAccessibleMailContext(string.Empty);
+        _replyAccountId = request.AccountId;
 
         // Read before the load starts: the engine's worker owns the message until the load ends.
         _currentHtml = EngineMailMessageReader.GetBodyHtml(request.Message);

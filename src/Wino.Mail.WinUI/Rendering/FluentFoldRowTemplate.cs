@@ -1,7 +1,6 @@
 using System.Globalization;
 using Windows.UI;
 using Wino.Core.Domain.Enums;
-using Wino.Tuval;
 
 namespace Wino.Mail.WinUI.Rendering;
 
@@ -24,14 +23,6 @@ internal static class FluentFoldRowTemplate
         => Base + Layout(style) + Colors(light)
             + "@media (prefers-color-scheme: dark) {" + Colors(dark) + "}"
             + HighContrast;
-
-    public static FoldRowTemplate Create(ConversationReplyStyle style, string sheet) => new(sheet)
-    {
-        Bubbles = true,
-        MaxTitleLength = style == ConversationReplyStyle.CompactGroup ? CompactNameLength : 0,
-    };
-
-    private const int CompactNameLength = 20;
 
     private const string Base = """
         .bubble { border: 1px solid; border-radius: 4px; margin: 4px 0; }
