@@ -273,8 +273,15 @@ internal sealed class MailingListsPage(MailingListsPageViewModel viewModel, Wino
 
         var secondary = ActionButton(rows, item, nameof(item.SecondaryAction), static s => (s.SecondaryText, s.SecondaryAutomationName, s.HasSecondary), static s => s.SecondaryAction);
         secondary.AddCssClass("flat");
-        line.Append(secondary);
-        line.Append(ActionButton(rows, item, nameof(item.PrimaryAction), static s => (s.PrimaryText, s.PrimaryAutomationName, s.HasPrimary), static s => s.PrimaryAction));
+        // Two buttons do not fit next to the text in a narrow window; there the second one goes on its own line.
+        var actions = Adw.WrapBox.New();
+        actions.SetChildSpacing(6);
+        actions.SetLineSpacing(6);
+        actions.SetAlign(1);
+        actions.SetValign(Gtk.Align.Center);
+        actions.Append(secondary);
+        actions.Append(ActionButton(rows, item, nameof(item.PrimaryAction), static s => (s.PrimaryText, s.PrimaryAutomationName, s.HasPrimary), static s => s.PrimaryAction));
+        line.Append(actions);
 
         var row = WinoSettingsRows.Custom(line, item.Name);
         rows.Bind(item, nameof(item.Name), static s => s.Name, value => WinoA11y.Rename(row, value));
