@@ -109,6 +109,22 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** The other app must be installed on the same computer.
 - **Code:** `src/Wino.Core/Services/MailClientImport/MailClientAccountImportService.cs`, `src/Wino.Mail.WinUI/Dialogs/MailClientImportDialog.xaml`
 
+### Import mail from an Outlook data file
+- **What:** Reads an Outlook data file (.pst or .ost) and uploads its mail to an account you pick. The folders of the file are created below one new folder, with the original dates, read state, flags and attachments. Contacts, calendars, tasks and notes in the file are not imported.
+- **Where:**
+  - Windows, macOS, Linux: Settings > General > Backup and restore > "Import mail" > "Choose file". The dialog shows "Account", "New folder for the imported mail" and "Folders to import". Progress and "Cancel" stay on the page, and the import continues when you leave it.
+  - iPhone, iPad, Android: not available.
+- **Needs:**
+  - An Outlook, Gmail, IMAP or Exchange (EWS or MAPI) account. POP3 and Exchange ActiveSync accounts cannot receive imported mail.
+  - An Outlook account asks for one more permission the first time, the same one as moving mail from another account.
+  - Close Outlook first when it has the file open.
+- **Good to know:**
+  - The mail uses the storage of the account's server.
+  - Importing the same file into the same folder again skips the mail that is already there, so a cancelled import continues.
+  - Mail older than the account's synchronization range is uploaded but not shown in Wino; the dialog says so.
+  - "Deleted Items" of the file is not picked at first.
+- **Code:** `src/Wino.Core/Services/MailFileImport/MailFileImportService.cs`, `src/Wino.Core/Services/MailFileImport/Pst/`, `src/Wino.Mail.WinUI/Dialogs/MailFileImportDialog.xaml`, `src/Wino.Mail.MacOS/Infrastructure/AppKitDialogService.MailFileImport.cs`, `src/Wino.Mail.Linux/Views/Dialogs/MailFileImportDialog.cs`
+
 ### Restore a backup
 - **What:** Restores your accounts and settings from a backup file or from your Wino Account.
 - **Where:** All platforms: Welcome screen > "Your Wino Account" / "Backup file". Windows, macOS and Linux also have Settings > General > Backup and restore.
@@ -755,12 +771,21 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/MailCategoryManagementPage.xaml`, `src/Wino.Mail.ViewModels/MenuItems/MailCategoryMenuItem.cs`
 
 ### S/MIME signing and encryption
-- **What:** Sign and encrypt messages with certificates. In the composer: "S/MIME Signature" and "S/MIME Encryption". In settings: "My certificates" (Import, Export, Remove) and "Recipient certificates". Received messages show signed and encrypted badges.
+- **What:** Sign and encrypt messages with certificates. In the composer: "S/MIME Signature" and "S/MIME Encryption". In settings: "Your certificates" and "Recipient certificates", each with the state of every certificate (Valid, Expires soon, Expired, Not valid yet), its details, Import, Export, Copy thumbprint and Remove. "Select" exports or removes several at once. Received messages show signed and encrypted badges.
 - **Where:**
   - Windows, macOS, Linux: Settings > Mail > Signature and Encryption.
   - iPhone, iPad, Android: not available.
 - **Needs:** A certificate.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
+- **Code:** `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.cs`, `src/Wino.Mail.WinUI/Views/Settings/SignatureAndEncryptionPage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Smime.cs`
+
+### OpenPGP signing and encryption
+- **What:** Read, sign and encrypt messages with OpenPGP (PGP) keys. The open message shows a signature icon and a lock. Click the signature icon for the details, and to import a key that the message carries for its sender. In the composer: "OpenPGP signature" and "OpenPGP encryption". In settings: "Your keys" and "Public keys of other people". Create, import, export and remove keys, copy a fingerprint, and back up a private key with a passphrase.
+- **Where:**
+  - Windows, macOS, Linux: Settings > Mail > Signature and Encryption; the open message; the composer.
+  - iPhone, iPad, Android: not available.
+- **Needs:** To send, a key for the sending address and a Gmail, IMAP or POP3 account. To encrypt, a public key for every recipient. Bcc and Send later do not work with encryption. The subject is not encrypted.
+- **Details:** [openpgp.md](openpgp.md)
+- **Code:** `src/Wino.Services/Security/OpenPgp`, `src/Wino.Mail.ViewModels/MailRenderingPageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/ComposePageViewModel.OpenPgp.cs`, `src/Wino.Mail.ViewModels/SignatureAndEncryptionPageViewModel.OpenPgp.cs`, `src/Wino.Mail.MacOS/Views/Settings/SecurityItemGroupSection.cs`, `src/Wino.Mail.Linux/Views/Settings/SignatureAndEncryptionPage.cs`
 
 ### Meeting invitations in mail
 - **What:** Invitations show a card with "Accept", "Tentative" and "Decline" (with an optional message), "Open in calendar" and remove from calendar.

@@ -25,7 +25,13 @@ internal sealed partial class ComposeView
 
     partial void InitializeSecurity()
     {
-        if (FormatToolbar is not { } toolbar || !ViewModel.IsSmimeAvailable) return;
+        if (FormatToolbar is not { } toolbar) return;
+        if (ViewModel.IsSmimeAvailable) InitializeSmime(toolbar);
+        InitializeOpenPgp(toolbar);
+    }
+
+    private void InitializeSmime(EditorFormatToolbar toolbar)
+    {
         var sign = _smimeSign = WinoIcons.ToggleButton(WinoIconGlyph.Certificate, Translator.Composer_SmimeSignature);
         var encrypt = _smimeEncrypt = WinoIcons.ToggleButton(WinoIconGlyph.LockClosed, Translator.Composer_SmimeEncryption);
         sign.AddCssClass("wino-editor-tool");

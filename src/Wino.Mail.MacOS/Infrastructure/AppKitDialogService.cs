@@ -301,7 +301,15 @@ public sealed partial class AppKitDialogService(IDispatcher dispatcher, Func<NSW
     }
 
     public async Task<List<PickedFileMetadata>> PickFilesMetadataAsync(params object[] typeFilters) =>
-        (await PickPathsAsync(false, true, typeFilters)).Select(path => new PickedFileMetadata(path, new FileInfo(path).Length)).ToList();
+        (await PickFilePathsAsync(typeFilters)).Select(path => new PickedFileMetadata(path, new FileInfo(path).Length)).ToList();
+
+    private Task<string[]> PickFilePathsAsync(object[] typeFilters)
+    {
+#if DEBUG
+        if (DebugPickedFile is { } file) return Task.FromResult<string[]>([file]);
+#endif
+        return PickPathsAsync(false, true, typeFilters);
+    }
 
     /// <summary>
     /// Returns the exact file URL the user confirmed. The sandbox grants write access to that path

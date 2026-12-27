@@ -436,6 +436,55 @@
                             </Grid>
                         </HyperlinkButton>
 
+                        <!--  OpenPGP signature. A message never has both kinds, so the columns are shared with S/MIME.  -->
+                        <HyperlinkButton
+                            Grid.Column="3"
+                            Padding="5,1,5,1"
+                            VerticalAlignment="Stretch"
+                            VerticalContentAlignment="Center"
+                            AutomationProperties.AutomationId="MailRenderingOpenPgpSignature"
+                            AutomationProperties.Name="{x:Bind ViewModel.OpenPgpSignatureText, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.ShowOpenPgpSignatureInfoCommand}"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.OpenPgpSignatureText, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsOpenPgpSigned, Mode=OneWay}">
+                            <Grid Width="16" Height="16">
+                                <coreControls:WinoFontIcon
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="16"
+                                    Icon="Certificate" />
+                                <muxc:InfoBadge
+                                    Width="8"
+                                    Height="8"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Style="{ThemeResource CautionIconInfoBadgeStyle}"
+                                    Visibility="{x:Bind ViewModel.IsOpenPgpSignatureInvalid, Mode=OneWay}" />
+                                <muxc:InfoBadge
+                                    Width="8"
+                                    Height="8"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Top"
+                                    Style="{ThemeResource SuccessIconInfoBadgeStyle}"
+                                    Visibility="{x:Bind ViewModel.IsOpenPgpSignatureValid, Mode=OneWay}" />
+                            </Grid>
+                        </HyperlinkButton>
+
+                        <Grid
+                            Grid.Column="4"
+                            Padding="5,1,5,1"
+                            VerticalAlignment="Center"
+                            ToolTipService.ToolTip="{x:Bind ViewModel.OpenPgpEncryptionText, Mode=OneWay}"
+                            Visibility="{x:Bind ViewModel.IsOpenPgpEncrypted, Mode=OneWay}">
+                            <coreControls:WinoFontIcon
+                                Width="16"
+                                Height="16"
+                                AutomationProperties.AutomationId="MailRenderingOpenPgpEncryption"
+                                AutomationProperties.Name="{x:Bind ViewModel.OpenPgpEncryptionText, Mode=OneWay}"
+                                FontFamily="{ThemeResource WinoIconFontFamily}"
+                                FontSize="16"
+                                Icon="LockClosed" />
+                        </Grid>
+
                         <!--  S/MIME Encrypted Email Indicator  -->
                         <Grid
                             Grid.Column="4"

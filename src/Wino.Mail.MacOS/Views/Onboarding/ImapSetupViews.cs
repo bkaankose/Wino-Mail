@@ -1,38 +1,21 @@
 using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.MacOS.Views.Settings;
 using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Onboarding;
 
-/// <summary>
-/// Connection state next to a server section (Windows ConnectionStatusPill): a coloured dot and
-/// the state text, with a small spinner while a test runs.
-/// </summary>
-internal sealed class ConnectionStatusView : NSStackView
+/// <summary>Connection state next to a server section: a status symbol, or a spinner while a test runs, and the state text.</summary>
+internal sealed class ConnectionStatusView : NSView
 {
-    private readonly WinoSurfaceView _dot = new() { CornerRadius = 4 };
-    private readonly NSProgressIndicator _spinner = new()
-    {
-        Style = NSProgressIndicatorStyle.Spinning,
-        ControlSize = NSControlSize.Small,
-        Indeterminate = true,
-        TranslatesAutoresizingMaskIntoConstraints = false
-    };
-    private readonly NSTextField _text = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
+    private readonly StatusLabelView _label = new();
 
     public ConnectionStatusView()
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
-        Orientation = NSUserInterfaceLayoutOrientation.Horizontal;
-        Spacing = 6;
-        Alignment = NSLayoutAttribute.CenterY;
-        WinoLayout.Size(_dot, 8, 8);
-        WinoLayout.Size(_spinner, 14, 14);
-        AddArrangedSubview(_dot);
-        AddArrangedSubview(_spinner);
-        AddArrangedSubview(_text);
+        WinoLayout.Fill(_label, this);
         State = ConnectionTestState.NotTested;
     }
 
@@ -40,25 +23,14 @@ internal sealed class ConnectionStatusView : NSStackView
     {
         set
         {
-            _text.StringValue = value switch
+            var (text, tone) = value switch
             {
-                ConnectionTestState.Testing => Translator.ImapSetup_StatusTesting,
-                ConnectionTestState.Succeeded => Translator.ImapSetup_StatusConnected,
-                ConnectionTestState.Failed => Translator.ImapSetup_StatusFailed,
-                _ => Translator.ImapSetup_StatusNotTested
+                ConnectionTestState.Testing => (Translator.ImapSetup_StatusTesting, StatusTone.Neutral),
+                ConnectionTestState.Succeeded => (Translator.ImapSetup_StatusConnected, StatusTone.Success),
+                ConnectionTestState.Failed => (Translator.ImapSetup_StatusFailed, StatusTone.Critical),
+                _ => (Translator.ImapSetup_StatusNotTested, StatusTone.Neutral)
             };
-            _dot.Fill = value switch
-            {
-                ConnectionTestState.Succeeded => WinoStyle.Success,
-                ConnectionTestState.Failed => WinoStyle.Critical,
-                _ => NSColor.TertiaryLabel
-            };
-            bool testing = value == ConnectionTestState.Testing;
-            _dot.Hidden = testing;
-            _spinner.Hidden = !testing;
-            if (testing) _spinner.StartAnimation(null); else _spinner.StopAnimation(null);
-            AccessibilityElement = true;
-            AccessibilityLabel = _text.StringValue;
+            _label.Apply(text, tone, value == ConnectionTestState.Testing);
         }
     }
 }

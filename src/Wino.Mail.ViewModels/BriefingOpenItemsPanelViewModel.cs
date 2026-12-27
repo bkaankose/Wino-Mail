@@ -689,6 +689,7 @@ public sealed partial class BriefingOpenItemsPanelViewModel : ObservableObject, 
         var options = new DraftCreationOptions
         {
             Reason = DraftCreationReason.Reply,
+            OpensInComposer = true,
             ReferencedMessage = new ReferencedMessage
             {
                 MimeMessage = mimeInformation.MimeMessage,

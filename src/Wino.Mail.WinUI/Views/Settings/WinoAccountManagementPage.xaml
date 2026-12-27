@@ -190,18 +190,12 @@
                             CommandParameter="{x:Bind PlusAddOn}"
                             Content="{x:Bind domain:Translator.WinoPlan_GetPlus, Mode=OneTime}"
                             Visibility="{x:Bind ShowPlusPurchase, Mode=OneWay}" />
-                        <Border
-                            Padding="10,3"
+                        <coreControls:StatusLabel
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="WinoAccountPlusOwnedBadge"
-                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                            CornerRadius="10"
-                            Visibility="{x:Bind ShowPlusOwned, Mode=OneWay}">
-                            <TextBlock
-                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}" />
-                        </Border>
+                            Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}"
+                            Tone="Success"
+                            Visibility="{x:Bind ShowPlusOwned, Mode=OneWay}" />
                     </StackPanel>
                 </controls:SettingsCard>
 
@@ -240,18 +234,12 @@
                             Content="{x:Bind domain:Translator.WinoPlan_UpgradeToPro, Mode=OneTime}"
                             Style="{StaticResource AccentButtonStyle}"
                             Visibility="{x:Bind ShowProUpgrade, Mode=OneWay}" />
-                        <Border
-                            Padding="10,3"
+                        <coreControls:StatusLabel
                             VerticalAlignment="Center"
                             AutomationProperties.AutomationId="WinoAccountProOwnedBadge"
-                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                            CornerRadius="10"
-                            Visibility="{x:Bind ShowProOwned, Mode=OneWay}">
-                            <TextBlock
-                                Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}" />
-                        </Border>
+                            Text="{x:Bind domain:Translator.WinoAccount_Management_Unlocked, Mode=OneTime}"
+                            Tone="Success"
+                            Visibility="{x:Bind ShowProOwned, Mode=OneWay}" />
                     </StackPanel>
                 </controls:SettingsCard>
             </StackPanel>
@@ -1066,30 +1054,18 @@
                                     VerticalAlignment="Center"
                                     IsActive="{x:Bind ViewModel.AiPackAddOn.IsLoading, Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.AiPackAddOn.IsLoading, Mode=OneWay}" />
-                                <Border
-                                    Padding="8,2"
+                                <coreControls:StatusLabel
                                     VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="WinoAccountIntelligenceActiveBadge"
-                                    Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                                    CornerRadius="4"
-                                    Visibility="{x:Bind ViewModel.AiPackAddOn.IsPurchased, Mode=OneWay}">
-                                    <TextBlock
-                                        Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind domain:Translator.WinoAccount_Management_ActiveShort, Mode=OneTime}" />
-                                </Border>
-                                <Border
-                                    Padding="8,2"
+                                    Text="{x:Bind domain:Translator.WinoAccount_Management_ActiveShort, Mode=OneTime}"
+                                    Tone="Success"
+                                    Visibility="{x:Bind ViewModel.AiPackAddOn.IsPurchased, Mode=OneWay}" />
+                                <coreControls:StatusLabel
                                     VerticalAlignment="Center"
                                     AutomationProperties.AutomationId="WinoAccountIntelligenceEndedBadge"
-                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                    CornerRadius="4"
-                                    Visibility="{x:Bind ViewModel.IsAiPackEnded, Mode=OneWay}">
-                                    <TextBlock
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind domain:Translator.WinoIntelligence_Status_Ended, Mode=OneTime}" />
-                                </Border>
+                                    Text="{x:Bind domain:Translator.WinoIntelligence_Status_Ended, Mode=OneTime}"
+                                    Tone="Neutral"
+                                    Visibility="{x:Bind ViewModel.IsAiPackEnded, Mode=OneWay}" />
                                 <HyperlinkButton
                                     AutomationProperties.AutomationId="WinoAccountIntelligenceSeeWhatsIncludedButton"
                                     Command="{x:Bind ViewModel.OpenIntelligencePageCommand}"

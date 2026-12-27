@@ -55,6 +55,7 @@ public sealed class GmailProviderModule(
         SupportsProfileInfoSync = true,
         SupportsFolderMove = true,
         StoresMessageInSeveralFolders = true,
+        SendsRawMime = true,
         UsesQuotaWindowForTasksAndContacts = true,
         AppliesMailSynchronizationRange = true,
         SupportsMailSynchronizationRangeChange = true,

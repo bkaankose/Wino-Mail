@@ -172,7 +172,10 @@ public static class SettingsNavigationInfoProvider
                 Translator.SettingsBackupRestore_Title,
                 Translator.SettingsBackupRestore_Description_Device,
                 WinoIconGlyph.ArrowSyncCircle,
-                searchKeywords: Translator.SettingsSearch_BackupRestore_Keywords),
+                // The mail file import is on the desktop pages only.
+                searchKeywords: OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() || OperatingSystem.IsLinux()
+                    ? Translator.SettingsSearch_BackupRestore_Keywords + ";" + Translator.SettingsSearch_MailFileImport_Keywords
+                    : Translator.SettingsSearch_BackupRestore_Keywords),
             new(WinoPage.AboutPage,
                 Translator.SettingsAbout_Title,
                 Translator.SettingsAbout_Description,
@@ -216,7 +219,7 @@ public static class SettingsNavigationInfoProvider
                 searchKeywords: Translator.SettingsSearch_PrivacySecurity_Keywords),
             new(WinoPage.SignatureAndEncryptionPage,
                 Translator.SettingsSignatureAndEncryption_Title,
-                Translator.SettingsSignatureAndEncryption_Description,
+                Translator.SecurityItems_Intro,
                 WinoIconGlyph.Signature,
                 searchKeywords: Translator.SettingsSearch_SignatureAndEncryption_Keywords),
             new(WinoPage.EmailTemplatesPage,

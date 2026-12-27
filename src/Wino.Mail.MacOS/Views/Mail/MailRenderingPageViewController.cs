@@ -148,7 +148,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _date.SetContentCompressionResistancePriority(1000, NSLayoutConstraintOrientation.Horizontal);
         _statusRow = new MailReaderStatusRow();
         _statusRow.UnsubscribeInvoked += (_, _) => Observe(ViewModel.UnsubscribeCommand.ExecuteAsync(null));
-        _statusRow.SignatureInvoked += (_, _) => Observe(ViewModel.ShowSmimeSigningCertificateInfoCommand.ExecuteAsync(null));
+        _statusRow.SignatureInvoked += (_, _) => Observe((ViewModel.IsOpenPgpSigned ? ViewModel.ShowOpenPgpSignatureInfoCommand : ViewModel.ShowSmimeSigningCertificateInfoCommand).ExecuteAsync(null));
         var dateLine = WinoLayout.HStack(4, _date, BuildPrivacyButton());
         dateLine.Alignment = NSLayoutAttribute.CenterY;
         dateLine.DetachesHiddenViews = true;
@@ -327,10 +327,11 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         Bind(nameof(ViewModel.CurrentRenderModel), vm => vm.CurrentRenderModel, _ =>
         {
             UpdatePrivacy();
-            _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
+            UpdateStatusRow();
             UpdateRecipients();
             UpdateAttachments();
         });
+        Bind(nameof(ViewModel.CurrentOpenPgpMessage), vm => vm.CurrentOpenPgpMessage, _ => UpdateStatusRow());
         BindPrivacy();
         BindServerScheduledSend();
         ObserveCollection(ViewModel.ToItems);
@@ -389,6 +390,19 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         _senderAddress.StringValue = string.Equals(name, ViewModel.FromAddress, StringComparison.OrdinalIgnoreCase) ? string.Empty : ViewModel.FromAddress ?? string.Empty;
         _avatar.SetIdentity(name, ViewModel.FromAddress);
         _avatar.Image = _pictures.Get(ViewModel.FromAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(ViewModel.CurrentMailAccountId, ViewModel.CurrentMailFileId));
+    }
+
+    /// <summary>A message never has S/MIME and OpenPGP protection at the same time, so both use the same indicators.</summary>
+    private void UpdateStatusRow()
+    {
+        if (ViewModel.IsOpenPgpSigned || ViewModel.IsOpenPgpEncrypted)
+        {
+            bool? isValid = ViewModel.IsOpenPgpSignatureValid ? true : ViewModel.IsOpenPgpSignatureInvalid ? false : null;
+            _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsOpenPgpSigned, isValid, ViewModel.IsOpenPgpEncrypted,
+                ViewModel.OpenPgpSignatureText, ViewModel.OpenPgpEncryptionText);
+            return;
+        }
+        _statusRow.Update(ViewModel.CanUnsubscribe, ViewModel.IsSmimeSigned, ViewModel.SmimeSignaturesValid, ViewModel.IsSmimeEncrypted);
     }
 
     private void UpdateRecipients()

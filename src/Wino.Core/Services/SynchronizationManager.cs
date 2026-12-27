@@ -513,13 +513,21 @@ public class SynchronizationManager : ISynchronizationManager, IRecipient<Accoun
     {
         ArgumentNullException.ThrowIfNull(package);
 
+        var synchronizer = await GetMailImportSynchronizerAsync(accountId).ConfigureAwait(false);
+        return await synchronizer.ImportMailAsync(package, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<IMailImportSession> OpenMailImportSessionAsync(Guid accountId)
+        => (await GetMailImportSynchronizerAsync(accountId).ConfigureAwait(false)).OpenMailImportSession();
+
+    private async Task<IWinoSynchronizerBase> GetMailImportSynchronizerAsync(Guid accountId)
+    {
         var synchronizer = await GetOrCreateSynchronizerAsync(accountId).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"A synchronizer is not available for account {accountId}.");
 
-        if (!synchronizer.SupportsMailImport)
-            throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, synchronizer.GetType()));
-
-        return await synchronizer.ImportMailAsync(package, cancellationToken).ConfigureAwait(false);
+        return synchronizer.SupportsMailImport
+            ? synchronizer
+            : throw new NotSupportedException(string.Format(Translator.Exception_UnsupportedSynchronizerOperation, synchronizer.GetType()));
     }
 
     public void SuppressNewMailNotification(Guid accountId, string messageId)

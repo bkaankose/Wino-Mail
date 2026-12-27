@@ -6,6 +6,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models;
 using Wino.Core.Domain.Models.Accounts;
+using Wino.Core.Domain.Models.MailFileImport;
 using Wino.Core.Domain.Models.Calendar;
 using Wino.Core.Domain.Models.Common;
 using Wino.Core.Domain.Models.Connectivity;
@@ -125,6 +126,9 @@ internal sealed class HostDialogService(HostInteractionLog log, HostDialogAnswer
 
     public Task<List<MailClientImportCandidate>?> ShowMailClientImportDialogAsync()
         => DismissAsync<List<MailClientImportCandidate>?>(nameof(ShowMailClientImportDialogAsync), null, null);
+
+    public Task<MailFileImportRequest?> ShowMailFileImportDialogAsync(string filePath)
+        => DismissAsync<MailFileImportRequest?>(nameof(ShowMailFileImportDialogAsync), filePath, null);
 
     public Task<IMailItemFolder?> PickFolderAsync(Guid accountId, PickFolderReason reason, IFolderService folderService)
         => DismissAsync<IMailItemFolder?>(nameof(PickFolderAsync), reason.ToString(), null);

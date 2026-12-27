@@ -818,25 +818,32 @@ internal sealed class MailReaderStatusRow : NSView
     /// <summary>The Unsubscribe link was clicked.</summary>
     public event EventHandler? UnsubscribeInvoked;
 
-    /// <summary>The S/MIME signature button was clicked.</summary>
+    /// <summary>The signature button was clicked.</summary>
     public event EventHandler? SignatureInvoked;
 
-    public void Update(bool canUnsubscribe, bool isSigned, bool signaturesValid, bool isEncrypted)
+    /// <summary>
+    /// <paramref name="isSignatureValid"/> is null for an OpenPGP signature that could not be checked; it has no badge.
+    /// The texts are null for S/MIME, which has the same tooltip in both states.
+    /// </summary>
+    public void Update(bool canUnsubscribe, bool isSigned, bool? isSignatureValid, bool isEncrypted, string? signatureText = null, string? encryptionText = null)
     {
         _unsubscribe.Hidden = !canUnsubscribe;
         _signature.Hidden = !isSigned;
-        _signaturesValid = signaturesValid;
-        _signatureBadge.Fill = signaturesValid ? WinoStyle.Success : WinoStyle.Caution;
-        // Windows shows the same tooltip for both states; the certificate details dialog states validity.
-        _signature.AccessibilityLabel = Translator.SmimeSignedTooltip;
+        _signaturesValid = isSignatureValid == true;
+        _signatureBadge.Hidden = isSignatureValid is null;
+        _signatureBadge.Fill = _signaturesValid ? WinoStyle.Success : WinoStyle.Caution;
+        _signature.ToolTip = signatureText ?? Translator.SmimeSignedTooltip;
+        _signature.AccessibilityLabel = _signature.ToolTip;
         _encrypted.Hidden = !isEncrypted;
+        _encrypted.ToolTip = encryptionText ?? Translator.SmimeEncryptedTooltip;
+        WinoAccessibility.Label(_encrypted, _encrypted.ToolTip);
         Hidden = !canUnsubscribe && !isSigned && !isEncrypted;
     }
 
     /// <summary>A one-line description of the visible indicators, for the debug bridge.</summary>
     public string Dump()
         => $"row={(Hidden ? "hidden" : "visible")} unsubscribe={!_unsubscribe.Hidden} signed={!_signature.Hidden} " +
-           $"badge={(_signaturesValid ? "valid" : "invalid")} encrypted={!_encrypted.Hidden}";
+           $"badge={(_signatureBadge.Hidden ? "none" : _signaturesValid ? "valid" : "invalid")} encrypted={!_encrypted.Hidden} signature='{_signature.ToolTip}' encryption='{_encrypted.ToolTip}'";
 
 
     private void ApplyAccent()

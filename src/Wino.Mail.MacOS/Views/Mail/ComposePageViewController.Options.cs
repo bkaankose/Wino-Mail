@@ -13,7 +13,8 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// <summary>
 /// Options segment extras (design board ComposeExtrasToolbar, Windows OptionsCustomContent): S/MIME
 /// signature and encryption toggles with the signing-certificate pop-up, and the read-receipt toggle.
-/// The S/MIME group is hidden where the platform has no S/MIME and disabled without a certificate.
+/// The S/MIME group is hidden where the platform has no S/MIME and disabled without a certificate. The OpenPGP toggles
+/// show only for a sending address that has its own key.
 /// </summary>
 public sealed partial class ComposePageViewController
 {
@@ -21,6 +22,8 @@ public sealed partial class ComposePageViewController
     private NSButton _smimeSignButton = null!;
     private NSPopUpButton _certificatePopup = null!;
     private NSButton _smimeEncryptButton = null!;
+    private NSButton _openPgpSignButton = null!;
+    private NSButton _openPgpEncryptButton = null!;
     private NSButton _readReceiptButton = null!;
     private readonly List<X509Certificate2> _certificateItems = new();
 
@@ -40,12 +43,21 @@ public sealed partial class ComposePageViewController
             on => ViewModel.IsSmimeEncryptionEnabled = on);
         _smimeGroup = WinoLayout.HStack(4, _smimeSignButton, _certificatePopup, _smimeEncryptButton);
 
+        _openPgpSignButton = ToggleButton(WinoIconGlyph.Certificate, Translator.OpenPgp_Composer_Sign, Translator.OpenPgp_Composer_SignTooltip,
+            on => ViewModel.IsOpenPgpSignatureEnabled = on);
+        _openPgpEncryptButton = ToggleButton(WinoIconGlyph.LockClosed, Translator.OpenPgp_Composer_Encrypt, Translator.OpenPgp_Composer_EncryptTooltip,
+            on => ViewModel.IsOpenPgpEncryptionEnabled = on);
+
         _readReceiptButton = ToggleButton(WinoIconGlyph.MailCheckmark, Translator.Composer_ReadReceipt, Translator.Composer_RequestReadReceipt,
             on => ViewModel.IsReadReceiptRequested = on);
         return
         [
             EditorToolbarItem.Divider(),
             new EditorToolbarItem(_smimeGroup, SmimeMenuItem, () => ViewModel.IsSmimeAvailable),
+            new EditorToolbarItem(_openPgpSignButton, () => CheckItem(Translator.OpenPgp_Composer_SignTooltip, ViewModel.IsOpenPgpSignatureEnabled, true,
+                () => ViewModel.IsOpenPgpSignatureEnabled = !ViewModel.IsOpenPgpSignatureEnabled), () => ViewModel.CanSignWithOpenPgp),
+            new EditorToolbarItem(_openPgpEncryptButton, () => CheckItem(Translator.OpenPgp_Composer_EncryptTooltip, ViewModel.IsOpenPgpEncryptionEnabled, true,
+                () => ViewModel.IsOpenPgpEncryptionEnabled = !ViewModel.IsOpenPgpEncryptionEnabled), () => ViewModel.IsOpenPgpAvailable),
             new EditorToolbarItem(_readReceiptButton, () => CheckItem(Translator.Composer_RequestReadReceipt, ViewModel.IsReadReceiptRequested, true,
                 () => ViewModel.IsReadReceiptRequested = !ViewModel.IsReadReceiptRequested)),
             BuildFollowUpOption()
@@ -101,6 +113,10 @@ public sealed partial class ComposePageViewController
     {
         Bind(nameof(ViewModel.IsSmimeSignatureEnabled), vm => vm.IsSmimeSignatureEnabled, on => _smimeSignButton.State = on ? NSCellStateValue.On : NSCellStateValue.Off);
         Bind(nameof(ViewModel.IsSmimeEncryptionEnabled), vm => vm.IsSmimeEncryptionEnabled, on => _smimeEncryptButton.State = on ? NSCellStateValue.On : NSCellStateValue.Off);
+        Bind(nameof(ViewModel.IsOpenPgpSignatureEnabled), vm => vm.IsOpenPgpSignatureEnabled, on => _openPgpSignButton.State = on ? NSCellStateValue.On : NSCellStateValue.Off);
+        Bind(nameof(ViewModel.IsOpenPgpEncryptionEnabled), vm => vm.IsOpenPgpEncryptionEnabled, on => _openPgpEncryptButton.State = on ? NSCellStateValue.On : NSCellStateValue.Off);
+        Bind(nameof(ViewModel.CanSignWithOpenPgp), vm => vm.CanSignWithOpenPgp, _ => _formatToolbar?.InvalidateOverflow());
+        Bind(nameof(ViewModel.IsOpenPgpAvailable), vm => vm.IsOpenPgpAvailable, _ => _formatToolbar?.InvalidateOverflow());
         Bind(nameof(ViewModel.IsReadReceiptRequested), vm => vm.IsReadReceiptRequested, on => _readReceiptButton.State = on ? NSCellStateValue.On : NSCellStateValue.Off);
         Bind(nameof(ViewModel.SelectedSigningCertificate), vm => vm.SelectedSigningCertificate, _ => UpdateCertificates());
         Bind(nameof(ViewModel.AreCertificatesAvailable), vm => vm.AreCertificatesAvailable, _ => UpdateCertificates());

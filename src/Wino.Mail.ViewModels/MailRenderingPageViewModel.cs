@@ -332,10 +332,12 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         IAppLockService appLockService = null,
         IBriefingOpenItemsService briefingOpenItems = null,
         IMailingListService mailingLists = null,
-        IMailingListUnsubscriber mailingListUnsubscriber = null) : base(messenger)
+        IMailingListUnsubscriber mailingListUnsubscriber = null,
+        IOpenPgpService openPgp = null) : base(messenger)
     {
         _mailingLists = mailingLists;
         _mailingListUnsubscriber = mailingListUnsubscriber;
+        _openPgp = openPgp;
         _briefingOpenItems = briefingOpenItems;
         _readAloudService = readAloudService;
         _appLockService = appLockService;
@@ -660,6 +662,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                         MailOperation.Forward => DraftCreationReason.Forward,
                         _ => DraftCreationReason.Empty
                     },
+                    OpensInComposer = true,
                     ReferencedMessage = new ReferencedMessage()
                     {
                         MimeMessage = initializedMimeMessageInformation.MimeMessage,
@@ -767,7 +770,9 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         initializedMailItemViewModel = null;
         initializedMimeMessageInformation = null;
+        _openedMessage = null;
         CurrentRenderModel = null;
+        CurrentOpenPgpMessage = null;
 
         StopReadAloud();
         ResetFind();
@@ -1004,6 +1009,10 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
             return;
         }
 
+        // Before the invitation load: two readers of one message at the same time damage each other's position in it.
+        await OpenMessageAsync(mimeMessageInformation).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
         initializedMailItemViewModel = mailItemViewModel;
 
         // The invitation load reads the card's version, so the reset has to land before it starts.
@@ -1024,7 +1033,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
     /// <param name="transientMode">Applied to this render only and never remembered, for Load once on a Block rule.</param>
     private async Task RenderAsync(MimeMessageInformation mimeMessageInformation, RemoteContentMode? transientMode = null)
     {
-        var message = mimeMessageInformation.MimeMessage;
+        var openPgpMessage = await OpenMessageAsync(mimeMessageInformation).ConfigureAwait(false);
+        var message = openPgpMessage.Message;
         var messagePath = mimeMessageInformation.Path;
 
         initializedMimeMessageInformation = mimeMessageInformation;
@@ -1051,7 +1061,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
         var messageReader = MessageReader;
         var cancellationToken = renderCancellationTokenSource.Token;
         var messageRenderVersion = Interlocked.Increment(ref _messageRenderVersion);
-        var (readerParts, isIndexed) = await GetReaderAttachmentPartsAsync(mailCopy, message, cancellationToken);
+        var (readerParts, isIndexed) = await GetReaderAttachmentPartsAsync(openPgpMessage.IsEncrypted ? null : mailCopy, message, cancellationToken);
         var indexedMailItem = initializedMailItemViewModel;
         var toDisplay = MailRecipientDisplay.ShowsRecipients(mailCopy)
             ? MailRecipientDisplay.Format(message.To?.Mailboxes.Select(mailbox => ((string)mailbox.Name, (string)mailbox.Address)))
@@ -1097,7 +1107,8 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         if (messageReader != null)
         {
-            var storedMail = mailCopy is { IsDraft: false, AssignedAccount: { } owner } && mailCopy.FileId != Guid.Empty
+            // Without its ids the reader keeps nothing it finds in the text, which must not outlive a decrypted message.
+            var storedMail = !openPgpMessage.IsEncrypted && mailCopy is { IsDraft: false, AssignedAccount: { } owner } && mailCopy.FileId != Guid.Empty
                 ? (AccountId: (Guid?)owner.Id, FileId: (Guid?)mailCopy.FileId)
                 : (AccountId: null, FileId: null);
             var request = new MailMessageRenderRequest(
@@ -1118,6 +1129,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
                 if (cancellationToken.IsCancellationRequested || messageRenderVersion != _messageRenderVersion)
                     return;
 
+                CurrentOpenPgpMessage = openPgpMessage;
                 ApplyRenderModel(readerModel, readerParts, decision, isJunk, transientMode.HasValue);
             }).ConfigureAwait(false);
         }
@@ -1243,6 +1255,7 @@ public partial class MailRenderingPageViewModel : MailBaseViewModel,
 
         initializedMailItemViewModel = null;
         initializedMimeMessageInformation = null;
+        _openedMessage = null;
         CurrentMailItemDisplayInformation = null;
         ResetInvitation();
         ResetReadReceipt();

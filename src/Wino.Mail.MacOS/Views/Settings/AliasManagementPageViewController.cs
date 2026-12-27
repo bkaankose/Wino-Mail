@@ -77,9 +77,7 @@ public sealed class AliasManagementPageViewController(AliasManagementPageViewMod
         {
             var header = item.IsPrimary ? $"{item.AliasAddress}  ·  {Translator.AccountAlias_PrimaryBadge}" : item.AliasAddress;
             var description = item.HasStatusDetail ? $"{item.DescriptionText}\n{item.StatusDetailText}" : item.DescriptionText;
-            var status = Caption(item.StatusText);
-            status.TextColor = item.IsCapabilityDenied ? WinoStyle.Critical : item.IsCapabilityUnknown ? WinoStyle.Caution : WinoStyle.SecondaryText;
-            var controls = Row(status);
+            var controls = Row(new StatusLabelView(item.StatusText, item.StatusTone));
             var copy = rows.Button(string.Empty, () => Run(CopyAddressAsync(item.AliasAddress)), icon: WinoIconGlyph.Copy);
             copy.ToolTip = Translator.AccountAlias_CopyAddressAction;
             WinoAccessibility.Label(copy, $"{Translator.AccountAlias_CopyAddressAction}, {item.AliasAddress}");

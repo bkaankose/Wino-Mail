@@ -678,6 +678,9 @@ public sealed partial class AgentPlanExecutor
             if (message is null || message.To.Count + message.Cc.Count + message.Bcc.Count == 0)
                 continue;
 
+            if (message.Headers.Contains(Constants.OpenPgpDraftHeader))
+                continue;
+
             var alias = await ResolveSendingAliasAsync(account.Id, message).ConfigureAwait(false);
             var sentFolder = await folderService.GetSpecialFolderInMailboxAsync(draftFolder, SpecialFolderType.Sent).ConfigureAwait(false);
             if (alias is null || sentFolder is null)

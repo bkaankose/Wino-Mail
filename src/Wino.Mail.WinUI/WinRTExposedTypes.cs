@@ -41,6 +41,10 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(AccountCalendarViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MailClientImportItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailClientImportItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MailFileImportFolderItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailFileImportFolderItem>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MailFileImportAccountItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailFileImportAccountItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(EmailTemplateSignatureOption))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<EmailTemplateSignatureOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(GroupedAccountCalendarViewModel))]
@@ -292,6 +296,10 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Suggestions.MailSuggestionAction))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Suggestions.MailSuggestionViewModel>))]
+
+// The certificates and keys of the signature and encryption page.
+[assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Data.SecurityItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<Wino.Mail.ViewModels.Data.SecurityItemViewModel>))]
 
 // The purchase window.
 [assembly: GeneratedWinRTExposedExternalType(typeof(Wino.Mail.ViewModels.Common.WinoPurchaseViewModel))]
