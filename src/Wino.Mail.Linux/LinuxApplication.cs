@@ -102,6 +102,7 @@ internal sealed class LinuxApplication
             Infrastructure.Diagnostics.FolderCategoryDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.MailFiltersDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.VirtualFolderDebugActions.Register(application, () => _services);
+            Infrastructure.Diagnostics.MailingListDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AutomaticRepliesDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountsDebugActions.Register(application, () => _services);
             Infrastructure.Diagnostics.AccountPagesDebugActions.Register(application, () => _services);
