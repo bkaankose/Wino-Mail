@@ -7638,6 +7638,7 @@
   "McpApproval_Subject": "Subject",
   "McpApproval_Attachments": "Attachments",
   "McpApproval_DeleteTitle": "{0} wants to delete {1} mails",
+  "McpApproval_DeleteDraftTitle": "{0} wants to delete a draft",
   "McpApproval_DeleteDetail": "They move to Deleted Items.",
   "McpApproval_DeleteDraftsDetail": "Drafts are deleted permanently. You can't get them back.",
   "McpApproval_DeleteSomeDraftsDetail": "Drafts are deleted permanently: {0}. The other mails move to Deleted Items.",

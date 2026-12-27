@@ -121,7 +121,7 @@ internal sealed partial class McpTools
         {
             var request = new McpApprovalRequest(
                 Guid.NewGuid(), McpApprovalKind.LargeChange, call.App.Name,
-                string.Format(CultureInfo.CurrentCulture, isDelete ? Translator.McpApproval_DeleteTitle : action == AgentAction.Archive ? Translator.McpApproval_ArchiveTitle : Translator.McpApproval_ChangeTitle, call.App.Name, mails.Count),
+                string.Format(CultureInfo.CurrentCulture, drafts == 1 && mails.Count == 1 ? Translator.McpApproval_DeleteDraftTitle : isDelete ? Translator.McpApproval_DeleteTitle : action == AgentAction.Archive ? Translator.McpApproval_ArchiveTitle : Translator.McpApproval_ChangeTitle, call.App.Name, mails.Count),
                 isDelete ? Translator.McpApproval_Delete : Translator.McpApproval_Allow,
                 isDelete ? Translator.McpApproval_DontDelete : Translator.McpApproval_DontAllow)
             {
