@@ -155,6 +155,7 @@ public sealed class MailingListService(IDatabaseService databaseService, IMessen
             {
                 await Connection.InsertAsync(list, typeof(MailingListSubscription)).ConfigureAwait(false);
                 await TrimListsOfSenderAsync(list).ConfigureAwait(false);
+                ReportUIChange(new MailingListChanged(accountId, list.Id, list.Status, EntityUpdateSource.Server));
                 return list;
             }
 
