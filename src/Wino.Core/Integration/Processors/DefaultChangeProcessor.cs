@@ -154,7 +154,7 @@ public class DefaultChangeProcessor(IDatabaseService databaseService, IMessenger
     private readonly IContactService _contactService = contactService;
     private readonly ITaskService _taskService = taskService;
     private readonly ReadReceiptResponseService _readReceiptResponses = new(databaseService, messenger);
-    private readonly MailingListService _mailingLists = new(databaseService, messenger, new MailUnsubscribeReader());
+    private readonly MailingListService _mailingLists = new(databaseService, messenger);
 
     public Task SaveReadReceiptSentAsync(Guid accountId, string messageId)
         => _readReceiptResponses.SaveSentAsync(accountId, messageId);

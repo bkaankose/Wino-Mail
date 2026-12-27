@@ -18,6 +18,7 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.MailItem;
+using Wino.Core.Domain.Models.MimeBackfill;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Interfaces;
 using Wino.Mail.ViewModels.Data;
@@ -27,11 +28,14 @@ using Wino.Services.Interfaces;
 namespace Wino.Mail.ViewModels;
 
 /// <summary>Settings › Mailing lists: the senders the user can unsubscribe from, one by one or many at once.</summary>
-public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<MailingListChanged>
+public partial class MailingListsPageViewModel : MailBaseViewModel,
+    IRecipient<MailingListChanged>, IRecipient<MimeBackfillStatusChanged>, IRecipient<AccountUpdatedMessage>
 {
     private const int MaxParallelRequests = 4;
 
     private readonly IMailingListService _mailingLists;
+    private readonly IMailingListScanner _scanner;
+    private readonly IMimeBackfillService _mimeBackfill;
     private readonly IMailingListUnsubscriber _unsubscriber;
     private readonly IAccountService _accountService;
     private readonly IMailDialogService _dialogService;
@@ -39,10 +43,14 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
     private readonly IExternalLauncher _externalLauncher;
     private readonly MailTriageCoordinator _triage;
     private readonly SemaphoreSlim _loadLock = new(1, 1);
+    private readonly SemaphoreSlim _downloadStateLock = new(1, 1);
+    private CancellationTokenSource? _scan;
     private bool _isSelectingAll;
 
     public MailingListsPageViewModel(IMessenger messenger,
                                      IMailingListService mailingLists,
+                                     IMailingListScanner scanner,
+                                     IMimeBackfillService mimeBackfill,
                                      IMailingListUnsubscriber unsubscriber,
                                      IAccountService accountService,
                                      IMailDialogService dialogService,
@@ -51,6 +59,8 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
                                      MailTriageCoordinator triage) : base(messenger)
     {
         _mailingLists = mailingLists;
+        _scanner = scanner;
+        _mimeBackfill = mimeBackfill;
         _unsubscriber = unsubscriber;
         _accountService = accountService;
         _dialogService = dialogService;
@@ -68,6 +78,8 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
     [NotifyPropertyChangedFor(nameof(IsUnsubscribedEmpty))]
     [NotifyPropertyChangedFor(nameof(IsReceivingVisible))]
     [NotifyPropertyChangedFor(nameof(IsUnsubscribedVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNotScanned))]
+    [NotifyPropertyChangedFor(nameof(IsNothingFound))]
     public partial bool IsUnsubscribedTab { get; set; }
 
     [ObservableProperty]
@@ -75,18 +87,64 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
     [NotifyPropertyChangedFor(nameof(IsUnsubscribedEmpty))]
     [NotifyPropertyChangedFor(nameof(IsReceivingVisible))]
     [NotifyPropertyChangedFor(nameof(IsUnsubscribedVisible))]
+    [NotifyPropertyChangedFor(nameof(IsNotScanned))]
+    [NotifyPropertyChangedFor(nameof(IsNothingFound))]
     public partial bool IsLoaded { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanText))]
+    [NotifyPropertyChangedFor(nameof(ScanButtonText))]
+    [NotifyPropertyChangedFor(nameof(CanChooseRows))]
+    [NotifyCanExecuteChangedFor(nameof(UnsubscribeSelectedCommand))]
+    public partial bool IsScanning { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanText))]
+    public partial int ScanProgress { get; private set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ScanText))]
+    [NotifyPropertyChangedFor(nameof(EmptyTitle))]
+    [NotifyPropertyChangedFor(nameof(EmptyDescription))]
+    [NotifyPropertyChangedFor(nameof(IsNotScanned))]
+    [NotifyPropertyChangedFor(nameof(IsNothingFound))]
+    public partial DateTime? LastScanUtc { get; private set; }
+
+    /// <summary>The accounts whose mail is not all on this device; empty when the scan can see everything.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasDownloadNotice))]
+    public partial string DownloadNotice { get; private set; } = string.Empty;
+
+    public bool HasDownloadNotice => DownloadNotice.Length > 0;
+
+    public string ScanText => IsScanning
+        ? string.Format(CultureInfo.CurrentCulture, Translator.MailingLists_ScanRunning, (ScanProgress / 100d).ToString("P0", CultureInfo.CurrentCulture))
+        : LastScanUtc is { } last
+            ? string.Format(CultureInfo.CurrentCulture, Translator.MailingLists_ScanLast, last.ToLocalTime().ToString("g", CultureInfo.CurrentCulture))
+            : Translator.MailingLists_ScanNever;
+
+    public string ScanButtonText => IsScanning ? Translator.MailingLists_ScanStop : Translator.MailingLists_Scan;
+
+    public string EmptyTitle => LastScanUtc is null ? Translator.MailingLists_NotScanned : Translator.MailingLists_Empty;
+
+    public string EmptyDescription => LastScanUtc is null ? Translator.MailingLists_NotScannedDescription : Translator.MailingLists_EmptyDescription;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanChooseRows))]
     [NotifyCanExecuteChangedFor(nameof(UnsubscribeSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ToggleScanCommand))]
     public partial bool IsBulkRunning { get; set; }
 
-    public bool CanChooseRows => !IsBulkRunning;
+    public bool CanChooseRows => !IsBulkRunning && !IsScanning;
 
     public bool IsReceivingVisible => IsLoaded && !IsUnsubscribedTab && Receiving.Count > 0;
 
     public bool IsReceivingEmpty => IsLoaded && !IsUnsubscribedTab && Receiving.Count == 0;
+
+    /// <summary>The Receiving tab is empty because no scan ran yet.</summary>
+    public bool IsNotScanned => IsReceivingEmpty && LastScanUtc is null;
+
+    public bool IsNothingFound => IsReceivingEmpty && LastScanUtc is not null;
 
     public bool IsUnsubscribedVisible => IsLoaded && IsUnsubscribedTab && Unsubscribed.Count > 0;
 
@@ -111,20 +169,108 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
     public override async void OnNavigatedTo(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+        LastScanUtc = _scanner.LastScanUtc;
+        _ = RefreshDownloadNoticeAsync();
         await LoadAsync();
+    }
+
+    public override void OnNavigatedFrom(NavigationMode mode, object? parameters)
+    {
+        base.OnNavigatedFrom(mode, parameters);
+        _scan?.Cancel();
+    }
+
+    private bool CanToggleScan => !IsBulkRunning;
+
+    /// <summary>Starts a scan, or stops the one that runs. A stopped scan leaves the lists as they were.</summary>
+    [RelayCommand(CanExecute = nameof(CanToggleScan), AllowConcurrentExecutions = true)]
+    private async Task ToggleScanAsync()
+    {
+        if (_scan is { } running)
+        {
+            running.Cancel();
+            return;
+        }
+
+        using var scan = new CancellationTokenSource();
+        _scan = scan;
+        ScanProgress = 0;
+        IsScanning = true;
+
+        try
+        {
+            await _scanner.ScanAsync(new Progress<int>(percent => _ = ExecuteUIThread(() => ScanProgress = Math.Max(ScanProgress, percent))), scan.Token);
+            await LoadAsync();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "The mailing list scan failed.");
+            _dialogService.InfoBarMessage(Translator.GeneralTitle_Error, ex.Message, InfoBarMessageType.Error);
+        }
+        finally
+        {
+            _scan = null;
+            LastScanUtc = _scanner.LastScanUtc;
+            IsScanning = false;
+            _ = RefreshDownloadNoticeAsync();
+        }
+    }
+
+    private async Task RefreshDownloadNoticeAsync()
+    {
+        await _downloadStateLock.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var statuses = await _mimeBackfill.GetAccountStatusesAsync().ConfigureAwait(false);
+            var waiting = statuses
+                .Where(static status => status.State is not (AccountDownloadState.Completed or AccountDownloadState.NotApplicable))
+                .Select(static status => status.AccountId)
+                .ToHashSet();
+            var names = waiting.Count == 0
+                ? []
+                : (await _accountService.GetAccountsAsync().ConfigureAwait(false))
+                    .Where(account => waiting.Contains(account.Id))
+                    .Select(static account => string.IsNullOrWhiteSpace(account.Name) ? account.Address : account.Name)
+                    .ToList();
+
+            var notice = names.Count == 0
+                ? string.Empty
+                : string.Format(CultureInfo.CurrentCulture, Translator.MailingLists_NotDownloadedMessage, string.Join(", ", names));
+
+            await ExecuteUIThread(() => DownloadNotice = notice);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not read the download state for the mailing lists.");
+        }
+        finally
+        {
+            _downloadStateLock.Release();
+        }
     }
 
     protected override void RegisterRecipients()
     {
         base.RegisterRecipients();
         Messenger.Register<MailingListChanged>(this);
+        Messenger.Register<MimeBackfillStatusChanged>(this);
+        Messenger.Register<AccountUpdatedMessage>(this);
     }
 
     protected override void UnregisterRecipients()
     {
         base.UnregisterRecipients();
         Messenger.Unregister<MailingListChanged>(this);
+        Messenger.Unregister<MimeBackfillStatusChanged>(this);
+        Messenger.Unregister<AccountUpdatedMessage>(this);
     }
+
+    void IRecipient<MimeBackfillStatusChanged>.Receive(MimeBackfillStatusChanged message) => _ = RefreshDownloadNoticeAsync();
+
+    void IRecipient<AccountUpdatedMessage>.Receive(AccountUpdatedMessage message) => _ = RefreshDownloadNoticeAsync();
 
     public async void Receive(MailingListChanged message)
     {
@@ -213,6 +359,8 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
         IsLoaded = true;
         OnPropertyChanged(nameof(IsReceivingVisible));
         OnPropertyChanged(nameof(IsReceivingEmpty));
+        OnPropertyChanged(nameof(IsNotScanned));
+        OnPropertyChanged(nameof(IsNothingFound));
         OnPropertyChanged(nameof(IsUnsubscribedVisible));
         OnPropertyChanged(nameof(IsUnsubscribedEmpty));
         RefreshSelection();
@@ -267,7 +415,7 @@ public partial class MailingListsPageViewModel : MailBaseViewModel, IRecipient<M
         RefreshSelection();
     }
 
-    private bool CanUnsubscribeSelected => !IsBulkRunning && Receiving.Any(static row => row.IsSelected);
+    private bool CanUnsubscribeSelected => !IsBulkRunning && !IsScanning && Receiving.Any(static row => row.IsSelected);
 
     [RelayCommand(CanExecute = nameof(CanUnsubscribeSelected))]
     private async Task UnsubscribeSelectedAsync()

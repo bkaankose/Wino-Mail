@@ -3,6 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:contactControls="using:Wino.Mail.Controls.ContactPicture"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:data="using:Wino.Mail.ViewModels.Data"
@@ -112,6 +113,36 @@
             Text="{x:Bind domain:Translator.MailingLists_PageDescription, Mode=OneTime}"
             TextWrapping="Wrap" />
 
+        <InfoBar
+            Title="{x:Bind domain:Translator.MailingLists_NotDownloadedTitle, Mode=OneTime}"
+            AutomationProperties.AutomationId="MailingListsDownloadInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasDownloadNotice, Mode=OneWay}"
+            Message="{x:Bind ViewModel.DownloadNotice, Mode=OneWay}"
+            Severity="Informational" />
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="MailingListsScanCard"
+            Description="{x:Bind ViewModel.ScanText, Mode=OneWay}"
+            Header="{x:Bind domain:Translator.MailingLists_ScanTitle, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Find" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="12">
+                <ProgressBar
+                    Width="120"
+                    VerticalAlignment="Center"
+                    AutomationProperties.AutomationId="MailingListsScanProgress"
+                    AutomationProperties.Name="{x:Bind ViewModel.ScanText, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsScanning, Mode=OneWay}"
+                    Value="{x:Bind ViewModel.ScanProgress, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="MailingListsScanButton"
+                    Command="{x:Bind ViewModel.ToggleScanCommand}"
+                    Content="{x:Bind ViewModel.ScanButtonText, Mode=OneWay}" />
+            </StackPanel>
+        </controls:SettingsCard>
+
         <SelectorBar
             Margin="-12,0,0,0"
             AutomationProperties.AutomationId="MailingListsTabs"
@@ -196,10 +227,10 @@
             <TextBlock
                 HorizontalAlignment="Center"
                 Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="{x:Bind domain:Translator.MailingLists_Empty, Mode=OneTime}" />
+                Text="{x:Bind ViewModel.EmptyTitle, Mode=OneWay}" />
             <TextBlock
                 HorizontalAlignment="Center"
-                Text="{x:Bind domain:Translator.MailingLists_EmptyDescription, Mode=OneTime}"
+                Text="{x:Bind ViewModel.EmptyDescription, Mode=OneWay}"
                 TextAlignment="Center"
                 TextWrapping="Wrap" />
         </StackPanel>

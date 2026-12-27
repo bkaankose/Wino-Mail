@@ -50,6 +50,15 @@ internal sealed class MailingListsPage(MailingListsPageViewModel viewModel, Wino
     {
         var vm = ViewModel;
 
+        var notice = Page.AddBanner();
+        Settings.Bind(vm, nameof(vm.DownloadNotice), static s => s.DownloadNotice, value =>
+        {
+            if (value.Length > 0) notice.SetTitle($"{Translator.MailingLists_NotDownloadedTitle}\n{value}");
+            notice.SetRevealed(value.Length > 0);
+        });
+
+        AddGroup(null, ScanRow());
+
         var top = Adw.PreferencesGroup.New();
         top.Add(Tabs());
         Page.Page.Add(top);
@@ -65,8 +74,10 @@ internal sealed class MailingListsPage(MailingListsPageViewModel viewModel, Wino
         Settings.Visible(unsubscribed, vm, nameof(vm.IsUnsubscribedVisible), static s => s.IsUnsubscribedVisible);
         Page.Page.Add(unsubscribed);
 
+        Settings.Visible(EmptyGroup(WinoIconGlyph.News, Translator.MailingLists_NotScanned, Translator.MailingLists_NotScannedDescription),
+            vm, nameof(vm.IsNotScanned), static s => s.IsNotScanned);
         Settings.Visible(EmptyGroup(WinoIconGlyph.News, Translator.MailingLists_Empty, Translator.MailingLists_EmptyDescription),
-            vm, nameof(vm.IsReceivingEmpty), static s => s.IsReceivingEmpty);
+            vm, nameof(vm.IsNothingFound), static s => s.IsNothingFound);
         Settings.Visible(EmptyGroup(WinoIconGlyph.CheckmarkCircle, Translator.MailingLists_UnsubscribedEmpty, Translator.MailingLists_UnsubscribedEmptyDescription),
             vm, nameof(vm.IsUnsubscribedEmpty), static s => s.IsUnsubscribedEmpty);
 
@@ -86,6 +97,26 @@ internal sealed class MailingListsPage(MailingListsPageViewModel viewModel, Wino
         foreach (var row in _lists.SelectMany(static list => list.Rows.Values)) row.Binder.Scope.Dispose();
         _lists.Clear();
         return base.DeactivateAsync();
+    }
+
+    private Adw.ActionRow ScanRow()
+    {
+        var vm = ViewModel;
+        var row = WinoSettingsRows.Action(Translator.MailingLists_ScanTitle, null, WinoIconGlyph.Find);
+        Settings.Bind(vm, nameof(vm.ScanText), static s => s.ScanText, value => row.SetSubtitle(value));
+
+        var bar = Gtk.ProgressBar.New();
+        bar.SetValign(Gtk.Align.Center);
+        bar.SetSizeRequest(80, -1);
+        WinoA11y.Label(bar, Translator.MailingLists_ScanTitle);
+        Settings.Visible(bar, vm, nameof(vm.IsScanning), static s => s.IsScanning);
+        Settings.Bind(vm, nameof(vm.ScanProgress), static s => s.ScanProgress, value => bar.SetFraction(value / 100d));
+        WinoSettingsRows.Suffix(row, bar);
+
+        var button = Settings.Button(Translator.MailingLists_Scan, vm.ToggleScanCommand);
+        Settings.Bind(vm, nameof(vm.ScanButtonText), static s => s.ScanButtonText, value => button.SetLabel(value));
+        WinoSettingsRows.Suffix(row, button);
+        return row;
     }
 
     private Adw.ToggleGroup Tabs()

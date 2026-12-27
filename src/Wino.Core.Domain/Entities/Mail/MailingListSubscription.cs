@@ -7,7 +7,7 @@ namespace Wino.Core.Domain.Entities.Mail;
 
 /// <summary>
 /// A sender whose mail has a List-Unsubscribe header, and whether the user unsubscribed. Kept on this device only.
-/// The addresses to unsubscribe with always come from the newest mail of the list.
+/// The addresses to unsubscribe with come from the newest mail of the list at the last scan.
 /// </summary>
 public class MailingListSubscription
 {

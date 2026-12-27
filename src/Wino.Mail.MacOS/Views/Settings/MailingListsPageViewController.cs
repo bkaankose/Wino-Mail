@@ -34,6 +34,17 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
     protected override void BuildPage()
     {
         var vm = ViewModel;
+
+        var notice = InfoBar(WinoInfoBarSeverity.Informational, Translator.MailingLists_NotDownloadedTitle, null);
+        notice.IsClosable = false;
+        Bind.Bind(vm, nameof(vm.DownloadNotice), s => s.DownloadNotice, value =>
+        {
+            if (value.Length > 0) notice.Message = value;
+            notice.Hidden = value.Length == 0;
+        });
+        Add(notice);
+        Add(ScanCard());
+
         var tabs = Bind.Segmented(vm, [Translator.MailingLists_TabReceiving, Translator.MailingLists_TabUnsubscribed],
             nameof(vm.IsUnsubscribedTab), s => s.IsUnsubscribedTab ? 1 : 0, (s, index) => s.IsUnsubscribedTab = index == 1);
         tabs.ControlSize = NSControlSize.Regular;
@@ -51,8 +62,10 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
         Bind.Visible(Add(unsubscribed), vm, nameof(vm.IsUnsubscribedVisible), s => s.IsUnsubscribedVisible);
         Bind.Collection(vm.Unsubscribed, () => Refresh(unsubscribed));
 
+        Bind.Visible(Add(EmptyState(WinoIconGlyph.News, Translator.MailingLists_NotScanned, Translator.MailingLists_NotScannedDescription)),
+            vm, nameof(vm.IsNotScanned), s => s.IsNotScanned);
         Bind.Visible(Add(EmptyState(WinoIconGlyph.News, Translator.MailingLists_Empty, Translator.MailingLists_EmptyDescription)),
-            vm, nameof(vm.IsReceivingEmpty), s => s.IsReceivingEmpty);
+            vm, nameof(vm.IsNothingFound), s => s.IsNothingFound);
         Bind.Visible(Add(EmptyState(WinoIconGlyph.CheckmarkCircle, Translator.MailingLists_UnsubscribedEmpty, Translator.MailingLists_UnsubscribedEmptyDescription)),
             vm, nameof(vm.IsUnsubscribedEmpty), s => s.IsUnsubscribedEmpty);
 
@@ -62,6 +75,29 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
 #if DEBUG
         MailingListsDebug.Current = new WeakReference<MailingListsPageViewModel>(vm);
 #endif
+    }
+
+    private WinoSettingsCard ScanCard()
+    {
+        var vm = ViewModel;
+        var bar = new NSProgressIndicator
+        {
+            Style = NSProgressIndicatorStyle.Bar, Indeterminate = false, MinValue = 0, MaxValue = 100,
+            TranslatesAutoresizingMaskIntoConstraints = false
+        };
+        bar.WidthAnchor.ConstraintEqualTo(120).Active = true;
+        WinoAccessibility.Label(bar, Translator.MailingLists_ScanTitle);
+        Bind.Visible(bar, vm, nameof(vm.IsScanning), s => s.IsScanning);
+        Bind.Bind(vm, nameof(vm.ScanProgress), s => s.ScanProgress, value => bar.DoubleValue = value);
+
+        var button = Bind.Button(Translator.MailingLists_Scan, vm.ToggleScanCommand);
+        Bind.Bind(vm, nameof(vm.ScanButtonText), s => s.ScanButtonText, value => button.Title = value);
+
+        var content = WinoLayout.HStack(WinoSettingsStyle.IconGap, bar, button);
+        content.Alignment = NSLayoutAttribute.CenterY;
+        var card = new WinoSettingsCard(Translator.MailingLists_ScanTitle, vm.ScanText, WinoIconGlyph.Find, content);
+        Bind.Bind(vm, nameof(vm.ScanText), s => s.ScanText, value => card.Description = value);
+        return card;
     }
 
     private NSView Header()
@@ -324,7 +360,7 @@ public sealed class MailingListsPageViewController(MailingListsPageViewModel vie
 
 #if DEBUG
 /// <summary>
-/// mailing-lists (state) · mailing-lists tab receiving|unsubscribed · mailing-lists all · mailing-lists select NAME ·
+/// mailing-lists (state) · mailing-lists scan · mailing-lists tab receiving|unsubscribed · mailing-lists all · mailing-lists select NAME ·
 /// mailing-lists run · mailing-lists primary|secondary NAME.
 /// </summary>
 internal static class MailingListsDebug
@@ -338,6 +374,7 @@ internal static class MailingListsDebug
         switch (args)
         {
             case ["tab", var tab]: vm.IsUnsubscribedTab = tab == "unsubscribed"; break;
+            case ["scan"]: vm.ToggleScanCommand.Execute(null); break;
             case ["all"]: vm.ToggleSelectAll(); break;
             case ["run"]: _ = vm.UnsubscribeSelectedCommand.ExecuteAsync(null); break;
             case ["select", ..] when row is not null: row.IsSelected = !row.IsSelected; break;
@@ -346,7 +383,7 @@ internal static class MailingListsDebug
             case []: break;
             default: return Task.FromResult("unknown verb or sender");
         }
-        return Task.FromResult($"unsubscribedTab={vm.IsUnsubscribedTab} selected={vm.SelectedCount} all={vm.AllSelected} bulk={vm.IsBulkRunning} "
+        return Task.FromResult($"unsubscribedTab={vm.IsUnsubscribedTab} selected={vm.SelectedCount} all={vm.AllSelected} bulk={vm.IsBulkRunning} scan={vm.ScanText} notice={vm.DownloadNotice} "
             + string.Join(" | ", vm.Receiving.Concat(vm.Unsubscribed).Select(item => $"{item.Name} [{item.Caption}] {item.StatusText} {item.PrimaryText}/{item.SecondaryText}")));
     });
 }

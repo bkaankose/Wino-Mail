@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using MimeKit;
 using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.MailItem;
@@ -10,16 +9,16 @@ using Wino.Core.Domain.Models.Reader;
 
 namespace Wino.Services.Interfaces;
 
-/// <summary>The senders the user can unsubscribe from, collected from the mail that is saved on this device.</summary>
+/// <summary>The senders the user can unsubscribe from, from the last scan, and the lists the user left.</summary>
 public interface IMailingListService
 {
-    /// <summary>
-    /// Adds or refreshes the mailing list of a saved mail. Does nothing for a mail without unsubscribe information, a
-    /// mail the database does not know yet, and mail in Junk, Sent, Drafts or a shared mailbox. Never throws.
-    /// </summary>
-    Task ObserveAsync(Guid accountId, Guid fileId, MimeMessage? message);
-
     Task<IReadOnlyList<MailingListInfo>> GetAllAsync();
+
+    /// <summary>
+    /// Makes the result of a scan the lists these accounts still receive. A list the user left stays, whether the scan
+    /// found it or not; when found, only its newest mail and links are refreshed.
+    /// </summary>
+    Task ReplaceReceivingAsync(IReadOnlyCollection<Guid> accountIds, IReadOnlyCollection<MailingListScanItem> found);
 
     Task<MailingListSubscription?> GetAsync(Guid mailingListId);
 
