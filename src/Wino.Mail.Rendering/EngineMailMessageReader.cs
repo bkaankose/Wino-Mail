@@ -342,10 +342,10 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
     }
 
     // The engine asks on its worker thread, so the fallback title is read here, on the caller's.
-    private static Func<TrimmedBlock, FoldRowContent?> CreateReplyRow(string fallbackTitle)
+    private static Func<TrimmedBlock, FoldRowContent?> CreateReplyRow(string fallbackTitle, bool dateOnly)
         => block => new FoldRowContent(
             string.IsNullOrWhiteSpace(block.SenderName) ? block.SenderAddress ?? fallbackTitle : block.SenderName,
-            block.HeaderText);
+            dateOnly ? ReplyHeaderDate.Read(block) ?? block.HeaderText : block.HeaderText);
 
     private ReaderLoadOptions CreateLoadOptions(MailRenderingOptions? options, bool keepScrollPosition)
     {
@@ -367,7 +367,7 @@ public sealed partial class EngineMailMessageReader : IMailMessageReader, IMailM
             FoldTrimmedContent = options?.FoldEarlierMessages != true ? TrimmedKinds.None
                 : options.FoldConversation ? TrimmedKinds.Reply | TrimmedKinds.Signature
                 : TrimmedKinds.Quote | TrimmedKinds.Signature,
-            ReplyRow = options?.FoldConversation == true ? CreateReplyRow(Wino.Core.Domain.Translator.Reader_EarlierMessageRowTitle) : null,
+            ReplyRow = options?.FoldConversation == true ? CreateReplyRow(Wino.Core.Domain.Translator.Reader_EarlierMessageRowTitle, FoldRowTemplate?.Bubbles == true) : null,
             FoldRowTemplate = FoldRowTemplate,
 
             // Block all covers images only inside the engine; web fonts and font style sheets are their own switches.
