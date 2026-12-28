@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds a signed, notarized and stapled DMG of Wino Mail for macOS.
-# Run from Terminal on a Mac: bash scripts/release/macos/build-macos-release.sh [--arch arm64|universal] [--non-interactive]
+# Run from Terminal on a Mac: bash scripts/release/macos/build-macos-release.sh [--channel stable|beta] [--arch arm64|universal] [--non-interactive]
 # See docs/releases.md ("macOS DMG") and docs/local-script-environment.md.
 set -euo pipefail
 
@@ -20,7 +20,8 @@ SPARKLE_VERSION_FILE="$REPO_ROOT/src/Wino.Core.Apple.Bindings/Sparkle/Native/Spa
 # (generate_keys -x). Sparkle's tools refuse the keychain over SSH, so SSH builds use the file.
 SPARKLE_ACCOUNT="com.winomail.macos"
 SPARKLE_KEY_FILE="${WINO_SPARKLE_KEY_FILE:-}"
-# The DMG and appcast.xml are uploaded here; Sparkle.plist's SUFeedURL points at the appcast.
+# The DMG and appcast.xml are uploaded here. Sparkle.plist's SUFeedURL points at the stable appcast; a beta build
+# overrides it with the appcast under macos/beta.
 DOWNLOAD_BASE_URL="https://download.winomail.app/macos"
 # DMG window layout. The artwork in dmg/background.html is drawn around these icon centres; move them together.
 DMG_BACKGROUND="$REPO_ROOT/scripts/release/macos/dmg/background.tiff"
@@ -32,6 +33,7 @@ DMG_ICON_SIZE=128
 DMG_APP_POSITION="170, 165"
 DMG_APPLICATIONS_POSITION="490, 165"
 
+CHANNEL="stable"
 ARCH=""
 BUILD_NUMBER=""
 NON_INTERACTIVE=0
@@ -42,6 +44,8 @@ usage() {
   cat <<'EOF'
 Usage: build-macos-release.sh [options]
 
+  --channel stable|beta    Update channel (default: stable). A beta replaces the stable app, keeps its data and
+                           updates from macos/beta/appcast.xml.
   --arch arm64|universal   Apple silicon only, or Apple silicon + Intel (default: universal).
   --build-number <n>       CFBundleVersion and Sparkle version of this build.
                            Default: the UTC time as yyDDDHHMM, which always increases.
@@ -63,6 +67,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/release-translation.sh"
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --channel) [ $# -ge 2 ] || fail "--channel needs a value: stable or beta."; CHANNEL="$2"; shift 2 ;;
+    --channel=*) CHANNEL="${1#*=}"; shift ;;
     --arch) [ $# -ge 2 ] || fail "--arch needs a value: arm64 or universal."; ARCH="$2"; shift 2 ;;
     --arch=*) ARCH="${1#*=}"; shift ;;
     --build-number) [ $# -ge 2 ] || fail "--build-number needs a value."; BUILD_NUMBER="$2"; shift 2 ;;
@@ -76,6 +82,12 @@ while [ $# -gt 0 ]; do
     *) usage >&2; fail "Unknown argument: $1" ;;
   esac
 done
+
+case "$CHANNEL" in
+  stable) CHANNEL_FOLDER="macOS"; DMG_PREFIX="WinoMail"; CHANNEL_TITLE="Wino Mail" ;;
+  beta) CHANNEL_FOLDER="macOS-Beta"; DMG_PREFIX="WinoMail_Beta"; CHANNEL_TITLE="Wino Mail Beta"; DOWNLOAD_BASE_URL="$DOWNLOAD_BASE_URL/beta" ;;
+  *) fail "--channel must be stable or beta." ;;
+esac
 
 if [ "$NON_INTERACTIVE" -eq 0 ] && [ ! -t 0 ]; then
   fail "No terminal for prompts. Run from Terminal or pass --non-interactive."
@@ -228,10 +240,11 @@ case "$ARCH" in
   *) fail "--arch must be arm64 or universal." ;;
 esac
 
-DEST="$OUTPUT_ROOT/$FULL_VERSION/macOS/$BUILD_NUMBER"
-DMG_NAME="WinoMail_${VERSION}_${BUILD_NUMBER}_${ARCH}.dmg"
+DEST="$OUTPUT_ROOT/$FULL_VERSION/$CHANNEL_FOLDER/$BUILD_NUMBER"
+DMG_NAME="${DMG_PREFIX}_${VERSION}_${BUILD_NUMBER}_${ARCH}.dmg"
 [ ! -e "$DEST/$DMG_NAME" ] || fail "$DEST/$DMG_NAME already exists. Wait a minute or pass another --build-number."
 
+info "Channel: $CHANNEL"
 info "Architecture: $ARCH"
 info "Output: $DEST/$DMG_NAME"
 if [ "$NON_INTERACTIVE" -eq 0 ]; then
@@ -279,6 +292,10 @@ VERSION_PLIST="$STAGE/Version.plist"
 plutil -create xml1 "$VERSION_PLIST"
 plutil -insert CFBundleShortVersionString -string "$VERSION" "$VERSION_PLIST"
 plutil -insert CFBundleVersion -string "$BUILD_NUMBER" "$VERSION_PLIST"
+if [ "$CHANNEL" != "stable" ]; then
+  plutil -insert SUFeedURL -string "$DOWNLOAD_BASE_URL/appcast.xml" "$VERSION_PLIST"
+  plutil -insert WinoReleaseChannel -string "$CHANNEL" "$VERSION_PLIST"
+fi
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 if ! "$DOTNET" publish "$PROJECT" -c Release -nologo \
     -p:WinoTargetPlatform=MacOS -p:EnableWindowsTargeting=true \
@@ -341,6 +358,7 @@ for nested in "" /Versions/B/Autoupdate /Versions/B/Updater.app /Versions/B/XPCS
 done
 [ "$(plutil -extract SUPublicEDKey raw "$PLIST")" = "$SPARKLE_PUBLIC_KEY" ] || fail "The app's SUPublicEDKey does not match Sparkle.plist."
 [ "$(plutil -extract SUFeedURL raw "$PLIST")" = "$DOWNLOAD_BASE_URL/appcast.xml" ] || fail "The app's SUFeedURL is not $DOWNLOAD_BASE_URL/appcast.xml."
+[ "$(plutil -extract WinoReleaseChannel raw "$PLIST" 2>/dev/null || printf 'stable')" = "$CHANNEL" ] || fail "The app's WinoReleaseChannel is not $CHANNEL."
 info "Signed by $IDENTITY, hardened runtime, no get-task-allow"
 info "Sparkle.framework and its helpers signed; feed $DOWNLOAD_BASE_URL/appcast.xml"
 info "$BUNDLE_ID $VERSION ($BUILD_NUMBER), executable: $ARCHS"
@@ -487,10 +505,10 @@ cat >"$APPCAST" <<APPCAST_XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
   <channel>
-    <title>Wino Mail</title>
+    <title>$CHANNEL_TITLE</title>
     <link>$DOWNLOAD_BASE_URL/appcast.xml</link>
     <item>
-      <title>Wino Mail $VERSION</title>
+      <title>$CHANNEL_TITLE $VERSION</title>
       <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
       <sparkle:version>$BUILD_NUMBER</sparkle:version>
       <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
@@ -518,6 +536,7 @@ mv "$DMG" "$DEST/"
 cat >"$DEST/release.json" <<RELEASE_JSON
 {
   "platform": "macos",
+  "channel": "$CHANNEL",
   "version": "$VERSION",
   "manifestVersion": "$FULL_VERSION",
   "build": "$BUILD_NUMBER",
@@ -538,5 +557,5 @@ info "$DEST/release.json"
 info "$DEST/$(basename "$NOTARY_LOG")"
 info "$DEST/$(basename "$APP_NOTARY_LOG")"
 [ -d "$DEST/Symbols/$ARCH" ] && info "$DEST/Symbols/$ARCH"
-printf '\nTo publish: bash scripts/release/macos/publish-macos-release.sh --version %s\n' "$FULL_VERSION"
+printf '\nTo publish: bash scripts/release/macos/publish-macos-release.sh --channel %s --version %s\n' "$CHANNEL" "$FULL_VERSION"
 exit 0
