@@ -1,10 +1,24 @@
 # Linux release packages
 
-The Linux app (`src/Wino.Mail.Linux`, issue #1216) is released as a **beta** for `amd64`/`x86_64` in three formats made
+The Linux app (`src/Wino.Mail.Linux`, issue #1216) is released for `amd64`/`x86_64` in three formats made
 from one Native AOT publish: a Debian package, an Arch Linux package (also for Omarchy) and a
 Fedora RPM. They are downloaded from the website, with an update check in the app. There is no
-APT, pacman or DNF repository, no Flatpak and no arm64 build yet (see [Later](#later)). Beta builds get no GitHub
-release and no tag, like Windows betas.
+APT, pacman or DNF repository, no Flatpak and no arm64 build yet (see [Later](#later)).
+
+There are two channels. **Stable** (the default of every script) is the official release since 2.2.24. **Beta**
+(`--channel beta`) was the only channel up to 2.2.23; no beta is built now, and the scripts keep it for later. Beta
+builds get no GitHub release and no tag, like Windows betas.
+
+| | Stable | Beta |
+| --- | --- | --- |
+| Folder on `download.winomail.app` | `linux/` | `linux/beta/` |
+| Debian version | `2.2.24-<build>` | `2.2.24~beta<build>` |
+| Arch version | `2.2.24-<build>` | `2.2.24beta<build>-1` |
+| RPM version | `2.2.24-<build>` | `2.2.24~beta<build>-1` |
+| `distribution` file | `channel=stable` | `channel=beta` |
+
+Every package manager sorts a stable package after every beta of the same version. A stable publish also moves the
+installed betas (see [Publishing](#publishing)).
 
 | Step | Script | Host | Credentials |
 | --- | --- | --- | --- |
@@ -12,7 +26,7 @@ release and no tag, like Windows betas.
 | The Debian package | `scripts/release/linux/build-deb.sh` | Same | None |
 | The Arch package | `scripts/release/linux/build-arch.sh` | Same (or Arch), as a normal user | None |
 | The RPM | `scripts/release/linux/build-rpm.sh` | Same (or Fedora) | None |
-| Upload | `scripts/release/linux/publish-linux-release.sh` | Same | `WINO_R2_*` (see [Local script environment](local-script-environment.md#publication-to-downloadwinomailapp-windows-beta-and-sideload-macos-dmg-linux-beta)) |
+| Upload | `scripts/release/linux/publish-linux-release.sh` | Same | `WINO_R2_*` (see [Local script environment](local-script-environment.md#publication-to-downloadwinomailapp-windows-beta-and-sideload-macos-dmg-linux)) |
 
 ## Supported systems
 
@@ -62,11 +76,11 @@ It asks whether to translate missing resources first (as the macOS scripts do; `
 `--non-interactive`), then runs one Native AOT publish (`-p:WinoLinuxPublish=Aot`, never `-p:PublishAot`), stages the
 package tree once (`lib/stage.sh`), runs `build-deb.sh`, `build-arch.sh` and `build-rpm.sh` on that tree, writes the
 update feed and the build record, and checks its own output. Options: `--build-number <n>` (default: the UTC time as
-`yyDDDHHMM`, as on macOS), `--output-root <path>`, `--only deb,arch,rpm` or `--skip <kinds>` (a missing tool of a
+`yyDDDHHMM`, as on macOS), `--channel stable|beta`, `--output-root <path>`, `--only deb,arch,rpm` or `--skip <kinds>` (a missing tool of a
 selected format stops the preflight), `--publish-dir <dir>` (package an existing publish), `--skip-lintian`,
 `--skip-rpmlint`. It needs no credentials and no network beyond NuGet, and it stops when the build folder exists.
 
-`--from-deb <deb>` repackages a beta `.deb` that is already built: it keeps the package's version, build and file,
+`--from-deb <deb>` repackages a `.deb` that is already built: it keeps the package's version, build and file,
 extracts its tree, builds the Arch package and the RPM from it, and writes `release.json`, `build.json` (commit and
 lintian result taken from the old `build.json`) and `SHA256SUMS` again. Pointed at the `.deb` in its own build folder,
 it adds the two packages to that folder; if it fails there, the folder gets its old feed, record and checksums back.
@@ -74,8 +88,9 @@ Each packaging script also runs alone with `--publish-dir`, `--root` (a tree sta
 `--from-deb`.
 
 The version is the Windows manifest version: `2.2.15.0` becomes app version `2.2.15` (`Wino.Mail.Linux.csproj` reads
-it, as Android does), Debian and RPM version **`2.2.15~beta<build>`** (RPM release `1`, no `%{?dist}`: one package for
-every Fedora) and Arch version **`2.2.15beta<build>-1`** (pacman allows no `~`). In all three a beta sorts before the
+it, as Android does). A stable package has that version and the build as its package release: Debian, Arch and RPM
+version **`2.2.15-<build>`** (no `%{?dist}` in the RPM: one package for every Fedora). A beta has Debian and RPM version
+**`2.2.15~beta<build>`** (RPM release `1`) and Arch version **`2.2.15beta<build>-1`** (pacman allows no `~`). In all three a beta sorts before the
 final version and a newer build after an older one: `vercmp 2.2.15beta2 2.2.15` and `rpm.vercmp("2.2.15~beta2",
 "2.2.15")` both give `-1`.
 
@@ -84,11 +99,11 @@ final version and a newer build after an older one: `vercmp 2.2.15beta2 2.2.15` 
 `${WINO_RELEASES_ROOT:-~/Wino Releases}/<a.b.c.0>/Linux/<build>/`:
 
 ```text
-wino-mail_<a.b.c>~beta<build>_amd64.deb              the Debian package
-wino-mail-<a.b.c>beta<build>-1-x86_64.pkg.tar.zst     the Arch package
-wino-mail-<a.b.c>~beta<build>-1.x86_64.rpm            the RPM
+wino-mail_<a.b.c>-<build>_amd64.deb                   the Debian package
+wino-mail-<a.b.c>-<build>-x86_64.pkg.tar.zst          the Arch package
+wino-mail-<a.b.c>-<build>.x86_64.rpm                  the RPM
 <each package>.sha256
-release.json      the update feed, uploaded as linux/beta/release.json
+release.json      the update feed, uploaded as linux/release.json (a beta: linux/beta/release.json)
 build.json        version, build, channel, commit and dirty flag, deb/debVersion, and per package its file, version
                   and lint result (packages.deb, packages.arch, packages.rpm)
 SHA256SUMS        the packages and both JSON files
@@ -105,8 +120,8 @@ All three install the same files; only `distribution` names its format. The Debi
 /usr/bin/wino-mail       -> ../lib/wino-mail/wino-mail
 /usr/share/applications/app.winomail.Mail.desktop
 /usr/share/icons/hicolor/<size>/apps/app.winomail.Mail.png
-/usr/share/metainfo/app.winomail.Mail.metainfo.xml (with a <release type="development"> entry)
-/usr/share/man/man1/wino-mail.1.gz, /usr/share/doc/wino-mail/{copyright,changelog.gz}
+/usr/share/metainfo/app.winomail.Mail.metainfo.xml (with a <release> entry; type="development" for a beta)
+/usr/share/man/man1/wino-mail.1.gz, /usr/share/doc/wino-mail/{copyright,changelog.Debian.gz} (changelog.gz in a beta)
 /usr/share/lintian/overrides/wino-mail
 ```
 
@@ -118,8 +133,8 @@ run time), so the rest of `Depends` is in `scripts/release/linux/deb/control.in`
 `hicolor-icon-theme` and AppStream refresh the caches. Removing the package keeps the user's data in
 `~/.local/share/wino-mail` and the keyring item.
 
-The text file `/usr/lib/wino-mail/distribution` (`channel=beta`, `package=deb|arch|rpm`, `build=<n>`) marks a packaged
-copy. Without it a build is a development build: About shows no "(Beta)", there is no update check, and telemetry is
+The text file `/usr/lib/wino-mail/distribution` (`channel=stable|beta`, `package=deb|arch|rpm`, `build=<n>`) marks a packaged
+copy. About shows "(Beta)" only for `channel=beta`. Without the file a build is a development build: there is no update check, and telemetry is
 off.
 
 The **Arch package** (`build-arch.sh`, `arch/PKGBUILD.in`, `arch/makepkg.conf`) is made by `makepkg` from a generated
@@ -155,10 +170,10 @@ automated on Linux; `Symbols/amd64` keeps what `sentry debug-files upload` would
 ## Publishing
 
 ```sh
-bash scripts/release/linux/publish-linux-release.sh --version 2.2.15.0 [--build <n>] [--dry-run]
+bash scripts/release/linux/publish-linux-release.sh --version 2.2.24.0 [--channel stable|beta] [--build <n>] [--dry-run]
 ```
 
-The Linux twin of `publish-macos-release.sh`, with the same options (`--version`, `--build`, `--output-root`,
+It publishes only builds of the chosen channel, stable by default. The Linux twin of `publish-macos-release.sh`, with the same options (`--version`, `--build`, `--output-root`,
 `--dry-run`, `--allow-older`, `--non-interactive`) and the same upload code: `curl --aws-sigv4`
 against R2's S3 API, the credentials on stdin, never on the command line. Without `--dry-run` it refuses to start unless
 `WINO_R2_ACCOUNT_ID`, `WINO_R2_ACCESS_KEY_ID` and `WINO_R2_SECRET_ACCESS_KEY` are set. It publishes the packages the
@@ -171,7 +186,14 @@ order, to the `wino-downloads` bucket:
 1. For the `.deb`, then the Arch package, then the RPM: the versioned file (then checks the public size), its
    `.sha256`, and the alias the website links to (as `macos/WinoMail.dmg`): `wino-mail_amd64.deb`,
    `wino-mail-x86_64.pkg.tar.zst`, `wino-mail.x86_64.rpm`
-2. `linux/beta/release.json`, last, and downloads it again to confirm the build
+2. `linux/release.json`, and downloads it again to confirm the build
+3. For the beta users: copies of the three packages under the old alias names in `linux/beta/`, then
+   `linux/beta/release.json`, which is the same feed with `"channel": "beta"` and the addresses of the stable packages
+
+Step 3 is needed because an installed beta reads only `linux/beta/release.json` and refuses a feed of another channel.
+It sees the stable version as an update, installs it, and reads `linux/release.json` from then on. Old links to the
+beta files also keep working. The script skips step 3 when the live beta is newer than the release. With
+`--channel beta` everything goes to `linux/beta/` and there is no step 3.
 
 `--dry-run` runs every check and lists the uploads without credentials. Each package is
 far below R2's single-request limit, so there is no multipart upload.
@@ -201,15 +223,15 @@ Native AOT cannot build `linux-x64` on Windows, so the Windows PC uses the same 
 
 ```json
 {
-  "schema": 1, "platform": "linux", "channel": "beta", "version": "2.2.15", "build": 263261530,
+  "schema": 1, "platform": "linux", "channel": "stable", "version": "2.2.15", "build": 263261530,
   "publishedUtc": "2026-11-22T15:30:00Z",
-  "notesUrl": "https://www.winomail.app", "downloadPageUrl": "https://www.winomail.app",
+  "notesUrl": "https://www.winomail.app", "downloadPageUrl": "https://www.winomail.app/download/linux",
   "packages": {
-    "deb":  { "amd64":  { "url": "https://download.winomail.app/linux/beta/wino-mail_2.2.15~beta263261530_amd64.deb",
+    "deb":  { "amd64":  { "url": "https://download.winomail.app/linux/wino-mail_2.2.15-263261530_amd64.deb",
                           "sha256": "…", "size": 55402748 } },
-    "arch": { "x86_64": { "url": "https://download.winomail.app/linux/beta/wino-mail-2.2.15beta263261530-1-x86_64.pkg.tar.zst",
+    "arch": { "x86_64": { "url": "https://download.winomail.app/linux/wino-mail-2.2.15-263261530-x86_64.pkg.tar.zst",
                           "sha256": "…", "size": 59588940 } },
-    "rpm":  { "x86_64": { "url": "https://download.winomail.app/linux/beta/wino-mail-2.2.15~beta263261530-1.x86_64.rpm",
+    "rpm":  { "x86_64": { "url": "https://download.winomail.app/linux/wino-mail-2.2.15-263261530.x86_64.rpm",
                           "sha256": "…", "size": 59638759 } }
   }
 }
@@ -218,13 +240,12 @@ Native AOT cannot build `linux-x64` on Windows, so the Windows PC uses the same 
 A copy reads only the entry of its own `package=` (`LinuxPackageKind`); `.deb` betas released before the Arch and RPM
 packages read `packages.deb` and ignore the rest, so they keep updating.
 
-`notesUrl` and `downloadPageUrl` are the website (`AppUrls.Website`), because neither the macOS appcast nor the website
-has a release-notes or Linux download page yet. Change `NOTES_URL` and `DOWNLOAD_PAGE_URL` in
-`scripts/release/linux/lib/common.sh` when such a page exists; the app opens only `https` addresses on
+`notesUrl` is the website and `downloadPageUrl` its Linux download page. Both are set in
+`scripts/release/linux/lib/common.sh` (`NOTES_URL`, `DOWNLOAD_PAGE_URL`); the app opens only `https` addresses on
 `download.winomail.app`, `winomail.app` and `www.winomail.app`.
 
-A packaged copy (`Infrastructure/Updates/LinuxUpdateService`) reads `https://download.winomail.app/linux/beta/release.json`
-60 seconds after start when the last check is older than 24 hours, and re-tests that rule every hour while it runs.
+A packaged copy (`Infrastructure/Updates/LinuxUpdateService`) reads `https://download.winomail.app/linux/release.json`
+(a beta: `linux/beta/release.json`) 60 seconds after start when the last check is older than 24 hours, and re-tests that rule every hour while it runs.
 Settings › General has **Check for updates automatically** with **Check Now**; the primary menu has **Check for
 Updates…**. A newer `(version, build)` shows **Update available** once per build. For a `.deb` or `.rpm` copy,
 **Update** downloads the package into the Downloads folder, requires the feed's size and SHA-256, and opens the file
@@ -234,18 +255,18 @@ browser and shows "The update couldn't be installed". No desktop installs Arch p
 **Update** opens `downloadPageUrl` (the package address when the feed has none), and the user updates with pacman. A copy with an unknown `package=` has no update check. The requests carry no identifier, cookie or locale;
 the User-Agent is `WinoMail-Linux/<version>`.
 
-The packages are not signed in the beta: integrity rests on HTTPS to the fixed host and the feed's SHA-256. Signed repositories (see [Later](#later)) add signatures.
+The packages are not signed: integrity rests on HTTPS to the fixed host and the feed's SHA-256. Signed repositories (see [Later](#later)) add signatures.
 
 ## What users do
 
-- **Ubuntu and Debian:** download `https://download.winomail.app/linux/beta/wino-mail_amd64.deb`, open it (App Center
+- **Ubuntu and Debian:** download `https://download.winomail.app/linux/wino-mail_amd64.deb`, open it (App Center
   installs it) or run `sudo apt install ./wino-mail_amd64.deb`. Later builds: the app offers them.
-- **Fedora:** `sudo dnf install https://download.winomail.app/linux/beta/wino-mail.x86_64.rpm`, or download it and open
+- **Fedora:** `sudo dnf install https://download.winomail.app/linux/wino-mail.x86_64.rpm`, or download it and open
   it in Software. dnf installs an unsigned package named on its command line. Later builds: the app offers them.
 - **Arch Linux and Omarchy:**
 
   ```sh
-  curl -LO https://download.winomail.app/linux/beta/wino-mail-x86_64.pkg.tar.zst
+  curl -LO https://download.winomail.app/linux/wino-mail-x86_64.pkg.tar.zst
   sudo pacman -U ./wino-mail-x86_64.pkg.tar.zst
   ```
 
@@ -256,13 +277,13 @@ The packages are not signed in the beta: integrity rests on HTTPS to the fixed h
 ## Owner test checklist
 
 Arch, Omarchy and Fedora: install with the commands above, start from the
-launcher, About shows `2.2.15 (Beta)`, Check for Updates offers a newer build (Arch: opens the download page), and
+launcher, About shows the version without "(Beta)", Check for Updates offers a newer build (Arch: opens the download page), and
 `sudo pacman -R wino-mail` or `sudo dnf remove wino-mail` leaves no package files and keeps the data.
 
 Ubuntu:
 
 On a clean Ubuntu 26.04 before the first publish: install by double click; the launcher shows the icon and "Wino Mail";
-About shows `2.2.15 (Beta)`; notifications carry the app name; `wino://` and `mailto:` open the app (after choosing it
+About shows the version without "(Beta)"; notifications carry the app name; `wino://` and `mailto:` open the app (after choosing it
 as the mail app); `.eml` files offer Open With Wino Mail; an older beta offered the new build updates through App
 Center; `sudo apt remove wino-mail` leaves no package files and keeps the data.
 
@@ -280,4 +301,3 @@ Center; `sudo apt remove wino-mail` leaves no package files and keeps the data.
 - **Signed DNF repository** (`download.winomail.app/linux/rpm`, `createrepo_c` metadata, packages signed with
   `rpmsign`, a `.repo` file shipped in a `wino-release` package): `dnf upgrade` delivers updates.
 - **Flatpak** on `org.gnome.Platform`, first from an own repository, then Flathub.
-- A stable channel (`linux/release.json`, `linux/*.deb`); beta copies keep reading `linux/beta/`.

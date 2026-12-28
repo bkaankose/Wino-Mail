@@ -7,7 +7,7 @@ of which features exist on which platform, see the matrix in [feature-map.md](fe
 Any change that adds, moves, renames or removes a user-visible feature updates this guide and the matrix in the same
 commit.
 
-Platforms: Windows, macOS, iPhone, iPad, Android, Linux (beta)
+Platforms: Windows, macOS, iPhone, iPad, Android, Linux
 
 Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(unverified)` was not confirmed in the code.
 
@@ -51,11 +51,11 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Install
 - **What:** Get Wino Mail for your device.
 - **Where:**
-  - Windows: Microsoft Store, or a sideload package that updates through App Installer.
-  - macOS: a notarized DMG that updates itself with Sparkle (app menu > "Check for Updates…"). A Mac App Store package is also built, but the website says the store listing is coming soon.
+  - Windows: Microsoft Store, or a sideload package that updates through App Installer. A beta sideload installs next to it.
+  - macOS: Mac App Store, or a notarized DMG that updates itself with Sparkle (app menu > "Check for Updates…"). A beta DMG replaces the installed app and keeps its data.
   - iPhone and iPad: App Store (release status unverified).
   - Android: Google Play is the target. Not published yet; the app is tested from local APKs.
-  - Linux (beta, amd64 only): `.deb`, an Arch Linux package and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
+  - Linux (amd64 only): `.deb`, an Arch Linux package and a Fedora RPM. Header "More" menu > "Check for Updates…"; on Arch it opens the download page.
 - **Needs:** Nothing. The app is free.
 - **Code:** `docs/releases.md`, `docs/releases-linux.md`, `docs/releases-android.md`
 

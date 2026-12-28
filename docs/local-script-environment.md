@@ -94,7 +94,7 @@ and `submit-macos-appstore.sh` uses them to sign App Store Connect API requests 
 That needs the **App Manager** role or higher.
 `WINO_RELEASES_ROOT` also applies on the Mac. Its default there is `~/Wino Releases`.
 
-## Publication to download.winomail.app (Windows Beta and sideload, macOS DMG, Linux beta)
+## Publication to download.winomail.app (Windows Beta and sideload, macOS DMG, Linux)
 
 `publish-releases.ps1` on Windows, `publish-macos-release.sh` on the Mac and `publish-linux-release.sh` on Linux or in
 WSL2 upload to the `wino-downloads` Cloudflare R2 bucket that serves `https://download.winomail.app`. Both use R2's S3-compatible API, because packages exceed the 300 MB

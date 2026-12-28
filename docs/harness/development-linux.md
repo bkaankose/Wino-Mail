@@ -2,7 +2,7 @@
 
 This is the guide for the Linux app in `src/Wino.Mail.Linux` and its solution `WinoMail.Linux.slnx` (issue #1216).
 The app is a native GTK 4 and libadwaita application written in C# through Gir.Core. It reads, composes and prints mail with the native mail renderer (`Wino.Tuval`), as the other apps do. WebKitGTK 6.0 shows only two real web pages: the Exchange organisation sign-in and the Wino Intelligence consent page. It does not use Uno, Avalonia or MAUI.
-It targets GNOME on Wayland on Fedora and Ubuntu, and adapts to tiling compositors and Omarchy (see Tiling desktops and Omarchy below). It has every mode of the other desktop apps (Mail, Calendar, Contacts, To Do, Settings, account setup and sign-in, app lock, notifications, What's New); the features Linux skips are listed in the [port plan](../linux-port-plan.md#status). It is released as a beta Debian package for amd64; packaging, the update feed and telemetry are in the [Linux release guide](../releases-linux.md). Development builds have no `distribution` file, so they never check for updates or report to Sentry.
+It targets GNOME on Wayland on Fedora and Ubuntu, and adapts to tiling compositors and Omarchy (see Tiling desktops and Omarchy below). It has every mode of the other desktop apps (Mail, Calendar, Contacts, To Do, Settings, account setup and sign-in, app lock, notifications, What's New); the features Linux skips are listed in the [port plan](../linux-port-plan.md#status). It is released for amd64 as a Debian package, an Arch package and a Fedora RPM; packaging, the update feed and telemetry are in the [Linux release guide](../releases-linux.md). Development builds have no `distribution` file, so they never check for updates or report to Sentry.
 
 Shared rules for every platform are in [AGENTS.md](../../AGENTS.md) and the [implementation rules](implementation-rules.md). The project rules are in [src/Wino.Mail.Linux/AGENTS.md](../../src/Wino.Mail.Linux/AGENTS.md), [src/Wino.Platform.Linux/AGENTS.md](../../src/Wino.Platform.Linux/AGENTS.md), [controls/Wino.Presentation.Linux/AGENTS.md](../../controls/Wino.Presentation.Linux/AGENTS.md) and [controls/Wino.Mail.Controls.Linux/AGENTS.md](../../controls/Wino.Mail.Controls.Linux/AGENTS.md).
 The port's status, the skipped features, the open handoffs to shared code and its work packages are in the [Linux port plan](../linux-port-plan.md).
@@ -285,7 +285,7 @@ Do not add such a script to the repository; each check is run ad hoc and reporte
 
 ## Known limitations
 
-- Beta only: one unsigned amd64 `.deb` with an in-app update check, no APT repository, no Flatpak and no arm64 build yet ([Linux release guide](../releases-linux.md#later)); all APIs chosen are portal-aware.
+- Unsigned amd64 packages with an in-app update check, no APT repository, no Flatpak and no arm64 build yet ([Linux release guide](../releases-linux.md#later)); all APIs chosen are portal-aware.
 - GNOME on Wayland is the reference desktop; tiling compositors and Omarchy get the desktop profile above, other desktops behave as GNOME. Wayland clients cannot place windows, so only size and maximised state are restored. The reader and composer do not take Omarchy's colours. No tray icon, no dock badge, no do-not-disturb detection.
 - Private keys of S/MIME certificates are protected by file permissions only (see System services).
 - Linux skips the features listed under "Skipped on Linux" in the [port plan](../linux-port-plan.md#4-skipped-on-linux); bugs found on Linux that live in shared code are open handoffs there.
