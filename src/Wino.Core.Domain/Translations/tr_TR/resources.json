@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Posta, Takvim, Kişiler ve Yapılacaklar arasında geçiş yaptığınızda görev çubuğu simgesini değiştirmeyin.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Her modu kendi penceresinde aç",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Posta, Takvim, Kişiler ve Yapılacaklar birlikte açık kalır. Mod değiştirici, Başlat menüsü simgeleri ve bildirimler, ilgili modun penceresini açar veya öne getirir.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "E-postaları grafik kartı olmadan çiz",
+    "SettingsAppPreferences_SoftwareRendering_Description": "E-postalar boş görünüyorsa veya titreşiyorsa bunu açın. Bu durumda e-postalar işlemci tarafından çizilir (yazılım işleme), bu yüzden kaydırma daha yavaş olabilir.",
     "SettingsAppPreferences_AiFeatures_Title": "Yapay zekâ özellikleri",
     "SettingsAppPreferences_AiFeatures_Description": "Wino'nun kendi küçük dil modeli, yazdıklarınızda ve okuduklarınızda tarihleri, saatleri ve ayrıntıları okumak için bu cihazda çalışır.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Yapay zekâ özellikleri bu cihazda desteklenmiyor.",

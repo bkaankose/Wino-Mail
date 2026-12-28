@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Không thay đổi biểu tượng trên thanh tác vụ khi bạn chuyển đổi giữa Thư, Lịch, Danh bạ và Việc cần làm.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Mở mỗi chế độ trong cửa sổ riêng",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Thư, Lịch, Người và Việc cần làm vẫn có thể mở cùng lúc. Bộ chuyển chế độ, biểu tượng trên Start menu và thông báo sẽ mở hoặc đưa đến cửa sổ của chế độ tương ứng.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Hiển thị email without không dùng card đồ họa",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Bật tùy chọn này nếu email bị trống hoặc nhấp nháy. Khi đó, email sẽ được vẽ bằng bộ xử lý (kết xuất phần mềm), vì vậy việc cuộn có thể chậm hơn.",
     "SettingsAppPreferences_AiFeatures_Title": "Tính năng AI",
     "SettingsAppPreferences_AiFeatures_Description": "Mô hình ngôn ngữ nhỏ của Wino chạy trên thiết bị này để đọc ngày, giờ và các chi tiết trong nội dung bạn nhập và đọc.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Tính năng AI không được hỗ trợ trên thiết bị này.",

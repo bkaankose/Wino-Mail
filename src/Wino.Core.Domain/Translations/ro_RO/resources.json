@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Nu schimba pictograma din bara de activități când comuți între Mail, Calendar, Contacts și To Do.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Deschide fiecare mod în fereastra proprie",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Mail, Calendar, People și To Do rămân deschise împreună. Comutatorul de moduri, pictogramele din meniul Start și notificările deschid sau aduc în prim-plan fereastra modului lor.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Afișează e-mailurile fără placa grafică",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Activați această opțiune dacă e-mailurile rămân goale sau clipesc. E-mailurile sunt apoi desenate de procesor (randare software), prin urmare derularea poate fi mai lentă.",
     "SettingsAppPreferences_AiFeatures_Title": "Funcții AI",
     "SettingsAppPreferences_AiFeatures_Description": "Modelul lingvistic de mici dimensiuni al Wino rulează pe acest dispozitiv pentru a citi date, ore și detalii din ceea ce scrii și citești.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Funcțiile AI nu sunt acceptate pe acest dispozitiv.",

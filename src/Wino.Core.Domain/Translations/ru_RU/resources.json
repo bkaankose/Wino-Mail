@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Не менять значок на панели задач при переключении между Почтой, Календарём, Контактами и задачами.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Открывать каждый режим в отдельном окне",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Почта, Календарь, Контакты и Задачи остаются открытыми одновременно. Переключатель режимов, значки в меню «Пуск» и уведомления открывают или активируют окно соответствующего режима.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Отрисовка писем без видеокарты",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Включите, если письма остаются пустыми или мерцают. Тогда письма будут отрисовываться процессором (программная отрисовка), поэтому прокрутка может работать медленнее.",
     "SettingsAppPreferences_AiFeatures_Title": "Функции ИИ",
     "SettingsAppPreferences_AiFeatures_Description": "Собственная малая языковая модель Wino работает на этом устройстве, чтобы распознавать даты, время и другие сведения в набираемом и читаемом вами тексте.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Функции ИИ не поддерживаются на этом устройстве.",

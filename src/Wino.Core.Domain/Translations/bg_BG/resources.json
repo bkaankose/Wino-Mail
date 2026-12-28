@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Не променяйте иконата в лентата на задачите, когато превключвате между Поща, Календар, Контакти и Задачи.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Отваряне на всеки режим в отделен прозорец",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Поща, Календар, Хора и Задачи остават отворени едновременно. Превключвателят на режими, иконите в менюто Старт и известията отварят или активират прозореца на съответния режим.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Показване на имейлите без графичната карта",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Включете това, ако имейлите остават празни или мигат. Тогава имейлите се изчертават от процесора (софтуерно изчертаване), така че превъртането може да бъде по-бавно.",
     "SettingsAppPreferences_AiFeatures_Title": "Функции с изкуствен интелект",
     "SettingsAppPreferences_AiFeatures_Description": "Собственият малък езиков модел на Wino работи на това устройство, за да разчита дати, часове и подробности в това, което пишете и четете.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Функциите с изкуствен интелект не се поддържат на това устройство.",

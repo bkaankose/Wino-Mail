@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Ne pas modifier l’icône dans la barre des tâches lorsque vous passez de Courrier à Calendrier, Contacts ou Tâches, et inversement.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Ouvrir chaque mode dans sa propre fenêtre",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Courrier, Agenda, Contacts et Tâches restent ouverts ensemble. Le sélecteur de mode, les icônes du menu Démarrer et les notifications ouvrent ou activent la fenêtre de leur mode.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Afficher les e-mails sans la carte graphique",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Activez cette option si les e-mails restent vides ou scintillent. Les e-mails sont alors dessinés par le processeur (rendu logiciel), ce qui peut ralentir le défilement.",
     "SettingsAppPreferences_AiFeatures_Title": "Fonctionnalités d’IA",
     "SettingsAppPreferences_AiFeatures_Description": "Le petit modèle de langage de Wino s’exécute sur cet appareil pour lire les dates, heures et détails de ce que vous saisissez et lisez.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Les fonctionnalités d’IA ne sont pas prises en charge sur cet appareil.",

@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "No canviïs la icona de la barra de tasques quan canviïs entre Correu, Calendari, Contactes i To Do.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Obre cada mode en la seva pròpia finestra",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Correu, Calendari, Persones i Tasques es mantenen oberts junts. El selector de mode, les icones del menú Inici i les notificacions obren o activen la finestra del seu mode.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Dibuixa els correus sense la targeta gràfica",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Activa aquesta opció si els correus es mantenen en blanc o parpellegen. Llavors els correus es dibuixaran amb el processador (renderització per programari), de manera que el desplaçament pot ser més lent.",
     "SettingsAppPreferences_AiFeatures_Title": "Funcions d’IA",
     "SettingsAppPreferences_AiFeatures_Description": "El petit model de llenguatge propi de Wino s’executa en aquest dispositiu per llegir dates, hores i detalls del que escrius i llegeixes.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Les funcions d’IA no són compatibles amb aquest dispositiu.",

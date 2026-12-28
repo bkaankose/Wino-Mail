@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Nekeisti užduočių juostos piktogramos, kai perjungiate paštą, kalendorių, kontaktus ir užduotis.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Atidaryti kiekvieną režimą atskirame lange",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Paštas, Kalendorius, Asmenys ir Atlikti lieka atidaryti kartu. Režimų perjungiklis, Pradžios meniu piktogramos ir pranešimai atidaro arba aktyvina savo režimo langą.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Rodyti laiškus be vaizdo plokštės",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Įjunkite, jei laiškai lieka tušti arba mirgа. Tada laiškus piešia procesorius (programinis atvaizdavimas), todėl slinkimas gali būti lėtesnis.",
     "SettingsAppPreferences_AiFeatures_Title": "DI funkcijos",
     "SettingsAppPreferences_AiFeatures_Description": "Šiame įrenginyje veikia nedidelis Wino kalbos modelis, kuris perskaito datas, laiką ir išsamią informaciją tame, ką rašote ir skaitote.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "DI funkcijos šiame įrenginyje nepalaikomos.",

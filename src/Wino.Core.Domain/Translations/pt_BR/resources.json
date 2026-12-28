@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Não alterar o ícone na barra de tarefas ao alternar entre Email, Calendário, Contatos e Tarefas.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Abrir cada modo em sua própria janela",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Email, Calendário, Pessoas e Tarefas permanecem abertos juntos. O alternador de modo, os ícones do menu Iniciar e as notificações abrem ou focalizam a janela do respectivo modo.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Renderizar e-mails sem a placa de vídeo",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Ative esta opção se os e-mails ficarem em branco ou piscarem. Assim, os e-mails são desenhados pelo processador (renderização por software), e a rolagem pode ficar mais lenta.",
     "SettingsAppPreferences_AiFeatures_Title": "Recursos de IA",
     "SettingsAppPreferences_AiFeatures_Description": "O próprio modelo de linguagem pequeno do Wino é executado neste dispositivo para ler datas, horários e detalhes no que você digita e lê.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Os recursos de IA não são compatíveis com este dispositivo.",
