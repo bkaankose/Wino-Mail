@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Serilog;
@@ -67,7 +68,9 @@ internal sealed partial class CommandPaletteHost : ICommandPaletteHost
     public event EventHandler Deactivated = delegate { };
 
     public bool CanOpen
-        => !_appLock.IsLocked && _windowManager.GetWindow(WinoWindowKind.Shell) is IWinoShellWindow { IsAppLocked: false };
+        => !_appLock.IsLocked && ShellWindows.Current is { IsAppLocked: false };
+
+    private ShellWindowRegistry ShellWindows => _services.GetRequiredService<ShellWindowRegistry>();
 
     /// <summary>
     /// Starts the palette for this process. Call on the UI thread; repeated calls do nothing. The window itself is
@@ -169,7 +172,7 @@ internal sealed partial class CommandPaletteHost : ICommandPaletteHost
         if (IslandPopupWindow.IsOwnProcessWindow(foreground) && foreground != _window?.Handle && GetAncestor(foreground, GaRoot) == foreground)
             return foreground;
 
-        var window = _windowManager.ActiveWindow ?? _windowManager.GetWindow(WinoWindowKind.Shell);
+        var window = _windowManager.ActiveWindow ?? ShellWindows.Current;
         return window is null ? nint.Zero : WinRT.Interop.WindowNative.GetWindowHandle(window);
     }
 

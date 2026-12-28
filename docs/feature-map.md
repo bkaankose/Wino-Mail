@@ -150,6 +150,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | [Switching apps](feature-guide.md#switching-apps) | Move between Mail, Calendar, People and To Do. | yes | yes | yes | yes | yes | yes |
 | [Show or hide app modes](feature-guide.md#show-or-hide-app-modes) | Choose which modes the app switcher shows. | yes | yes | ? | ? | ? | yes |
+| [Modes in their own windows](feature-guide.md#modes-in-their-own-windows) | Open Mail, Calendar, People or To Do in a window of its own, one window per mode. | yes | no | no | no | no | no |
 | [Separate taskbar entries per mode (Windows)](feature-guide.md#separate-taskbar-entries-per-mode-windows) | A taskbar icon for each mode. | yes | no | no | no | no | no |
 
 ## Wino Intelligence

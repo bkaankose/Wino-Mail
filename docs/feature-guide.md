@@ -1095,6 +1095,14 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/PersonalizationPage.xaml`
 
+### Modes in their own windows
+- **What:** Mail, Calendar, People, To Do and Settings can each have a window of their own, all in one running app. A mode has at most one window: asking for a mode that already has a window brings that window to the front instead of switching another one.
+- **Where:**
+  - Windows: right-click a mode in the app switcher > "Open in new window" (not offered for Settings or the window's own mode). Picking a mode in the switcher that another window shows focuses that window. Holding Ctrl while launching Mail, Calendar, People or To Do when Wino already runs opens that mode in its own window, or focuses its window, also with the setting below off. Launching a mode from the taskbar, Start or a jump list focuses its window when it has one. Closing one of several windows only closes that window. Settings > General > General > "Open each mode in its own window" (off by default) always uses separate windows: the switcher, Start entries and notifications open or focus the window of their mode. Each mode then remembers its own window position.
+  - macOS, iPhone, iPad, Android, Linux: not available.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.WinUI/Services/ShellWindowRegistry.cs`, `src/Wino.Mail.WinUI/Models/ShellWindowState.cs`, `src/Wino.Mail.WinUI/Services/NavigationService.cs` (`IShellWindowNavigation.ActivateMode`), `src/Wino.Mail.WinUI/Controls/AppModeSwitcherControl.xaml`
+
 ### Separate taskbar entries per mode (Windows)
 - **What:** Each mode can have its own taskbar icon. "Keep taskbar icon when switching modes" turns this off.
 - **Where:** Windows only: Settings > General > General.
@@ -1348,7 +1356,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Companion (system tray / menu bar)
 - **What:** A small "Wino at a glance" window. It shows calendar events, unread messages (with Mark read and Archive), tasks ("My Day" or "Based on due date") and favorite contacts, and has a "Global companion shortcut".
 - **Where:**
-  - Windows: Settings > General > Companion; open it from the tray icon.
+  - Windows: Settings > General > Companion; open it from the tray icon. Right-click the icon to open Wino Mail, Wino Calendar, Wino People, or Wino To Do. A hidden mode is left off the menu. With separate mode windows on, each item opens that mode's window.
   - macOS: same page; open it from the menu bar icon. Right-click the icon to open Wino Mail or Wino Calendar.
   - Other platforms: not available.
 - **Needs:** Nothing.

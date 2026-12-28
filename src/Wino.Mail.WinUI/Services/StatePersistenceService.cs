@@ -1,12 +1,18 @@
 using System;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.Extensions.DependencyInjection;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
-using Wino.Mail.WinUI;
+using Wino.Mail.WinUI.Models;
 
 namespace Wino.Mail.WinUI.Services;
 
+/// <summary>
+/// The shared state contract over the Windows shell windows. The mode, the titles and the reader flags belong to each
+/// window (<see cref="ShellWindowState"/>); this service reads and writes them for callers that know no window, and
+/// raises no change notification for them. Windows code listens to its own window's state instead.
+/// </summary>
 public partial class StatePersistenceService : ObservableObject, IStatePersistanceService
 {
     public event EventHandler<string?>? StatePropertyChanged;
@@ -16,51 +22,68 @@ public partial class StatePersistenceService : ObservableObject, IStatePersistan
     private const string AppModeTitleKey = nameof(AppModeTitle);
 
     private readonly IConfigurationService _configurationService;
+    private readonly IServiceProvider _services;
+    private ShellWindowRegistry? _shellWindows;
 
-    public StatePersistenceService(IConfigurationService configurationService)
+    // The last values written, returned while no shell window exists.
+    private readonly ShellWindowState _lastKnownState = new();
+
+    public StatePersistenceService(IConfigurationService configurationService, IServiceProvider services)
     {
         _configurationService = configurationService;
+        _services = services;
 
         _openPaneLength = _configurationService.Get(OpenPaneLengthKey, 340d);
         _mailListPaneLength = _configurationService.Get(MailListPaneLengthKey, 420d);
-        _appModeTitle = Wino.NotificationHost.Contracts.ReleaseIdentity.Current.DisplayNames["Mail"];
+        _lastKnownState.AppModeTitle = Wino.NotificationHost.Contracts.ReleaseIdentity.Current.DisplayNames["Mail"];
         _calendarDisplayType = EnsureValidCalendarDisplayType(_configurationService.Get(nameof(CalendarDisplayType), CalendarDisplayType.Week));
         _dayDisplayCount = _configurationService.Get(nameof(DayDisplayCount), 1);
 
         PropertyChanged += ServicePropertyChanged;
     }
 
-    private void ServicePropertyChanged(object? sender, PropertyChangedEventArgs e) => StatePropertyChanged?.Invoke(this, e?.PropertyName ?? string.Empty);
+    private ShellWindowRegistry ShellWindows => _shellWindows ??= _services.GetRequiredService<ShellWindowRegistry>();
 
-    private WinoApplicationMode applicationMode = WinoApplicationMode.Mail;
+    private ShellWindowState CurrentState => ShellWindows.Current?.State ?? _lastKnownState;
+
+    // Only the mail mode's view models and pages write the reader flags and the folder subtitle, so they go to the
+    // window that shows Mail. Without one the value is dropped, never written into another mode's window.
+    private ShellWindowState? MailState => ShellWindows.Find(WinoApplicationMode.Mail)?.State;
+
+    private void ServicePropertyChanged(object? sender, PropertyChangedEventArgs e) => StatePropertyChanged?.Invoke(this, e?.PropertyName ?? string.Empty);
 
     public WinoApplicationMode ApplicationMode
     {
-        get => applicationMode;
-        set => SetProperty(ref applicationMode, value);
-    }
-
-    private bool isEventDetailsVisible;
-
-    public bool IsEventDetailsVisible
-    {
-        get => isEventDetailsVisible;
+        get => CurrentState.Mode;
         set
         {
-            if (SetProperty(ref isEventDetailsVisible, value))
-            {
-                IsReaderNarrowed = value;
-                IsReadingMail = value;
-            }
+            _lastKnownState.Mode = value;
+            CurrentState.Mode = value;
         }
     }
 
-    private bool isReadingMail;
+    public bool IsModeShown(WinoApplicationMode mode) => ShellWindows.Find(mode) != null;
+
+    public bool IsEventDetailsVisible
+    {
+        get => CurrentState.IsEventDetailsVisible;
+        set
+        {
+            _lastKnownState.IsEventDetailsVisible = value;
+            CurrentState.IsEventDetailsVisible = value;
+        }
+    }
 
     public bool IsReadingMail
     {
-        get => isReadingMail;
-        set => SetProperty(ref isReadingMail, value);
+        get => (MailState ?? _lastKnownState).IsReadingMail;
+        set
+        {
+            _lastKnownState.IsReadingMail = value;
+
+            if (MailState is { } state)
+                state.IsReadingMail = value;
+        }
     }
 
     private bool shouldShiftMailRenderingDesign;
@@ -71,41 +94,38 @@ public partial class StatePersistenceService : ObservableObject, IStatePersistan
         set { shouldShiftMailRenderingDesign = value; }
     }
 
-    private bool isReaderNarrowed;
-
     public bool IsReaderNarrowed
     {
-        get => isReaderNarrowed;
-        set => SetProperty(ref isReaderNarrowed, value);
-    }
-
-    private string coreWindowTitle = string.Empty;
-
-    public string CoreWindowTitle
-    {
-        get => coreWindowTitle;
+        get => (MailState ?? _lastKnownState).IsReaderNarrowed;
         set
         {
-            if (SetProperty(ref coreWindowTitle, value))
-            {
-                UpdateAppCoreWindowTitle();
-                UpdateAppWindowTitle();
-            }
+            _lastKnownState.IsReaderNarrowed = value;
+
+            if (MailState is { } state)
+                state.IsReaderNarrowed = value;
         }
     }
 
-    private string _appModeTitle;
+    public string CoreWindowTitle
+    {
+        get => CurrentState.CoreWindowTitle;
+        set
+        {
+            _lastKnownState.CoreWindowTitle = value;
+
+            if (MailState is { } state)
+                state.CoreWindowTitle = value;
+        }
+    }
 
     public string AppModeTitle
     {
-        get => _appModeTitle;
+        get => CurrentState.AppModeTitle;
         set
         {
-            if (SetProperty(ref _appModeTitle, value))
-            {
-                _configurationService.Set(AppModeTitleKey, value);
-                UpdateAppWindowTitle();
-            }
+            _lastKnownState.AppModeTitle = value;
+            CurrentState.AppModeTitle = value;
+            _configurationService.Set(AppModeTitleKey, value);
         }
     }
 
@@ -161,29 +181,6 @@ public partial class StatePersistenceService : ObservableObject, IStatePersistan
                 _configurationService.Set(nameof(DayDisplayCount), value);
             }
         }
-    }
-
-    private void UpdateAppCoreWindowTitle()
-    {
-        OnPropertyChanged(nameof(CoreWindowTitle));
-    }
-
-    private void UpdateAppWindowTitle()
-    {
-        if (WinoApplication.MainWindow != null)
-        {
-            WinoApplication.MainWindow.Title = BuildWindowTitle();
-        }
-    }
-
-    private string BuildWindowTitle()
-    {
-        if (string.IsNullOrWhiteSpace(CoreWindowTitle))
-        {
-            return AppModeTitle;
-        }
-
-        return $"{AppModeTitle} - {CoreWindowTitle}";
     }
 
     private static CalendarDisplayType EnsureValidCalendarDisplayType(CalendarDisplayType displayType)

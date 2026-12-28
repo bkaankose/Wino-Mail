@@ -103,7 +103,7 @@ public partial class App : IApplicationLifecycleHost, IApplicationShellHost
 
     // A locked shell window has not shown its shell yet, so a message opens through the launch parameter as in a new window.
     bool IApplicationShellHost.IsShellActive(WinoApplicationMode mode)
-        => HasShellWindow() && !IsShellWindowLocked() && Services.GetRequiredService<IStatePersistanceService>().ApplicationMode == mode;
+        => ShellWindows.Find(mode) is { IsAppLocked: false };
 
     async Task<bool> IApplicationShellHost.EnsureShellAsync(WinoApplicationMode mode, object? parameter)
         => (await EnsureShellWindowAsync(mode, activateWindow: true, activationParameter: parameter)).ShellWindow != null;

@@ -12,25 +12,31 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Messaging.Client.Shell;
 using Wino.Core.Domain.Models.Accounts;
 using Wino.Mail.Controls.ModeSwitcher;
+using Wino.Mail.WinUI.Interfaces;
+using Wino.Mail.WinUI.Models;
+using Wino.Mail.WinUI.Services;
 
 namespace Wino.Mail.WinUI.Controls;
 
 /// <summary>
 /// Hosts the library's <see cref="WinoModeSwitcher"/> in the navigation pane footer. It maps
 /// the switcher items to <see cref="WinoApplicationMode"/>, hides the modes no account
-/// provides, mirrors the persisted application mode as the selection, and navigates when
-/// the user picks a mode.
+/// provides, mirrors the mode of the window it is in as the selection, and switches that
+/// window when the user picks a mode another window does not show.
 /// </summary>
 public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<LanguageChanged>
 {
     private readonly IStatePersistanceService _statePersistenceService;
-    private readonly INavigationService _navigationService;
+    private readonly IShellWindowNavigation _shellNavigation;
+    private readonly ShellWindowRegistry _shellWindows;
     private readonly IAppModeReadinessService _readinessService;
     private readonly IPreferencesService _preferencesService;
     private readonly WinoModeSwitcherItem[] _modeItems;
 
     private AppModeVisibility? _visibility;
     private int _visibilityRequestId;
+    private ShellWindow? _window;
+    private WinoApplicationMode? _contextMode;
 
     [GeneratedDependencyProperty(DefaultValue = Orientation.Horizontal)]
     public partial Orientation Orientation { get; set; }
@@ -38,7 +44,8 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     public AppModeSwitcherControl()
     {
         _statePersistenceService = WinoApplication.Current.Services.GetRequiredService<IStatePersistanceService>();
-        _navigationService = WinoApplication.Current.Services.GetRequiredService<INavigationService>();
+        _shellNavigation = WinoApplication.Current.Services.GetRequiredService<IShellWindowNavigation>();
+        _shellWindows = WinoApplication.Current.Services.GetRequiredService<ShellWindowRegistry>();
         _readinessService = WinoApplication.Current.Services.GetRequiredService<IAppModeReadinessService>();
         _preferencesService = WinoApplication.Current.Services.GetRequiredService<IPreferencesService>();
 
@@ -62,13 +69,21 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         ContactsModeItem.Label = Translator.ContactsPage_Title;
         ToDoModeItem.Label = Translator.ToDoPage_Title;
         SettingsModeItem.Label = Translator.MenuSettings;
+        OpenInNewWindowItem.Text = Translator.AppModeSwitcher_OpenInNewWindow;
     }
+
+    private WinoApplicationMode CurrentMode => _window?.State.Mode ?? _statePersistenceService.ApplicationMode;
 
     partial void OnOrientationPropertyChanged(DependencyPropertyChangedEventArgs e) => Switcher.Orientation = Orientation;
 
     private void ControlLoaded(object sender, RoutedEventArgs e)
     {
-        _statePersistenceService.StatePropertyChanged += StatePropertyChanged;
+        DetachWindow();
+        _window = _shellWindows.FindFor(XamlRoot);
+
+        if (_window != null)
+            _window.State.PropertyChanged += WindowStatePropertyChanged;
+
         _readinessService.ReadinessInvalidated += ReadinessInvalidated;
         _preferencesService.PreferenceChanged += PreferenceChanged;
 
@@ -80,7 +95,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
 
     private void ControlUnloaded(object sender, RoutedEventArgs e)
     {
-        _statePersistenceService.StatePropertyChanged -= StatePropertyChanged;
+        DetachWindow();
         _readinessService.ReadinessInvalidated -= ReadinessInvalidated;
         _preferencesService.PreferenceChanged -= PreferenceChanged;
     }
@@ -106,12 +121,20 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
             _ => WinoModeSwitcherSelectionStyle.IndicatorOnly,
         };
 
-    private void StatePropertyChanged(object sender, string propertyName)
+    private void DetachWindow()
     {
-        if (propertyName != nameof(IStatePersistanceService.ApplicationMode))
+        if (_window != null)
+            _window.State.PropertyChanged -= WindowStatePropertyChanged;
+
+        _window = null;
+    }
+
+    private void WindowStatePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(ShellWindowState.Mode))
             return;
 
-        DispatcherQueue.TryEnqueue(() => UpdateSelection(_statePersistenceService.ApplicationMode));
+        DispatcherQueue.TryEnqueue(() => UpdateSelection(CurrentMode));
     }
 
     private void ReadinessInvalidated(object sender, EventArgs e) => _ = RefreshVisibilityAsync();
@@ -149,7 +172,7 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
         }
 
         Switcher.Visibility = Visibility.Visible;
-        UpdateSelection(_statePersistenceService.ApplicationMode);
+        UpdateSelection(CurrentMode);
     }
 
     private void UpdateSelection(WinoApplicationMode mode)
@@ -162,10 +185,39 @@ public sealed partial class AppModeSwitcherControl : UserControl, IRecipient<Lan
     {
         var mode = GetMode(e.Item);
 
-        if (mode == _statePersistenceService.ApplicationMode)
+        if (mode == CurrentMode || _window == null)
             return;
 
-        _navigationService.ChangeApplicationMode(mode);
+        // A mode another window shows is focused there, and this window keeps its own mode. The switcher has
+        // already selected the picked item, so the selection follows the window again.
+        _shellNavigation.ActivateMode(_window, mode, null);
+        UpdateSelection(CurrentMode);
+    }
+
+    private void SwitcherItemContextRequested(object? sender, WinoModeSwitcherItemContextRequestedEventArgs e)
+    {
+        var mode = GetMode(e.Item);
+
+        if (mode == WinoApplicationMode.Settings || mode == CurrentMode)
+            return;
+
+        _contextMode = mode;
+
+        if (e.Position is { } position)
+            ModeItemFlyout.ShowAt(e.Anchor, position);
+        else
+            ModeItemFlyout.ShowAt(e.Anchor);
+
+        e.Handled = true;
+    }
+
+    private void OpenInNewWindowClicked(object sender, RoutedEventArgs e)
+    {
+        if (_contextMode is not { } mode)
+            return;
+
+        _contextMode = null;
+        _ = ((App)Application.Current).OpenModeInOwnWindowAsync(mode);
     }
 
     private WinoApplicationMode GetMode(WinoModeSwitcherItem item)

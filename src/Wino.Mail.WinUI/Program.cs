@@ -17,12 +17,11 @@ namespace Wino.Mail.WinUI;
 public class Program
 {
     private static string SingleInstanceKey => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.SingleInstanceKey;
-    private static string ForceAlternateModeSignalEventName => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.AlternateModeEventName;
+    private static string OwnWindowSignalEventName => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.OwnWindowEventName;
     private static string MailHostRunningMutexName => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.MailHostMutexName;
     private const int VkControl = 0x11;
 
-    private static bool _forceAlternateModeOnLaunch;
-    private static EventWaitHandle? _forceAlternateModeSignalHandle;
+    private static EventWaitHandle? _ownWindowSignalHandle;
     private static Mutex? _mailHostRunningMutex;
     private static PendingBootstrapActivation? _pendingBootstrapActivation;
 
@@ -92,22 +91,22 @@ public class Program
     private static bool DecideRedirection(AppActivationArguments args)
     {
         bool isRedirect = false;
-        _forceAlternateModeOnLaunch = args.Kind == ExtendedActivationKind.Launch && IsCtrlKeyDown();
+        var opensOwnWindow = args.Kind == ExtendedActivationKind.Launch && IsCtrlKeyDown();
 
         AppInstance keyInstance = AppInstance.FindOrRegisterForKey(SingleInstanceKey);
 
         if (keyInstance.IsCurrent)
         {
-            EnsureAlternateModeOverrideSignalHandle();
+            EnsureOwnWindowSignalHandle();
             keyInstance.Activated += OnActivated;
         }
         else
         {
             isRedirect = true;
 
-            if (_forceAlternateModeOnLaunch)
+            if (opensOwnWindow)
             {
-                SignalForceAlternateMode();
+                SignalOwnWindow();
             }
 
             RedirectedLaunchActivationOverride.QueueIfNeeded(args);
@@ -196,25 +195,16 @@ public class Program
 
     private static IntPtr redirectEventHandle = IntPtr.Zero;
 
-    public static bool TryConsumeCurrentProcessAlternateModeOverride()
-    {
-        if (!_forceAlternateModeOnLaunch)
-            return false;
-
-        _forceAlternateModeOnLaunch = false;
-        return true;
-    }
-
-    public static bool TryConsumeRedirectedAlternateModeOverride()
+    public static bool TryConsumeOwnWindowRequest()
     {
         try
         {
-            if (_forceAlternateModeSignalHandle != null)
+            if (_ownWindowSignalHandle != null)
             {
-                return _forceAlternateModeSignalHandle.WaitOne(0);
+                return _ownWindowSignalHandle.WaitOne(0);
             }
 
-            if (!EventWaitHandle.TryOpenExisting(ForceAlternateModeSignalEventName, out EventWaitHandle? signal))
+            if (!EventWaitHandle.TryOpenExisting(OwnWindowSignalEventName, out EventWaitHandle? signal))
                 return false;
 
             using (signal)
@@ -230,26 +220,26 @@ public class Program
 
     private static bool IsCtrlKeyDown() => (GetAsyncKeyState(VkControl) & 0x8000) != 0;
 
-    private static void EnsureAlternateModeOverrideSignalHandle()
+    private static void EnsureOwnWindowSignalHandle()
     {
-        if (_forceAlternateModeSignalHandle != null)
+        if (_ownWindowSignalHandle != null)
             return;
 
         try
         {
-            _forceAlternateModeSignalHandle = new EventWaitHandle(false, EventResetMode.AutoReset, ForceAlternateModeSignalEventName);
+            _ownWindowSignalHandle = new EventWaitHandle(false, EventResetMode.AutoReset, OwnWindowSignalEventName);
         }
         catch
         {
-            _forceAlternateModeSignalHandle = null;
+            _ownWindowSignalHandle = null;
         }
     }
 
-    private static void SignalForceAlternateMode()
+    private static void SignalOwnWindow()
     {
         try
         {
-            if (EventWaitHandle.TryOpenExisting(ForceAlternateModeSignalEventName, out EventWaitHandle? signal))
+            if (EventWaitHandle.TryOpenExisting(OwnWindowSignalEventName, out EventWaitHandle? signal))
             {
                 using (signal)
                 {
@@ -259,7 +249,7 @@ public class Program
                 return;
             }
 
-            using EventWaitHandle fallbackSignal = new(false, EventResetMode.AutoReset, ForceAlternateModeSignalEventName);
+            using EventWaitHandle fallbackSignal = new(false, EventResetMode.AutoReset, OwnWindowSignalEventName);
             fallbackSignal.Set();
         }
         catch
@@ -311,9 +301,6 @@ public class Program
         // We need to notify the App to handle the activation (e.g., bring window to front, handle protocol).
         if (Application.Current is App app)
         {
-            // Restore an existing managed window immediately. The complete activation route still
-            // runs below to process mode changes, protocols, notifications, or window creation.
-            app.TryActivateExistingWindowForRedirectedActivation(args);
             app.HandleRedirectedActivation(args);
         }
     }

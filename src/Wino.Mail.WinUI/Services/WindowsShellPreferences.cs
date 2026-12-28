@@ -23,6 +23,16 @@ public sealed class WindowsShellPreferences(IConfigurationService configurationS
         set => configurationService.Set(AppModeTaskbarIconSwitchDisabledKey, value);
     }
 
+    /// <summary>
+    /// Mail, Calendar, Contacts and To Do each open in a window of their own. Off, a mode opens in the current window
+    /// unless the user asks for a new one. Windows that are open when it changes stay open.
+    /// </summary>
+    public bool IsSeparateModeWindowsEnabled
+    {
+        get => configurationService.Get(nameof(IsSeparateModeWindowsEnabled), false);
+        set => configurationService.Set(nameof(IsSeparateModeWindowsEnabled), value);
+    }
+
     /// <summary>When off, widgets show an Enable widgets button and nothing updates them.</summary>
     public bool IsWinoWidgetsEnabled
     {

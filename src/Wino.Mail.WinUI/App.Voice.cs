@@ -92,8 +92,7 @@ public partial class App
     /// </summary>
     private async Task EnsureMailShellReadyAsync()
     {
-        var wasMailMode = HasShellWindow()
-            && Services.GetRequiredService<IStatePersistanceService>().ApplicationMode == WinoApplicationMode.Mail;
+        var wasMailMode = ShellWindows.Find(WinoApplicationMode.Mail) != null;
 
         await EnsureShellWindowAsync(WinoApplicationMode.Mail, activateWindow: true);
         if (wasMailMode)
