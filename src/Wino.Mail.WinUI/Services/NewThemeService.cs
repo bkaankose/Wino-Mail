@@ -419,12 +419,28 @@ public class NewThemeService : INewThemeService
     {
         backdropType = ContrastThemeHelper.IsActive ? WindowBackdropType.None : NormalizeBackdropType(backdropType);
 
-        if (GetThemeWindow() is not WindowEx windowEx)
+        if (GetThemeWindow() is not WindowEx activeWindow)
         {
             Debug.WriteLine("No active WindowEx found, cannot apply backdrop");
             return;
         }
 
+        var changed = ApplyBackdropTo(activeWindow, backdropType);
+
+        // Every shell window shows the same backdrop; each one is a separate top-level window.
+        foreach (var window in _windowManager.GetWindows())
+        {
+            if (window is IWinoShellWindow && !ReferenceEquals(window, activeWindow))
+                changed |= ApplyBackdropTo(window, backdropType);
+        }
+
+        if (changed)
+            BackdropChanged?.Invoke(this, backdropType);
+    }
+
+    [DynamicWindowsRuntimeCast(typeof(DesktopAcrylicBackdrop))]
+    private static bool ApplyBackdropTo(WindowEx windowEx, WindowBackdropType backdropType)
+    {
         try
         {
             // Keep an existing backdrop connected when restoring an already themed window.
@@ -438,7 +454,7 @@ public class NewThemeService : INewThemeService
             };
 
             if (matchesCurrentBackdrop)
-                return;
+                return false;
 
             Microsoft.UI.Xaml.Media.SystemBackdrop? backdrop = backdropType switch
             {
@@ -453,15 +469,16 @@ public class NewThemeService : INewThemeService
             {
                 windowEx.SystemBackdrop = backdrop;
 
-                BackdropChanged?.Invoke(this, backdropType);
-
                 Debug.WriteLine($"Applied backdrop: {backdropType}");
+                return true;
             }
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"Failed to apply backdrop {backdropType}: {ex.Message}");
         }
+
+        return false;
     }
 
     public async Task SetAccentColorAsync(string hexColor, bool preserveTheme = true)
@@ -507,6 +524,12 @@ public class NewThemeService : INewThemeService
 
             var isDarkTheme = _underlyingThemeService.IsUnderlyingThemeDark();
             SystemCaptionButtonColorHelper.Apply(mainWindow.AppWindow.TitleBar, isDarkTheme);
+
+            foreach (var window in _windowManager.GetWindows())
+            {
+                if (window is IWinoShellWindow && !ReferenceEquals(window, mainWindow))
+                    SystemCaptionButtonColorHelper.Apply(window.AppWindow.TitleBar, isDarkTheme);
+            }
 
             Debug.WriteLine($"Updated title bar button colors for {(isDarkTheme ? "dark" : "light")} theme");
         });

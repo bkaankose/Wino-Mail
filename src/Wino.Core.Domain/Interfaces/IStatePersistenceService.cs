@@ -35,6 +35,12 @@ public interface IStatePersistanceService : INotifyPropertyChanged
     WinoApplicationMode ApplicationMode { get; set; }
 
     /// <summary>
+    /// Whether the mode is on screen. A platform that shows modes in several windows asks every window, not only the
+    /// current one.
+    /// </summary>
+    bool IsModeShown(WinoApplicationMode mode) => ApplicationMode == mode;
+
+    /// <summary>
     /// Whether event details page is visible in Calendar mode.
     /// </summary>
     bool IsEventDetailsVisible { get; set; }

@@ -88,7 +88,8 @@ internal readonly record struct RedirectedActivationRoute(
     IReadOnlyList<string>? FilePaths = null,
     NotificationHostActivation? ForwardedNotificationActivation = null,
     NotificationActivationRoute NotificationRoute = default,
-    Uri? WinoAccountAuthCallback = null);
+    Uri? WinoAccountAuthCallback = null,
+    bool OpenInOwnWindow = false);
 
 internal static class ActivationPathNames
 {

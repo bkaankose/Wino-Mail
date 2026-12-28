@@ -552,8 +552,12 @@ public sealed partial class SettingsPage : SettingsPageAbstract,
 
     private void UpdateWindowTitle()
     {
+        // Settings lives in one window; its subtitle belongs to that window, not to the window that shows Mail.
+        if (WinoApplication.Current.Services.GetRequiredService<Services.ShellWindowRegistry>().Find(WinoApplicationMode.Settings) is not { } settingsWindow)
+            return;
+
         var activeTitle = PageHistory.LastOrDefault()?.Title;
-        ViewModel.StatePersistenceService.CoreWindowTitle = string.IsNullOrWhiteSpace(activeTitle) ||
+        settingsWindow.State.CoreWindowTitle = string.IsNullOrWhiteSpace(activeTitle) ||
                                                              string.Equals(activeTitle, Translator.MenuSettings, StringComparison.Ordinal)
             ? string.Empty
             : activeTitle;

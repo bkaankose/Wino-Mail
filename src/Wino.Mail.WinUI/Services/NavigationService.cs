@@ -3,8 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
+using Serilog;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
@@ -21,26 +23,31 @@ using Wino.Mail.WinUI.Views.Mail;
 
 namespace Wino.Mail.WinUI.Services;
 
-public class NavigationService : INavigationService
+public class NavigationService : INavigationService, IShellWindowNavigation
 {
-    private readonly IStatePersistanceService _statePersistanceService;
+    private const string AppModeTitleKey = "AppModeTitle";
+
     private readonly IDispatcher _dispatcher;
     private readonly IWinoWindowManager _windowManager;
+    private readonly ShellWindowRegistry _shellWindows;
+    private readonly IConfigurationService _configurationService;
+    private readonly WindowsShellPreferences _shellPreferences;
     private readonly NavigationReentryRuleSet _reentryRules;
     private readonly IAppLockService _appLockService;
 
-    private NavigationTransitionInfo? _pendingInnerShellTransition;
-    private NavigationResult? _pendingNavigationResult;
-
-    public NavigationService(IStatePersistanceService statePersistanceService,
-                             IDispatcher dispatcher,
+    public NavigationService(IDispatcher dispatcher,
                              IWinoWindowManager windowManager,
+                             ShellWindowRegistry shellWindows,
+                             IConfigurationService configurationService,
+                             WindowsShellPreferences shellPreferences,
                              IEnumerable<INavigationReentryRule> reentryRules,
                              IAppLockService appLockService)
     {
-        _statePersistanceService = statePersistanceService;
         _dispatcher = dispatcher;
         _windowManager = windowManager;
+        _shellWindows = shellWindows;
+        _configurationService = configurationService;
+        _shellPreferences = shellPreferences;
         _reentryRules = new NavigationReentryRuleSet(reentryRules);
         _appLockService = appLockService;
     }
@@ -69,86 +76,87 @@ public class NavigationService : INavigationService
         return result;
     }
 
-    private void ExecuteOnNavigationThread(Action action)
+    private Task<bool> ExecuteOnNavigationThreadAsync(Func<Task<bool>> action)
     {
         if (IsOnNavigationThread())
-        {
-            action();
-            return;
-        }
+            return action();
 
-        _dispatcher.ExecuteOnUIThread(action).GetAwaiter().GetResult();
+        var completionSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        _ = _dispatcher.ExecuteOnUIThread(async () =>
+        {
+            try
+            {
+                completionSource.TrySetResult(await action());
+            }
+            catch (Exception exception)
+            {
+                completionSource.TrySetException(exception);
+            }
+        });
+
+        return completionSource.Task;
     }
 
     #endregion
 
     #region Frame resolution
 
-    private Frame? GetCoreFrameInternal(NavigationReferenceFrame frameType, WinoWindowKind? requestedWindowKind = null)
-    {
-        if (frameType == NavigationReferenceFrame.ShellFrame)
-        {
-            if (requestedWindowKind.HasValue)
-                return GetWindowShellFrame(requestedWindowKind.Value);
-
-            return GetActiveWindowShellFrame()
-                ?? GetWindowShellFrame(WinoWindowKind.Shell)
-                ?? GetWindowShellFrame(WinoWindowKind.Welcome);
-        }
-
-        var frame = GetFrameFromShellContent(GetActiveWindowShellFrame(), frameType);
-        if (frame != null)
-            return frame;
-
-        return GetFrameFromShellContent(GetWindowShellFrame(WinoWindowKind.Shell), frameType);
-    }
-
-    private Frame? GetActiveWindowShellFrame()
-        => (_windowManager.ActiveWindow as IWinoFrameProvider)?.GetFrame(NavigationReferenceFrame.ShellFrame);
-
     private Frame? GetWindowShellFrame(WinoWindowKind windowKind)
         => (_windowManager.GetWindow(windowKind) as IWinoFrameProvider)?.GetFrame(NavigationReferenceFrame.ShellFrame);
 
-    private static Frame? GetFrameFromShellContent(Frame? shellFrame, NavigationReferenceFrame frameType)
-        => (shellFrame?.Content as IWinoFrameProvider)?.GetFrame(frameType);
+    private static Frame? GetShellContentFrame(ShellWindow? window, NavigationReferenceFrame frameType)
+        => (window?.GetMainFrame().Content as IWinoFrameProvider)?.GetFrame(frameType);
 
-    private IShellMenuSink? GetShellMenuSink()
-        => GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame, WinoWindowKind.Shell)?.Content as IShellMenuSink;
+    private static Frame? GetInnerShellFrame(ShellWindow? window)
+        => GetShellContentFrame(window, NavigationReferenceFrame.InnerShellFrame);
+
+    private static IShellMenuSink? GetShellMenuSink(ShellWindow window)
+        => window.GetMainFrame().Content as IShellMenuSink;
 
     #endregion
 
     #region Application mode
 
     public bool ChangeApplicationMode(WinoApplicationMode mode)
-        => ExecuteOnNavigationThread(() => ChangeApplicationModeInternal(mode));
+        => ExecuteOnNavigationThread(() => ActivateModeOnCurrentShell(mode, null));
 
     public bool ChangeApplicationMode(WinoApplicationMode mode, ShellModeActivationContext activationContext)
-        => ExecuteOnNavigationThread(() => ChangeApplicationModeInternal(mode, activationContext));
+        => ExecuteOnNavigationThread(() => ActivateModeOnCurrentShell(mode, activationContext));
 
     public bool ParkShell()
         => ExecuteOnNavigationThread(ParkShellInternal);
 
     public bool RestoreShell(WinoApplicationMode mode)
-        => ExecuteOnNavigationThread(() => RestoreShellInternal(mode));
+        => ExecuteOnNavigationThread(() => RestoreShellInternal(mode, null));
 
     public bool RestoreShell(WinoApplicationMode mode, ShellModeActivationContext activationContext)
         => ExecuteOnNavigationThread(() => RestoreShellInternal(mode, activationContext));
 
+    public bool ActivateMode(ShellWindow window, WinoApplicationMode mode, ShellModeActivationContext? activationContext)
+        => ExecuteOnNavigationThread(() => ActivateModeInternal(window, mode, activationContext));
+
+    private bool ActivateModeOnCurrentShell(WinoApplicationMode mode, ShellModeActivationContext? activationContext)
+        => _shellWindows.Current is { } window && ActivateModeInternal(window, mode, activationContext);
+
+    private bool RestoreShellInternal(WinoApplicationMode mode, ShellModeActivationContext? activationContext)
+        => (_shellWindows.Find(mode) ?? _shellWindows.Current) is { } window && ActivateModeInternal(window, mode, activationContext);
+
     private bool ParkShellInternal()
     {
-        var coreFrame = GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame, WinoWindowKind.Shell);
-
-        if (coreFrame == null)
+        if (_shellWindows.Current is not { } window)
             return false;
+
+        var coreFrame = window.GetMainFrame();
 
         if (coreFrame.Content is IdlePage or AppLockScreenPage)
             return true;
 
-        _pendingInnerShellTransition = null;
-        _pendingNavigationResult = null;
-        _statePersistanceService.IsReadingMail = false;
-        _statePersistanceService.IsEventDetailsVisible = false;
-        _statePersistanceService.CoreWindowTitle = string.Empty;
+        window.State.PendingInnerShellTransition = null;
+        window.State.PendingNavigationResult = null;
+        window.State.IsReadingMail = false;
+        window.State.IsEventDetailsVisible = false;
+        window.State.CoreWindowTitle = string.Empty;
 
         if (coreFrame.Content is WinoAppShell shellPage)
         {
@@ -160,25 +168,49 @@ public class NavigationService : INavigationService
         return coreFrame.Navigate(typeof(IdlePage), null, new SuppressNavigationTransitionInfo());
     }
 
-    private bool RestoreShellInternal(WinoApplicationMode mode, ShellModeActivationContext? activationContext = null)
-        => ChangeApplicationModeInternal(mode, activationContext, WinoWindowKind.Shell);
-
-    private bool ChangeApplicationModeInternal(WinoApplicationMode mode,
-                                               ShellModeActivationContext? activationContext = null,
-                                               WinoWindowKind? requestedWindowKind = null)
+    private bool ActivateModeInternal(ShellWindow window,
+                                      WinoApplicationMode mode,
+                                      ShellModeActivationContext? activationContext)
     {
-        var coreFrame = GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame, requestedWindowKind);
+        // One window per mode: a mode another window shows is focused there, and this window stays as it is.
+        if (_shellWindows.Find(mode) is { } owner && !ReferenceEquals(owner, window))
+        {
+            if (activationContext?.Parameter is { } parameter)
+            {
+                var forwardedContext = new ShellModeActivationContext
+                {
+                    IsInitialActivation = false,
+                    SuppressStartupFlows = activationContext.SuppressStartupFlows,
+                    Parameter = parameter
+                };
 
-        if (coreFrame == null || IsShowingAppLock(coreFrame)) return false;
+                _ = owner.RunWhenUnlockedAsync(() => ActivateModeInternal(owner, mode, forwardedContext));
+            }
 
-        var currentMode = _statePersistanceService.ApplicationMode;
+            _windowManager.ActivateWindow(owner);
+            return true;
+        }
+
+        if (ShouldOpenInOwnWindow(window, mode))
+        {
+            _ = OpenInOwnWindowAsync(mode, activationContext);
+            return true;
+        }
+
+        var title = GetApplicationModeTitle(mode);
+        window.State.Mode = mode;
+        window.State.AppModeTitle = title;
+        _configurationService.Set(AppModeTitleKey, title);
+
+        var coreFrame = window.GetMainFrame();
+
+        if (IsShowingAppLock(coreFrame)) return false;
+
         var isInitialShellNavigation = coreFrame.Content is not IShellHost;
-
-        _statePersistanceService.ApplicationMode = mode;
-        _statePersistanceService.AppModeTitle = GetApplicationModeTitle(mode);
+        var displayedMode = (coreFrame.Content as WinoAppShell)?.ActiveMode;
 
         // Re-activating the mode already on screen only forwards the parameter.
-        if (coreFrame.Content is IShellHost activeShell && activeShell.HasShellContent && currentMode == mode)
+        if (coreFrame.Content is IShellHost activeShell && activeShell.HasShellContent && displayedMode == mode)
         {
             if (activationContext?.Parameter != null)
             {
@@ -193,17 +225,17 @@ public class NavigationService : INavigationService
             return true;
         }
 
-        _pendingInnerShellTransition = isInitialShellNavigation
+        window.State.PendingInnerShellTransition = isInitialShellNavigation || displayedMode is not { } previousMode
             ? null
-            : GetApplicationModeTransitionInfo(currentMode, mode);
+            : GetApplicationModeTransitionInfo(previousMode, mode);
 
         // The subtitle belongs to whatever the previous mode was showing. Modes set their
         // own once their content lands.
-        _statePersistanceService.CoreWindowTitle = string.Empty;
+        window.State.CoreWindowTitle = string.Empty;
 
         // Release the outgoing menu before anything else so the navigation view drops its
         // item containers while the collections behind them are still alive.
-        ReleaseCurrentShellMenu();
+        GetShellMenuSink(window)?.SetShellMenu(null);
 
         if (coreFrame.Content is not IShellHost)
         {
@@ -214,7 +246,7 @@ public class NavigationService : INavigationService
         {
             // Tear down the previous mode's pages. Mode roots are rebuilt on the next visit,
             // except a page the frame retains (the calendar), which is only prepared for close.
-            WindowCleanupHelper.ReleaseModeContent(GetCoreFrameInternal(NavigationReferenceFrame.InnerShellFrame));
+            WindowCleanupHelper.ReleaseModeContent(GetInnerShellFrame(window));
         }
 
         if (coreFrame.Content is IShellHost shell)
@@ -229,17 +261,36 @@ public class NavigationService : INavigationService
             return true;
         }
 
-        _pendingInnerShellTransition = null;
+        window.State.PendingInnerShellTransition = null;
         return true;
     }
 
-    private void ReleaseCurrentShellMenu()
+    /// <summary>
+    /// With separate mode windows a window that shows a mode keeps it. A new window and a window that shows Settings
+    /// take the mode in place.
+    /// </summary>
+    private bool ShouldOpenInOwnWindow(ShellWindow window, WinoApplicationMode mode)
+        => _shellPreferences.IsSeparateModeWindowsEnabled &&
+           mode != WinoApplicationMode.Settings &&
+           (window.GetMainFrame().Content as WinoAppShell)?.ActiveMode is { } displayedMode &&
+           displayedMode != mode &&
+           displayedMode != WinoApplicationMode.Settings;
+
+    // The new window claims its mode and loads its shell before the first await, so a page navigation right after a
+    // mode change finds it.
+    private static async Task OpenInOwnWindowAsync(WinoApplicationMode mode, ShellModeActivationContext? activationContext)
     {
-        var sink = GetShellMenuSink();
-        sink?.SetShellMenu(null);
+        try
+        {
+            await ((App)Application.Current).OpenModeInOwnWindowAsync(mode, activationContext);
+        }
+        catch (Exception exception)
+        {
+            Log.Error(exception, "Could not open {Mode} in its own window.", mode);
+        }
     }
 
-    private static string GetApplicationModeTitle(WinoApplicationMode mode)
+    internal static string GetApplicationModeTitle(WinoApplicationMode mode)
         => mode switch
         {
             WinoApplicationMode.Calendar => Wino.NotificationHost.Contracts.ReleaseIdentity.Current.DisplayNames["Calendar"],
@@ -292,9 +343,9 @@ public class NavigationService : INavigationService
         // inner frame straight to them; the settings page owns its own breadcrumb frame.
         if (TryGetSettingsActivationTarget(page, parameter, out var settingsTarget))
         {
-            if (_statePersistanceService.ApplicationMode != WinoApplicationMode.Settings)
+            if (_shellWindows.Find(WinoApplicationMode.Settings) is not { } settingsWindow)
             {
-                return ChangeApplicationModeInternal(WinoApplicationMode.Settings, new ShellModeActivationContext
+                return ActivateModeOnCurrentShell(WinoApplicationMode.Settings, new ShellModeActivationContext
                 {
                     Parameter = settingsTarget
                 });
@@ -302,8 +353,11 @@ public class NavigationService : INavigationService
 
             // The settings page on screen would suppress a re-navigation to itself, so it
             // moves its own breadcrumb frame to the requested root page instead.
-            if (GetCoreFrameInternal(NavigationReferenceFrame.InnerShellFrame)?.Content is SettingsPage activeSettingsPage)
+            if (GetInnerShellFrame(settingsWindow)?.Content is SettingsPage activeSettingsPage)
             {
+                if (!ReferenceEquals(settingsWindow, _shellWindows.Current))
+                    _windowManager.ActivateWindow(settingsWindow);
+
                 activeSettingsPage.NavigateToActivationTarget(settingsTarget);
                 return true;
             }
@@ -315,11 +369,15 @@ public class NavigationService : INavigationService
         var route = NavigationRouteTable.Find(page);
         if (route == null) return false;
 
-        var currentMode = _statePersistanceService.ApplicationMode;
-        if (!route.IsAllowedIn(currentMode)) return false;
+        // A mode's pages open in the window that shows the mode. Routed navigation never switches or focuses a window.
+        var window = route.Mode is { } routeMode
+            ? _shellWindows.Find(routeMode)
+            : route.Kind == RouteKind.Rendering
+                ? _shellWindows.Find(WinoApplicationMode.Mail)
+                : _shellWindows.Current;
 
         var targetFrameType = requestedFrame ?? route.Frame;
-        var innerShellFrame = GetCoreFrameInternal(NavigationReferenceFrame.InnerShellFrame);
+        var innerShellFrame = GetInnerShellFrame(window);
 
         // The account setup wizard takes over the inner shell when one exists, and owns the
         // welcome window's root frame when it does not.
@@ -331,9 +389,14 @@ public class NavigationService : INavigationService
             targetFrameType = NavigationReferenceFrame.InnerShellFrame;
         }
 
+        if (window == null) return false;
+
+        var currentMode = window.State.Mode;
+        if (!route.IsAllowedIn(currentMode)) return false;
+
         var frame = targetFrameType == NavigationReferenceFrame.InnerShellFrame
             ? innerShellFrame
-            : GetCoreFrameInternal(targetFrameType);
+            : GetShellContentFrame(window, targetFrameType);
 
         if (frame == null) return false;
 
@@ -359,20 +422,20 @@ public class NavigationService : INavigationService
 
             case ReentryAction.ReuseBackStackEntry:
                 frame.GoBack();
-                SyncModeStateFromContent(frame);
-                PublishShellMenuForContent(frame);
-                _pendingNavigationResult = null;
+                SyncModeStateFromContent(window, frame);
+                PublishShellMenuForContent(window, frame);
+                window.State.PendingNavigationResult = null;
                 _ = decision.Callback!();
                 return true;
         }
 
-        return NavigateFrame(frame, route, parameter, transition, targetFrameType);
+        return NavigateFrame(window, frame, route, parameter, transition, targetFrameType);
     }
 
     private bool NavigateStandalone(NavigationRoute route, object? parameter, NavigationTransitionType transition)
     {
-        var shellFrame = GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame, WinoWindowKind.Welcome)
-                         ?? GetCoreFrameInternal(NavigationReferenceFrame.ShellFrame);
+        var shellFrame = GetWindowShellFrame(WinoWindowKind.Welcome)
+                         ?? _shellWindows.Current?.GetMainFrame();
 
         if (IsShowingAppLock(shellFrame))
             return false;
@@ -380,21 +443,22 @@ public class NavigationService : INavigationService
         return shellFrame?.Navigate(route.PageType, parameter, GetNavigationTransitionInfo(transition)) == true;
     }
 
-    private bool NavigateFrame(Frame frame,
-                               NavigationRoute route,
-                               object? parameter,
-                               NavigationTransitionType transition,
-                               NavigationReferenceFrame targetFrameType)
+    private static bool NavigateFrame(ShellWindow window,
+                                      Frame frame,
+                                      NavigationRoute route,
+                                      object? parameter,
+                                      NavigationTransitionType transition,
+                                      NavigationReferenceFrame targetFrameType)
     {
         var isInnerShellNavigation = targetFrameType == NavigationReferenceFrame.InnerShellFrame;
 
         if (isInnerShellNavigation)
         {
-            PruneInnerShellBackStackForMode(frame, _statePersistanceService.ApplicationMode);
+            PruneInnerShellBackStackForMode(frame, window.State.Mode);
         }
 
         var transitionInfo = isInnerShellNavigation
-            ? ConsumeInnerShellTransitionOrDefault(transition)
+            ? ConsumeInnerShellTransitionOrDefault(window, transition)
             : GetNavigationTransitionInfo(transition);
 
         if (!frame.Navigate(route.PageType, parameter, transitionInfo))
@@ -409,20 +473,19 @@ public class NavigationService : INavigationService
                 WindowCleanupHelper.ClearNavigationStack(frame);
             }
 
-            PublishShellMenuForContent(frame);
+            PublishShellMenuForContent(window, frame);
         }
 
-        SyncModeStateFromContent(frame, route);
+        SyncModeStateFromContent(window, frame, route);
 
         return true;
     }
 
-    private NavigationTransitionInfo ConsumeInnerShellTransitionOrDefault(NavigationTransitionType transition)
+    private static NavigationTransitionInfo ConsumeInnerShellTransitionOrDefault(ShellWindow window, NavigationTransitionType transition)
     {
-        if (_pendingInnerShellTransition != null)
+        if (window.State.PendingInnerShellTransition is { } transitionInfo)
         {
-            var transitionInfo = _pendingInnerShellTransition;
-            _pendingInnerShellTransition = null;
+            window.State.PendingInnerShellTransition = null;
             return transitionInfo;
         }
 
@@ -458,38 +521,31 @@ public class NavigationService : INavigationService
     #region Back navigation
 
     public bool CanGoBack()
-        => ExecuteOnNavigationThread(CanGoBackInternal);
+        => ExecuteOnNavigationThread(() => _shellWindows.Current is { } window && CanGoBackInternal(window));
 
-    public void SetNavigationResult(NavigationResult result) => _pendingNavigationResult = result;
+    public bool CanGoBack(ShellWindow window)
+        => ExecuteOnNavigationThread(() => CanGoBackInternal(window));
+
+    public void SetNavigationResult(NavigationResult result)
+    {
+        if (_shellWindows.Current is { } window)
+            window.State.PendingNavigationResult = result;
+    }
 
     public void GoBack(NavigationTransitionEffect slideEffect = NavigationTransitionEffect.FromRight)
         => _ = GoBackAsync(slideEffect);
 
     public Task<bool> GoBackAsync(NavigationTransitionEffect slideEffect = NavigationTransitionEffect.FromRight)
+        => ExecuteOnNavigationThreadAsync(() => _shellWindows.Current is { } window
+            ? GoBackInternalAsync(window, slideEffect)
+            : Task.FromResult(false));
+
+    public Task<bool> GoBackAsync(ShellWindow window, NavigationTransitionEffect effect)
+        => ExecuteOnNavigationThreadAsync(() => GoBackInternalAsync(window, effect));
+
+    private static bool CanGoBackInternal(ShellWindow window)
     {
-        if (IsOnNavigationThread())
-            return GoBackInternalAsync(slideEffect);
-
-        var completionSource = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        _ = _dispatcher.ExecuteOnUIThread(async () =>
-        {
-            try
-            {
-                completionSource.TrySetResult(await GoBackInternalAsync(slideEffect));
-            }
-            catch (Exception exception)
-            {
-                completionSource.TrySetException(exception);
-            }
-        });
-
-        return completionSource.Task;
-    }
-
-    private bool CanGoBackInternal()
-    {
-        var innerShellFrame = GetCoreFrameInternal(NavigationReferenceFrame.InnerShellFrame);
+        var innerShellFrame = GetInnerShellFrame(window);
 
         if (innerShellFrame == null)
             return false;
@@ -497,12 +553,12 @@ public class NavigationService : INavigationService
         if (innerShellFrame.Content is IInnerNavigationHost innerHost && innerHost.CanNavigateBack)
             return true;
 
-        return HasModeScopedBackStack(innerShellFrame, _statePersistanceService.ApplicationMode);
+        return HasModeScopedBackStack(innerShellFrame, window.State.Mode);
     }
 
-    private async Task<bool> GoBackInternalAsync(NavigationTransitionEffect slideEffect)
+    private static async Task<bool> GoBackInternalAsync(ShellWindow window, NavigationTransitionEffect slideEffect)
     {
-        var innerShellFrame = GetCoreFrameInternal(NavigationReferenceFrame.InnerShellFrame);
+        var innerShellFrame = GetInnerShellFrame(window);
 
         if (innerShellFrame == null)
             return false;
@@ -512,7 +568,7 @@ public class NavigationService : INavigationService
             currentPage.AssociatedViewModel is IConfirmBackNavigation confirmBackNavigation &&
             !await confirmBackNavigation.CanNavigateBackAsync())
         {
-            _pendingNavigationResult = null;
+            window.State.PendingNavigationResult = null;
             return false;
         }
 
@@ -524,7 +580,7 @@ public class NavigationService : INavigationService
             return true;
         }
 
-        PruneInnerShellBackStackForMode(innerShellFrame, _statePersistanceService.ApplicationMode);
+        PruneInnerShellBackStackForMode(innerShellFrame, window.State.Mode);
 
         if (innerShellFrame.CanGoBack)
         {
@@ -532,25 +588,25 @@ public class NavigationService : INavigationService
             var destinationParameter = innerShellFrame.BackStack[^1].Parameter;
 
             innerShellFrame.GoBack();
-            CompleteBackNavigation(innerShellFrame, destinationParameter);
+            CompleteBackNavigation(window, innerShellFrame, destinationParameter);
             return true;
         }
 
-        return TryReturnToModeRoot(innerShellFrame);
+        return TryReturnToModeRoot(window, innerShellFrame);
     }
 
     /// <summary>
     /// Safety net for a mode whose detail page survived a back stack prune: put the mode
     /// root back on screen rather than leaving a detail page with nowhere to return to.
     /// </summary>
-    private bool TryReturnToModeRoot(Frame innerShellFrame)
+    private static bool TryReturnToModeRoot(ShellWindow window, Frame innerShellFrame)
     {
         var currentRoute = NavigationRouteTable.Find(innerShellFrame.Content?.GetType());
 
         if (currentRoute == null || currentRoute.Kind == RouteKind.ModeRoot)
             return false;
 
-        var modeRoot = GetModeRoot(_statePersistanceService.ApplicationMode);
+        var modeRoot = GetModeRoot(window.State.Mode);
 
         if (modeRoot == null)
             return false;
@@ -561,21 +617,21 @@ public class NavigationService : INavigationService
             return false;
 
         WindowCleanupHelper.ClearNavigationStack(innerShellFrame);
-        CompleteBackNavigation(innerShellFrame, resetParameter);
+        CompleteBackNavigation(window, innerShellFrame, resetParameter);
         return true;
     }
 
-    private void CompleteBackNavigation(Frame innerShellFrame, object? destinationParameter)
+    private static void CompleteBackNavigation(ShellWindow window, Frame innerShellFrame, object? destinationParameter)
     {
-        SyncModeStateFromContent(innerShellFrame);
-        PublishShellMenuForContent(innerShellFrame);
-        DeliverPendingNavigationResult(innerShellFrame, destinationParameter);
+        SyncModeStateFromContent(window, innerShellFrame);
+        PublishShellMenuForContent(window, innerShellFrame);
+        DeliverPendingNavigationResult(window, innerShellFrame, destinationParameter);
     }
 
-    private void DeliverPendingNavigationResult(Frame innerShellFrame, object? destinationParameter)
+    private static void DeliverPendingNavigationResult(ShellWindow window, Frame innerShellFrame, object? destinationParameter)
     {
-        var result = _pendingNavigationResult;
-        _pendingNavigationResult = null;
+        var result = window.State.PendingNavigationResult;
+        window.State.PendingNavigationResult = null;
 
         if (innerShellFrame.Content is BasePage page &&
             page.AssociatedViewModel is IBackNavigationAware backNavigationAware)
@@ -626,7 +682,7 @@ public class NavigationService : INavigationService
 
     #region Shell state
 
-    private void PublishShellMenuForContent(Frame innerShellFrame)
+    private static void PublishShellMenuForContent(ShellWindow window, Frame innerShellFrame)
     {
         // Detail pages keep the menu their mode root published, so drilling into one does
         // not blank the navigation pane.
@@ -636,10 +692,10 @@ public class NavigationService : INavigationService
             return;
         }
 
-        GetShellMenuSink()?.SetShellMenu(menuOwner.ShellMenuProvider);
+        GetShellMenuSink(window)?.SetShellMenu(menuOwner.ShellMenuProvider);
     }
 
-    private void SyncModeStateFromContent(Frame frame, NavigationRoute? route = null)
+    private static void SyncModeStateFromContent(ShellWindow window, Frame frame, NavigationRoute? route = null)
     {
         route ??= NavigationRouteTable.Find(frame.Content?.GetType());
 
@@ -648,8 +704,8 @@ public class NavigationService : INavigationService
 
         // Both flags are derived from the route rather than from a hard-coded page list, so
         // a new reading pane or calendar detail page picks them up for free.
-        _statePersistanceService.IsReadingMail = route is { Kind: RouteKind.Rendering, Mode: WinoApplicationMode.Mail };
-        _statePersistanceService.IsEventDetailsVisible = route is { Kind: RouteKind.Detail, Mode: WinoApplicationMode.Calendar };
+        window.State.IsReadingMail = route is { Kind: RouteKind.Rendering, Mode: WinoApplicationMode.Mail };
+        window.State.IsEventDetailsVisible = route is { Kind: RouteKind.Detail, Mode: WinoApplicationMode.Calendar };
     }
 
     #endregion

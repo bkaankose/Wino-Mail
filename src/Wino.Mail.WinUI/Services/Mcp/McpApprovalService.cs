@@ -74,8 +74,8 @@ internal sealed partial class McpApprovalService : IMcpApprovalHost, IDisposable
 
         _theme.ElementThemeChanged += OnThemeChanged;
         _queue.CurrentChanged += OnCurrentChanged;
-        var windows = services.GetRequiredService<IWinoWindowManager>();
-        _queue.IsAppWindowOpen = () => windows.GetWindow(WinoWindowKind.Shell) is not null;
+        var shellWindows = services.GetRequiredService<ShellWindowRegistry>();
+        _queue.IsAppWindowOpen = () => shellWindows.HasAny;
         _queue.IsAttended = true;
         OnCurrentChanged(this, EventArgs.Empty);
     }

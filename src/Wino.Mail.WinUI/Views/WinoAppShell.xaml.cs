@@ -50,6 +50,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     private readonly WinUIDispatcher _pageDispatcher;
     private WinoApplicationMode? _activeMode;
+    private bool _isModeVisibilityLoaded;
     private bool _isPreparedForWindowClose;
     private readonly KeyboardShortcutController _shortcutController;
     private readonly Microsoft.UI.Xaml.Input.PointerEventHandler _navigationPointerPressedHandler;
@@ -70,6 +71,9 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     private bool _isApplyingPaneLength;
     private int _menuSelectionRequestId;
     private bool _isApplyingMenuSelection;
+
+    private readonly ShellWindowRegistry _shellWindows = WinoApplication.Current.Services.GetRequiredService<ShellWindowRegistry>();
+    private ShellWindow? _ownerWindow;
 
     public WinoAppShell()
     {
@@ -107,6 +111,35 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     public bool HasShellContent => InnerShellFrame.Content != null;
 
+    /// <summary>The mode on screen, which can lag behind the window's claim while a switch is in flight.</summary>
+    public WinoApplicationMode? ActiveMode => _activeMode;
+
+    /// <summary>The shell window hosting this page. Cached once found, because a closing window leaves the registry.</summary>
+    private ShellWindow? OwnerWindow
+    {
+        get
+        {
+            if (_ownerWindow == null && Frame is { } frame)
+            {
+                foreach (var window in _shellWindows.All)
+                {
+                    if (ReferenceEquals(window.GetMainFrame(), frame))
+                    {
+                        _ownerWindow = window;
+                        window.State.PropertyChanged += OwnerWindowStateChanged;
+                        _shellWindows.CurrentChanged += ShellWindowsCurrentChanged;
+                        ViewModel.ReceivesShellRequests = window.IsCurrentShell;
+                        break;
+                    }
+                }
+            }
+
+            return _ownerWindow;
+        }
+    }
+
+    private bool IsCurrentShell => OwnerWindow?.IsCurrentShell == true;
+
     public Frame? GetFrame(NavigationReferenceFrame frameType)
         => frameType switch
         {
@@ -119,6 +152,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     public void ActivateMode(WinoApplicationMode mode, ShellModeActivationContext activationContext)
     {
+        _ = OwnerWindow;
         var provider = ViewModel.GetProvider(mode);
 
         // Re-activating the mode already on screen only forwards the parameter along.
@@ -169,7 +203,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
         if (_activeMode == null)
         {
-            ActivateMode(ViewModel.StatePersistenceService.ApplicationMode, new ShellModeActivationContext
+            ActivateMode(OwnerWindow?.State.Mode ?? ViewModel.StatePersistenceService.ApplicationMode, new ShellModeActivationContext
             {
                 IsInitialActivation = true
             });
@@ -199,8 +233,15 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         _isPreparedForWindowClose = true;
         DetachFallbackFocusHold();
 
-        ViewModel.StatePersistenceService.IsReadingMail = false;
-        ViewModel.StatePersistenceService.IsEventDetailsVisible = false;
+        var ownerWindow = _ownerWindow;
+
+        if (ownerWindow != null)
+        {
+            ownerWindow.State.IsReadingMail = false;
+            ownerWindow.State.IsEventDetailsVisible = false;
+            ownerWindow.State.PropertyChanged -= OwnerWindowStateChanged;
+            _shellWindows.CurrentChanged -= ShellWindowsCurrentChanged;
+        }
 
         // The NavigationView owns WinRT item containers for the provider collections. Drop
         // those references before any provider clears its collection; mutating a collection
@@ -208,7 +249,9 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
         DetachShellMenuBindings();
 
         WindowCleanupHelper.CleanupFrame(InnerShellFrame);
-        ViewModel.ShutdownProviders();
+
+        // Mode providers are application singletons. A mode another window shows keeps running there.
+        ViewModel.ShutdownProviders(mode => _shellWindows.Find(mode) is not { } owner || ReferenceEquals(owner, ownerWindow));
         ViewModel.PreferencesService.PreferenceChanged -= PreferencesServiceChanged;
         ViewModel.StatePersistenceService.StatePropertyChanged -= StatePersistenceServiceChanged;
         ViewModel.PropertyChanged -= ShellViewModelPropertyChanged;
@@ -326,6 +369,49 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
             // x:Bind rebinds the menu source from the same notification; let it land first.
             RequestMenuSelectionSync(defer: true);
         }
+        else if (e.PropertyName == nameof(WinoAppShellViewModel.ModeVisibility))
+        {
+            CloseWindowIfModeHidden();
+        }
+    }
+
+    /// <summary>
+    /// A window whose mode disappears closes when another window keeps the application on screen. The view model's
+    /// fallback switch (a single window) then finds this shell shut down and leaves it alone. A window that opened in
+    /// a hidden mode next to other windows was launched for that mode, so it stays.
+    /// </summary>
+    private void CloseWindowIfModeHidden(bool canRetry = true)
+    {
+        var isFirstLoad = !_isModeVisibilityLoaded;
+        _isModeVisibilityLoaded = true;
+
+        if (_activeMode is not { } activeMode ||
+            ViewModel.ModeVisibility is not { } visibility ||
+            visibility.IsVisible(activeMode) ||
+            ViewModel.IsHiddenModeKept(activeMode) ||
+            OwnerWindow is not { } ownerWindow ||
+            ownerWindow.IsPreparedForClose)
+        {
+            return;
+        }
+
+        if (!_shellWindows.HasOther(ownerWindow))
+        {
+            // With separate mode windows the fallback mode opens in a new window, and this one can close after that.
+            if (canRetry)
+                DispatcherQueue.TryEnqueue(() => CloseWindowIfModeHidden(canRetry: false));
+
+            return;
+        }
+
+        if (isFirstLoad)
+        {
+            ViewModel.KeepHiddenMode(activeMode);
+            return;
+        }
+
+        ownerWindow.PrepareForClose();
+        DispatcherQueue.TryEnqueue(ownerWindow.Close);
     }
 
     private void RequestMenuSelectionSync(bool defer)
@@ -470,8 +556,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     private void StatePersistenceServiceChanged(object? sender, string propertyName)
     {
         if (propertyName is nameof(IStatePersistanceService.CalendarDisplayType)
-            or nameof(IStatePersistanceService.DayDisplayCount)
-            or nameof(IStatePersistanceService.IsEventDetailsVisible))
+            or nameof(IStatePersistanceService.DayDisplayCount))
         {
             NotifyTitleBarContentChanged();
         }
@@ -480,6 +565,15 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
             ApplyPaneLength();
         }
     }
+
+    private void OwnerWindowStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(Wino.Mail.WinUI.Models.ShellWindowState.IsEventDetailsVisible))
+            NotifyTitleBarContentChanged();
+    }
+
+    private void ShellWindowsCurrentChanged(object? sender, EventArgs e)
+        => ViewModel.ReceivesShellRequests = IsCurrentShell;
 
     // The saved length is the user's own choice and is only written when the user drags the sizer.
     // A mode that needs more room widens the pane on screen without touching it.
@@ -606,6 +700,10 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
     {
         _ = DispatcherQueue.EnqueueAsync(async () =>
         {
+            // Every shell window receives the message; only the current one shows the account.
+            if (!IsCurrentShell)
+                return;
+
             var targetMode = account.IsMailAccessGranted
                 ? WinoApplicationMode.Mail
                 : account.IsCalendarAccessGranted

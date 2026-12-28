@@ -2,11 +2,21 @@
     x:Class="Wino.Mail.WinUI.Controls.AppModeSwitcherControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Wino.Mail.WinUI.Controls"
     xmlns:modeSwitcher="using:Wino.Mail.Controls.ModeSwitcher"
     HorizontalAlignment="Stretch"
     IsTabStop="False"
     Loaded="ControlLoaded"
     Unloaded="ControlUnloaded">
+    <UserControl.Resources>
+        <MenuFlyout x:Key="ModeItemFlyout" x:Name="ModeItemFlyout">
+            <MenuFlyoutItem x:Name="OpenInNewWindowItem" Click="OpenInNewWindowClicked">
+                <MenuFlyoutItem.Icon>
+                    <local:WinoFontIcon Icon="OpenInNewWindow" />
+                </MenuFlyoutItem.Icon>
+            </MenuFlyoutItem>
+        </MenuFlyout>
+    </UserControl.Resources>
     <!--
         Labels come from Translator in code-behind. Which modes show is decided from
         AppModeVisibility; the switcher animates the result.
@@ -14,6 +24,7 @@
     <modeSwitcher:WinoModeSwitcher
         x:Name="Switcher"
         AutomationProperties.AutomationId="AppModeSwitcher"
+        ItemContextRequested="SwitcherItemContextRequested"
         ItemInvoked="SwitcherItemInvoked"
         Visibility="Collapsed">
         <modeSwitcher:WinoModeSwitcher.Items>

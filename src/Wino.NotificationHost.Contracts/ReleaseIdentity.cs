@@ -20,7 +20,7 @@ public sealed class ReleaseIdentity
     public Guid WidgetProviderId { get; }
     public string SingleInstanceKey => $"WinoMail.{PackageFamilyName}.SingleInstance";
     public string MailHostMutexName => $"Local\\WinoMail.{PackageFamilyName}.MailHostRunning";
-    public string AlternateModeEventName => $"Local\\WinoMail.{PackageFamilyName}.ForceAlternateMode";
+    public string OwnWindowEventName => $"Local\\WinoMail.{PackageFamilyName}.OpenInOwnWindow";
 
     private ReleaseIdentity(string distribution, string familyName, Dictionary<string, string> names, Dictionary<string, Guid> ids, Guid startupTaskActivatorId, Guid widgetProviderId)
     {
