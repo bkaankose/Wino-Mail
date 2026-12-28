@@ -33,6 +33,23 @@ public sealed class WindowsShellPreferences(IConfigurationService configurationS
         set => configurationService.Set(nameof(IsSeparateModeWindowsEnabled), value);
     }
 
+    /// <summary>Raised after <see cref="IsSoftwareRenderingEnabled"/> changed.</summary>
+    public event EventHandler? SoftwareRenderingChanged;
+
+    /// <summary>Mail is drawn without the graphics card. It belongs to this device, so it is never synced.</summary>
+    public bool IsSoftwareRenderingEnabled
+    {
+        get => configurationService.Get(nameof(IsSoftwareRenderingEnabled), false);
+        set
+        {
+            if (IsSoftwareRenderingEnabled == value)
+                return;
+
+            configurationService.Set(nameof(IsSoftwareRenderingEnabled), value);
+            SoftwareRenderingChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>When off, widgets show an Enable widgets button and nothing updates them.</summary>
     public bool IsWinoWidgetsEnabled
     {
