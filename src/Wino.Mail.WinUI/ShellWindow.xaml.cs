@@ -13,11 +13,11 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Hosting;
-using Windows.System;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
+using Wino.Core.Domain.Models.Accounts;
 using Wino.Core.Domain.Models.Intelligence;
 using Wino.Core.Domain.Models.Launch;
 using Wino.Core.Domain.Models.Navigation;
@@ -63,19 +63,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 {
     private readonly WindowPlacementKeeper _placementKeeper;
     private bool _allowClose;
-    private bool _suppressSessionLock;
-    private string _cachedModeTitle = string.Empty;
-    private string _cachedSubtitle = string.Empty;
-
-    /// <summary>The mode this window was opened for. Settings does not replace it.</summary>
-    public WinoApplicationMode HomeMode { get; private set; } = WinoApplicationMode.Mail;
-
-    /// <summary>The mode on screen, including Settings.</summary>
-    public WinoApplicationMode DisplayedMode { get; private set; } = WinoApplicationMode.Mail;
-
-    internal string CachedModeTitle => _cachedModeTitle;
-    internal string CachedSubtitle => _cachedSubtitle;
-    public IStatePersistanceService StatePersistanceService { get; } = WinoApplication.Current.Services.GetService<IStatePersistanceService>() ?? throw new Exception("StatePersistanceService not registered in DI container.");
     public IPreferencesService PreferencesService { get; } = WinoApplication.Current.Services.GetService<IPreferencesService>() ?? throw new Exception("PreferencesService not registered in DI container.");
     private WindowsShellPreferences ShellPreferences { get; } = WinoApplication.Current.Services.GetService<WindowsShellPreferences>() ?? throw new Exception("WindowsShellPreferences not registered in DI container.");
     public INavigationService NavigationService { get; } = WinoApplication.Current.Services.GetService<INavigationService>() ?? throw new Exception("NavigationService not registered in DI container.");
@@ -85,6 +72,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private ILocalIntelligenceService LocalIntelligenceService { get; } = WinoApplication.Current.Services.GetRequiredService<ILocalIntelligenceService>();
     private IWhatsNewService WhatsNewService { get; } = WinoApplication.Current.Services.GetRequiredService<IWhatsNewService>();
     private IWinoWindowManager WindowManager { get; } = WinoApplication.Current.Services.GetRequiredService<IWinoWindowManager>();
+    private ShellWindowRegistry ShellWindows { get; } = WinoApplication.Current.Services.GetRequiredService<ShellWindowRegistry>();
+    private IShellWindowNavigation ShellNavigation { get; } = WinoApplication.Current.Services.GetRequiredService<IShellWindowNavigation>();
     private IRelayHealth? RelayHealth { get; } = WinoApplication.Current.Services.GetService<IRelayHealth>();
     private IAppLockService AppLockService { get; }
 
@@ -107,18 +96,18 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private bool _isCloseRequestInProgress;
     private readonly Microsoft.UI.Xaml.Input.PointerEventHandler _pointerPressedHandler;
 
-    public ShellWindow(IAppLockService appLockService)
+    /// <summary>What this window shows. Each shell window has its own.</summary>
+    public ShellWindowState State { get; } = new();
+
+    /// <summary>True from the start of <see cref="PrepareForClose"/>; the window no longer counts as an open shell.</summary>
+    internal bool IsPreparedForClose => _isPreparedForClose;
+
+    internal bool IsCurrentShell => ReferenceEquals(ShellWindows.Current, this);
+
+    public ShellWindow(IAppLockService appLockService, string placementId)
     {
         AppLockService = appLockService;
-        var startingMode = StatePersistanceService.ApplicationMode;
-        if (startingMode == WinoApplicationMode.Settings)
-            startingMode = WinoApplicationMode.Mail;
-        HomeMode = startingMode;
-        DisplayedMode = startingMode;
         InitializeComponent();
-        RegisterModeAccelerators();
-        ShellPreferences.SeparateModeWindowsChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateSeparateModeChrome);
-        UpdateSeparateModeChrome();
         DailyBriefingPaneItem.Label = Translator.DailyBriefing_Menu;
         AgendaPaneItem.Label = Translator.AgendaPane_Title;
 
@@ -129,7 +118,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         _pointerPressedHandler = OnPointerPressed;
         RegisterRecipients();
-        StatePersistanceService.StatePropertyChanged += StatePersistenceServiceChanged;
+        State.PropertyChanged += ShellWindowStateChanged;
         PreferencesService.PreferenceChanged += PreferencesServiceChanged;
 
         // A lock session lasts as long as this window. Decided before any shell content can load.
@@ -138,7 +127,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         MinWidth = 420;
         MinHeight = 420;
-        _placementKeeper = new WindowPlacementKeeper(this, "WinoShellWindow");
+        _placementKeeper = new WindowPlacementKeeper(this, placementId);
         ConfigureTitleBar();
         UpdateShellTitles();
         UpdateWinoAccountButtonVisibility();
@@ -234,8 +223,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         // XButton1 is the back button on most mice
         if (properties.IsXButton1Pressed && !_isAppLocked)
         {
-            // Call GoBack on NavigationService
-            NavigationService.GoBack();
+            _ = ShellNavigation.GoBackAsync(this, NavigationTransitionEffect.FromRight);
             e.Handled = true;
         }
     }
@@ -244,127 +232,15 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         var targetMode = AppModeActivationResolver.Resolve(launchArguments, tileId, appId, WinoApplicationMode.Mail);
 
-        // A Start icon or toast for another mode opens that mode's window and leaves this one alone.
-        if (ShellPreferences.IsSeparateModeWindowsEnabled
-            && targetMode != WinoApplicationMode.Settings
-            && targetMode != HomeMode
-            && Application.Current is App app)
-        {
-            TryCreateMailFolderLaunchRequest(launchArguments, out var launchedFolder);
-            _ = OpenRequestedModeWindowAsync(app, targetMode, launchedFolder);
-            return;
-        }
+        // A mode another window shows is focused there, so this window keeps its own taskbar entry.
+        if (ShellWindows.Find(targetMode) is not { } owner || ReferenceEquals(owner, this))
+            WindowAppUserModelIdHelper.TrySet(this, AppEntryConstants.GetAppUserModelId(targetMode));
 
-        if (!ShellPreferences.IsSeparateModeWindowsEnabled || targetMode == HomeMode)
-            WindowAppUserModelIdHelper.TrySet(this, AppEntryConstants.GetAppUserModelId(targetMode == WinoApplicationMode.Settings ? HomeMode : targetMode));
+        var activationContext = TryCreateMailFolderLaunchRequest(launchArguments, out var folderLaunchRequest)
+            ? new ShellModeActivationContext { Parameter = folderLaunchRequest }
+            : null;
 
-        if (TryCreateMailFolderLaunchRequest(launchArguments, out var folderLaunchRequest))
-        {
-            _ = RunWhenUnlockedAsync(() => ActivateThisShell(targetMode, new ShellModeActivationContext
-            {
-                Parameter = folderLaunchRequest
-            }));
-
-            return;
-        }
-
-        _ = RunWhenUnlockedAsync(() => ActivateThisShell(targetMode, null));
-    }
-
-    private void ActivateThisShell(WinoApplicationMode mode, ShellModeActivationContext? context)
-    {
-        if (NavigationService is NavigationService navigation)
-            navigation.ActivateShellWindow(this, mode, context);
-        else
-            NavigationService.RestoreShell(mode, context ?? new ShellModeActivationContext());
-    }
-
-    internal void AssignHomeMode(WinoApplicationMode mode)
-    {
-        if (mode == WinoApplicationMode.Settings)
-            return;
-
-        HomeMode = mode;
-        if (DisplayedMode == WinoApplicationMode.Settings)
-            return;
-
-        DisplayedMode = mode;
-    }
-
-    internal void NoteDisplayedMode(WinoApplicationMode mode)
-    {
-        var changed = DisplayedMode != mode;
-        DisplayedMode = mode;
-        if (mode != WinoApplicationMode.Settings)
-            HomeMode = mode;
-
-        if (changed && ShellPreferences.IsSeparateModeWindowsEnabled)
-            SidePaneHost.Close();
-
-        if (ShellPreferences.IsSeparateModeWindowsEnabled)
-            RefreshBackButtonVisibility();
-    }
-
-    private static async Task OpenRequestedModeWindowAsync(App app, WinoApplicationMode mode, object? parameter)
-    {
-        try
-        {
-            await app.OpenModeWindowAsync(mode, activationParameter: parameter);
-        }
-        catch (Exception exception)
-        {
-            Serilog.Log.Error(exception, "Could not open the {Mode} window.", mode);
-        }
-    }
-
-    private bool OtherShellWindowsExist()
-        => WindowManager.GetWindows(WinoWindowKind.Shell).Any(window => !ReferenceEquals(window, this));
-
-    private void RegisterModeAccelerators()
-    {
-        AddModeAccelerator(VirtualKey.Number1, WinoApplicationMode.Mail);
-        AddModeAccelerator(VirtualKey.Number2, WinoApplicationMode.Calendar);
-        AddModeAccelerator(VirtualKey.Number3, WinoApplicationMode.Contacts);
-        AddModeAccelerator(VirtualKey.Number4, WinoApplicationMode.Tasks);
-    }
-
-    private void AddModeAccelerator(VirtualKey key, WinoApplicationMode mode)
-    {
-        if (Content is not UIElement root)
-            return;
-
-        var accelerator = new KeyboardAccelerator
-        {
-            Key = key,
-            Modifiers = VirtualKeyModifiers.Control
-        };
-        accelerator.Invoked += (_, args) =>
-        {
-            if (_isAppLocked || _isPreparedForClose)
-                return;
-
-            if (IsTextEntry(FocusManager.GetFocusedElement(root.XamlRoot)))
-                return;
-
-            args.Handled = true;
-            NavigationService.ChangeApplicationMode(mode);
-        };
-        root.KeyboardAccelerators.Add(accelerator);
-    }
-
-    [DynamicWindowsRuntimeCast(typeof(TextBox))]
-    [DynamicWindowsRuntimeCast(typeof(RichEditBox))]
-    [DynamicWindowsRuntimeCast(typeof(AutoSuggestBox))]
-    [DynamicWindowsRuntimeCast(typeof(NumberBox))]
-    [DynamicWindowsRuntimeCast(typeof(PasswordBox))]
-    [DynamicWindowsRuntimeCast(typeof(ComboBox))]
-    [DynamicWindowsRuntimeCast(typeof(Wino.Tuval.WinUI.MailView))]
-    private static bool IsTextEntry(object? focused)
-    {
-        if (focused is TextBox or RichEditBox or AutoSuggestBox or NumberBox or PasswordBox or ComboBox)
-            return true;
-
-        return focused is Wino.Tuval.WinUI.MailView { IsEditing: true };
+        _ = RunWhenUnlockedAsync(() => ShellNavigation.ActivateMode(this, targetMode, activationContext));
     }
 
     #region App lock
@@ -464,12 +340,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         try
         {
-            if (continuation != null)
-                continuation();
-            else if (ShellPreferences.IsSeparateModeWindowsEnabled)
-                ActivateThisShell(HomeMode, new ShellModeActivationContext { IsInitialActivation = true });
-            else
-                NavigationService.RestoreShell(WinoApplicationMode.Mail);
+            continuation?.Invoke();
+
+            // The continuation may have focused another window instead of filling this one.
+            if (MainShellFrame.Content is not IShellHost)
+                RestoreOwnModeAfterUnlock();
 
             completion?.TrySetResult();
             FocusMainListIfRequested();
@@ -494,6 +369,45 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             _isDailyBriefingOpenPending = false;
             Receive(new DailyBriefingOpenRequested());
         }
+    }
+
+    /// <summary>
+    /// Brings back the mode this window showed before the lock. A shell built straight into Settings crashes Native
+    /// AOT inside the navigation view (see App.OpenCompanionSettingsAsync), so a Settings window comes back in the
+    /// first mode no other window shows, and closes when every mode already has a window.
+    /// </summary>
+    private void RestoreOwnModeAfterUnlock()
+    {
+        var mode = State.Mode;
+
+        if (mode == WinoApplicationMode.Settings)
+        {
+            WinoApplicationMode? freeMode = null;
+
+            foreach (var candidate in AppModeVisibility.SwitchableModes)
+            {
+                if (ShellWindows.Find(candidate) is null)
+                {
+                    freeMode = candidate;
+                    break;
+                }
+            }
+
+            if (freeMode is not { } restoredMode)
+            {
+                if (ShellWindows.HasOther(this))
+                {
+                    PrepareForClose();
+                    Close();
+                }
+
+                return;
+            }
+
+            mode = restoredMode;
+        }
+
+        ShellNavigation.ActivateMode(this, mode, null);
     }
 
     #endregion
@@ -533,15 +447,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         if (_isAppLocked)
             return;
 
-        if (NavigationService.CanGoBack())
-        {
-            NavigationService.GoBack();
-            return;
-        }
-
-        // Settings replaced this window's mode. The mode switcher is hidden, so Back is the way home.
-        if (ShellPreferences.IsSeparateModeWindowsEnabled && DisplayedMode == WinoApplicationMode.Settings)
-            ActivateThisShell(HomeMode, null);
+        _ = ShellNavigation.GoBackAsync(this, NavigationTransitionEffect.FromRight);
     }
 
     private void MainFrameNavigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
@@ -622,7 +528,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     public void Receive(InfoBarMessageRequested message)
     {
-        DispatcherQueue.TryEnqueue(() => ShowInfoBarMessage(message));
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (IsCurrentShell)
+                ShowInfoBarMessage(message);
+        });
     }
 
     public void Receive(InfoBarCloseRequested message)
@@ -648,6 +558,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         DispatcherQueue.TryEnqueue(() =>
         {
+            if (!IsCurrentShell)
+                return;
+
             if (_isAppLocked)
             {
                 _isDailyBriefingOpenPending = true;
@@ -729,17 +642,6 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             shell.AnnounceProductHuntLaunch();
 
         WinoApplication.Current.Services.GetService<ISyncCoordinator>()?.RequestRelayRetry(Wino.Core.Domain.Enums.RelayRetryTrigger.Foreground);
-
-        // The focused mode is the one a later launch and a toast treat as current. Titles stay the
-        // ones this window already showed, so focusing Calendar does not retitle Mail.
-        if (ShellPreferences.IsSeparateModeWindowsEnabled && !_isAppLocked && StatePersistanceService.ApplicationMode != DisplayedMode)
-        {
-            StatePersistanceService.ApplicationMode = DisplayedMode;
-            StatePersistanceService.CoreWindowTitle = _cachedSubtitle;
-            StatePersistanceService.AppModeTitle = string.IsNullOrEmpty(_cachedModeTitle)
-                ? StatePersistanceService.AppModeTitle
-                : _cachedModeTitle;
-        }
     }
 
     private void AttachRelayFallbackIndicator()
@@ -777,6 +679,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     public void Receive(WhatsNewOpenRequested message)
         => DispatcherQueue.TryEnqueue(async () =>
         {
+            if (!IsCurrentShell)
+                return;
+
             if (_isAppLocked)
             {
                 _isWhatsNewPending = true;
@@ -927,42 +832,32 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.ShowsScopeAndReachProperty);
     }
 
-    private void StatePersistenceServiceChanged(object? sender, string propertyName)
+    private void ShellWindowStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        var propertyName = e.PropertyName;
+
         if (!DispatcherQueue.HasThreadAccess)
         {
-            var enqueued = DispatcherQueue.TryEnqueue(() => StatePersistenceServiceChanged(sender, propertyName));
+            var enqueued = DispatcherQueue.TryEnqueue(() => ShellWindowStateChanged(sender, e));
             if (!enqueued)
                 throw new InvalidOperationException("Could not marshal shell state changes onto the UI thread.");
 
             return;
         }
 
-        if (!ShellPreferences.IsSeparateModeWindowsEnabled
-            && propertyName == nameof(IStatePersistanceService.ApplicationMode)
-            && StatePersistanceService.ApplicationMode != WinoApplicationMode.Settings)
-        {
-            HomeMode = StatePersistanceService.ApplicationMode;
-            DisplayedMode = StatePersistanceService.ApplicationMode;
-        }
-
-        if (!AcceptsGlobalShellState())
-            return;
-
-        if (propertyName is nameof(IStatePersistanceService.AppModeTitle)
-            or nameof(IStatePersistanceService.CoreWindowTitle))
+        if (propertyName is nameof(ShellWindowState.AppModeTitle)
+            or nameof(ShellWindowState.CoreWindowTitle))
         {
             UpdateShellTitles();
         }
 
         // A side pane floats over the page it was opened on. A mode switch replaces that page,
-        // so the pane closes instead of hanging over the new one. Separate mode windows close
-        // their own pane when their displayed mode changes.
-        if (propertyName == nameof(IStatePersistanceService.ApplicationMode) && !ShellPreferences.IsSeparateModeWindowsEnabled)
+        // so the pane closes instead of hanging over the new one.
+        if (propertyName == nameof(ShellWindowState.Mode))
         {
             SidePaneHost.Close();
 
-            var applicationMode = StatePersistanceService.ApplicationMode;
+            var applicationMode = State.Mode;
 
             // Settings belongs to whichever app entry opened it. The three primary modes,
             // however, must follow their own taskbar entries even when switched in-app, unless the
@@ -973,29 +868,13 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             }
         }
 
-        if (propertyName == nameof(IStatePersistanceService.ApplicationMode) ||
-            propertyName == nameof(IStatePersistanceService.IsReadingMail) ||
-            propertyName == nameof(IStatePersistanceService.IsReaderNarrowed) ||
-            propertyName == nameof(IStatePersistanceService.IsEventDetailsVisible))
+        if (propertyName is nameof(ShellWindowState.Mode)
+            or nameof(ShellWindowState.IsReadingMail)
+            or nameof(ShellWindowState.IsReaderNarrowed)
+            or nameof(ShellWindowState.IsEventDetailsVisible))
         {
             RefreshBackButtonVisibility();
         }
-    }
-
-    /// <summary>
-    /// One shell applies every state change. Separate mode windows apply a title, back button, or
-    /// taskbar change only when it belongs to the mode on this window.
-    /// </summary>
-    private bool AcceptsGlobalShellState()
-    {
-        if (!ShellPreferences.IsSeparateModeWindowsEnabled)
-            return true;
-
-        var mode = StatePersistanceService.ApplicationMode;
-        if (mode == WinoApplicationMode.Settings)
-            return DisplayedMode == WinoApplicationMode.Settings;
-
-        return mode == HomeMode;
     }
 
     private void RefreshBackButtonVisibility()
@@ -1006,8 +885,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             return;
         }
 
-        ShellTitleBar.IsBackButtonVisible = NavigationService.CanGoBack()
-            || (ShellPreferences.IsSeparateModeWindowsEnabled && DisplayedMode == WinoApplicationMode.Settings);
+        ShellTitleBar.IsBackButtonVisible = ShellNavigation.CanGoBack(this);
     }
 
     private ITitleBarSearchHost? ResolveActiveTitleBarSearchHost()
@@ -1101,8 +979,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         if (_allowClose || app?.IsExiting == true)
             return;
 
-        // Another mode window is still open. Close only this one.
-        if (OtherShellWindowsExist())
+        // Another shell window keeps the application running: this one only closes, whatever the close behavior.
+        if (ShellWindows.HasOther(this))
         {
             e.Cancel = true;
 
@@ -1113,10 +991,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
             try
             {
-                if (!await PrepareMailModeForCloseAsync())
-                    return;
-
-                _suppressSessionLock = true;
+                await PrepareMailModeForCloseAsync();
                 PrepareForClose();
                 Close();
             }
@@ -1190,31 +1065,11 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
             return;
         }
 
-        _cachedModeTitle = StatePersistanceService.AppModeTitle;
-        _cachedSubtitle = StatePersistanceService.CoreWindowTitle;
-        ShellTitleText.Text = _cachedModeTitle;
-        ShellSubtitleText.Text = _cachedSubtitle;
-        Title = string.IsNullOrWhiteSpace(_cachedSubtitle)
-            ? _cachedModeTitle
-            : $"{_cachedModeTitle} - {_cachedSubtitle}";
-    }
-
-    private void ShellSettingsButtonClicked(object sender, RoutedEventArgs e)
-    {
-        if (_isAppLocked || DisplayedMode == WinoApplicationMode.Settings)
-            return;
-
-        NavigationService.ChangeApplicationMode(WinoApplicationMode.Settings);
-    }
-
-    private void UpdateSeparateModeChrome()
-    {
-        if (_isPreparedForClose)
-            return;
-
-        ShellSettingsButton.Visibility = ShellPreferences.IsSeparateModeWindowsEnabled
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        ShellTitleText.Text = State.AppModeTitle;
+        ShellSubtitleText.Text = State.CoreWindowTitle;
+        Title = string.IsNullOrWhiteSpace(State.CoreWindowTitle)
+            ? State.AppModeTitle
+            : $"{State.AppModeTitle} - {State.CoreWindowTitle}";
     }
 
     private void UpdateWinoAccountButtonVisibility()
@@ -1234,7 +1089,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         AppWindow.Closing -= OnAppWindowClosing;
         AppWindow.Changed -= OnAppWindowChanged;
-        StatePersistanceService.StatePropertyChanged -= StatePersistenceServiceChanged;
+        State.PropertyChanged -= ShellWindowStateChanged;
         PreferencesService.PreferenceChanged -= PreferencesServiceChanged;
         AppLockService.StateChanged -= AppLockServiceStateChanged;
         UnregisterRecipients();
@@ -1250,7 +1105,10 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
         DetachTitleBarSearchHost();
         DetachShellSynchronizationProvider();
-        CloseHostedPopoutWindows();
+
+        // Pop-outs come from the mail mode; they stay open while another window keeps the application on screen.
+        if (State.Mode == WinoApplicationMode.Mail || !ShellWindows.HasOther(this))
+            CloseHostedPopoutWindows();
 
         if (MainShellFrame.Content is WinoAppShell shellPage)
         {
@@ -1475,12 +1333,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     #endregion
 
-    private void CloseHostedPopoutWindows()
+    private static void CloseHostedPopoutWindows()
     {
-        // A popped-out message belongs to Mail. Closing Calendar must not take it with it.
-        if (ShellPreferences.IsSeparateModeWindowsEnabled && HomeMode != WinoApplicationMode.Mail && OtherShellWindowsExist())
-            return;
-
         var windowManager = WinoApplication.Current.Services.GetService<IWinoWindowManager>();
         var hostedPopouts = windowManager?.GetWindows().OfType<HostedContentPopoutWindow>().ToList() ?? [];
 
@@ -1492,9 +1346,8 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     private void OnWindowClosed(object sender, WindowEventArgs e)
     {
-        // The lock session ends with the last shell window, also when it closes to the tray. Closing
-        // one mode window leaves the others unlocked.
-        if (!_suppressSessionLock && !OtherShellWindowsExist())
+        // The lock session ends with the last shell window, also when it closes to the tray; the next one asks again.
+        if (!ShellWindows.HasOther(this))
             AppLockService.LockSession();
 
         Closed -= OnWindowClosed;

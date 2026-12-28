@@ -12,13 +12,9 @@ namespace Wino.Mail.WinUI.Services;
 public sealed class WindowsShellPreferences(IConfigurationService configurationService)
 {
     private const string AppModeTaskbarIconSwitchDisabledKey = "IsAppModeTaskbarIconSwitchDisabled";
-    private const string SeparateModeWindowsKey = "IsSeparateModeWindowsEnabled";
 
     /// <summary>Raised when a Live Tiles or widget preference changes, so their content is published again.</summary>
     public event EventHandler? WidgetsAndTilesPreferencesChanged;
-
-    /// <summary>Raised when Mail, Calendar, People, and To Do start or stop using their own windows.</summary>
-    public event EventHandler? SeparateModeWindowsChanged;
 
     /// <summary>The taskbar icon stays the same when the app mode changes in-app.</summary>
     public bool IsAppModeTaskbarIconSwitchDisabled
@@ -28,19 +24,13 @@ public sealed class WindowsShellPreferences(IConfigurationService configurationS
     }
 
     /// <summary>
-    /// Each mode stays open in its own window. Off keeps the one shell that switches mode.
+    /// Mail, Calendar, Contacts and To Do each open in a window of their own. Off, a mode opens in the current window
+    /// unless the user asks for a new one. Windows that are open when it changes stay open.
     /// </summary>
     public bool IsSeparateModeWindowsEnabled
     {
-        get => configurationService.Get(SeparateModeWindowsKey, false);
-        set
-        {
-            if (configurationService.Get(SeparateModeWindowsKey, false) == value)
-                return;
-
-            configurationService.Set(SeparateModeWindowsKey, value);
-            SeparateModeWindowsChanged?.Invoke(this, EventArgs.Empty);
-        }
+        get => configurationService.Get(nameof(IsSeparateModeWindowsEnabled), false);
+        set => configurationService.Set(nameof(IsSeparateModeWindowsEnabled), value);
     }
 
     /// <summary>When off, widgets show an Enable widgets button and nothing updates them.</summary>

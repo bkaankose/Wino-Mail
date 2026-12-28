@@ -92,6 +92,12 @@ public sealed partial class WinoModeSwitcher : UserControl
     /// </summary>
     public event EventHandler<WinoModeSwitcherItemInvokedEventArgs>? ItemInvoked;
 
+    /// <summary>
+    /// Raised when the user asks for an item's context menu (right click, Shift+F10 or the menu key). The host shows
+    /// its own menu at <see cref="WinoModeSwitcherItemContextRequestedEventArgs.Anchor"/>.
+    /// </summary>
+    public event EventHandler<WinoModeSwitcherItemContextRequestedEventArgs>? ItemContextRequested;
+
     public WinoModeSwitcher()
     {
         InitializeComponent();
@@ -222,6 +228,7 @@ public sealed partial class WinoModeSwitcher : UserControl
         };
 
         button.Click += ItemClicked;
+        button.ContextRequested += ItemContextRequestedHandler;
         button.Loaded += ItemLoaded;
         button.SizeChanged += ItemSizeChanged;
 
@@ -248,6 +255,7 @@ public sealed partial class WinoModeSwitcher : UserControl
     private void DetachView(ItemView view)
     {
         view.Button.Click -= ItemClicked;
+        view.Button.ContextRequested -= ItemContextRequestedHandler;
         view.Button.Loaded -= ItemLoaded;
         view.Button.SizeChanged -= ItemSizeChanged;
 
@@ -503,6 +511,18 @@ public sealed partial class WinoModeSwitcher : UserControl
     #endregion
 
     #region Selection
+
+    private void ItemContextRequestedHandler(UIElement sender, ContextRequestedEventArgs e)
+    {
+        if (ItemContextRequested is not { } handler || FindView(sender) is not { } view)
+            return;
+
+        Point? position = e.TryGetPosition(view.Button, out var point) ? point : null;
+        var args = new WinoModeSwitcherItemContextRequestedEventArgs(view.Item, view.Button, position);
+
+        handler(this, args);
+        e.Handled = args.Handled;
+    }
 
     private void ItemClicked(object sender, RoutedEventArgs e)
     {

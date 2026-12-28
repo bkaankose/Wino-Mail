@@ -487,7 +487,7 @@ public partial class CalendarPageViewModel : CalendarBaseViewModel,
         base.OnNavigatedFrom(mode, parameters);
         Readiness.Deactivate();
 
-        if (StatePersistanceService.ApplicationMode == WinoApplicationMode.Calendar)
+        if (StatePersistanceService.IsModeShown(WinoApplicationMode.Calendar))
         {
             CancelPendingOperations();
             DetachSubscriptions();

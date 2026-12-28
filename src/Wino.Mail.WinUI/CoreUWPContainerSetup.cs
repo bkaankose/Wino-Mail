@@ -30,6 +30,7 @@ public static class CoreUWPContainerSetup
 
         services.AddSingleton<IWinoWindowManager, WinoWindowManager>();
         services.AddSingleton<IScreenReaderAnnouncer, Services.WinUIScreenReaderAnnouncer>();
+        services.AddSingleton<ShellWindowRegistry>();
         services.AddSingleton<IWindowsMainWindowHost, WindowsMainWindowHost>();
         // The engine host, its unsubscribe reader (in place of the header reader of the web view heads) and the
         // spell-check languages; this head supplies the Windows backend.

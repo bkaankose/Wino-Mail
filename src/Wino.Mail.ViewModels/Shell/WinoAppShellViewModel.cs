@@ -165,6 +165,12 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
     /// </summary>
     public IShellMenuProvider? CurrentProvider => _currentProvider;
 
+    /// <summary>
+    /// False while another shell window of the same process is the one that handles process-wide shell requests,
+    /// so a request is acted on once.
+    /// </summary>
+    public bool ReceivesShellRequests { get; set; } = true;
+
     public object? SelectedMenuItem
     {
         get => _currentProvider?.SelectedMenuItem;
@@ -267,6 +273,9 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
 
     public async void Receive(AccountServerSettingsNavigationRequested message)
     {
+        if (!ReceivesShellRequests)
+            return;
+
         // Settings > Accounts > account (General tab) > server settings, the same route as fixing account attention.
         await ExecuteUIThread(() => NavigationService.Navigate(
             WinoPage.SettingsPage,
@@ -297,7 +306,13 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
     /// Window teardown. Every mode that was ever opened releases its menu and its
     /// long-lived subscriptions.
     /// </summary>
-    public void ShutdownProviders()
+    public void ShutdownProviders() => ShutdownProviders(_ => true);
+
+    /// <summary>
+    /// Window teardown for a host with several shell windows: only the modes <paramref name="shouldShutdown"/>
+    /// accepts release their state, because a mode another window shows still uses its singleton provider.
+    /// </summary>
+    public void ShutdownProviders(Predicate<WinoApplicationMode> shouldShutdown)
     {
         if (_isShutdown)
             return;
@@ -305,8 +320,11 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
         _isShutdown = true;
         SetShellMenu(null);
 
-        foreach (var provider in _providers.Values)
+        foreach (var (mode, provider) in _providers)
         {
+            if (!shouldShutdown(mode))
+                continue;
+
             switch (provider)
             {
                 case ContactsPageViewModel contactsProvider:
@@ -378,7 +396,10 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
     /// </summary>
     private void LeaveHiddenMode(AppModeVisibility visibility)
     {
-        var currentMode = StatePersistenceService.ApplicationMode;
+        if (_isShutdown)
+            return;
+
+        var currentMode = CurrentMode;
 
         if (visibility.IsVisible(currentMode))
             return;
