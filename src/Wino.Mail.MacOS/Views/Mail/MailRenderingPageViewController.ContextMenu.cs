@@ -7,6 +7,7 @@ using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
+using Wino.Mail.MacOS.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Tuval;
 using Wino.Tuval.Primitives;
@@ -16,7 +17,7 @@ namespace Wino.Mail.MacOS.Views.Mail;
 
 /// <summary>
 /// The reader's menus (Windows MailRenderingPage context menu): the engine reports the targets under the pointer, and the
-/// page builds an NSMenu in the app's theme. A click on an underlined date opens the date menu.
+/// page builds an NSMenu in the message's appearance. A click on an underlined date opens the date menu.
 /// </summary>
 public sealed partial class MailRenderingPageViewController
 {
@@ -61,6 +62,7 @@ public sealed partial class MailRenderingPageViewController
             menu.AddItem(new NSMenuItem(Translator.Reader_ContextMenu_CopyImage, (_, _) => CopyImage(image)));
 
         AddTableItems(menu, targets);
+        AddReplyItems(menu, request.ViewPoint);
 
         menu.AddItem(NSMenuItem.SeparatorItem);
         menu.AddItem(new NSMenuItem(Translator.Reader_ContextMenu_SelectAll, (_, _) => _mailView.SelectAll()));
@@ -80,13 +82,7 @@ public sealed partial class MailRenderingPageViewController
 #endif
     }
 
-    private NSMenu CreateMenu()
-    {
-        var menu = new NSMenu { AutoEnablesItems = false };
-        // The menu belongs to the app, also when the message has the other theme.
-        menu.Appearance = View.EffectiveAppearance;
-        return menu;
-    }
+    private NSMenu CreateMenu() => AppKitMessageMenu.Create(_mailView);
 
     private void AddDateItems(NSMenu menu, MailDetectedDate date)
     {
@@ -99,6 +95,18 @@ public sealed partial class MailRenderingPageViewController
         menu.AddItem(NSMenuItem.SeparatorItem);
         menu.AddItem(new NSMenuItem(Translator.Reader_Date_Copy, (_, _) => Observe(ViewModel.CopyClipboardCommand.ExecuteAsync(text))));
         menu.AddItem(NSMenuItem.SeparatorItem);
+    }
+
+    private void AddReplyItems(NSMenu menu, PxPoint point)
+    {
+        if (_mailView.Reader is not { } reader || reader.GetReplyAt(point) is not { } reply) return;
+
+        var replies = reader.TrimmedBlocks.Where(static block => block.Kind == TrimmedKinds.Reply).ToArray();
+        if (menu.Count > 0) menu.AddItem(NSMenuItem.SeparatorItem);
+        menu.AddItem(new NSMenuItem(Translator.Reader_ContextMenu_OpenAllReplies, (_, _) => SetAll(true)) { Enabled = replies.Any(static block => !block.IsExpanded) });
+        menu.AddItem(new NSMenuItem(Translator.Reader_ContextMenu_CloseAllReplies, (_, _) => SetAll(false)) { Enabled = replies.Any(static block => block.IsExpanded) });
+
+        void SetAll(bool isOpen) => _mailView.Reader?.SetTrimmedExpanded(TrimmedKinds.Reply, isOpen, reply.Id);
     }
 
     private void AddTableItems(NSMenu menu, IReadOnlyList<ContextTarget> targets)

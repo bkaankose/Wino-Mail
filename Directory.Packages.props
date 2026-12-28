@@ -8,11 +8,11 @@
     <!-- The native mail renderer packages (build/Wino.Tuval.Root.props). Each package has its own version. -->
     <WinoTuvalMimeVersion>1.0.0</WinoTuvalMimeVersion>
     <WinoTuvalExtractionVersion>1.1.0</WinoTuvalExtractionVersion>
-    <WinoTuvalVersion>1.1.1</WinoTuvalVersion>
+    <WinoTuvalVersion>1.2.0</WinoTuvalVersion>
     <WinoTuvalWindowsVersion>1.1.0</WinoTuvalWindowsVersion>
     <WinoTuvalAndroidVersion>1.0.0</WinoTuvalAndroidVersion>
     <WinoTuvaliOSVersion>1.0.0</WinoTuvaliOSVersion>
-    <WinoTuvalmacOSVersion>1.0.0</WinoTuvalmacOSVersion>
+    <WinoTuvalmacOSVersion>1.1.0</WinoTuvalmacOSVersion>
     <WinoTuvalLinuxVersion>1.0.0</WinoTuvalLinuxVersion>
     <!-- Wino's local models (repository bkaankose/Wino-AI): Wino.AI and Wino.AI.Abstractions share one version. -->
     <WinoAiVersion>1.0.3</WinoAiVersion>
