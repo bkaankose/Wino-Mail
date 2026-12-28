@@ -15,7 +15,7 @@ namespace Wino.Platform.Windows.Services;
 /// The language model Windows shares between apps on a Copilot+ PC (Windows App SDK, package capability systemAIModels).
 /// On every other PC, and on Windows versions without the API, the state is unsupported.
 /// </summary>
-public sealed class WindowsDeviceTextModel(IExternalLauncher launcher) : IDeviceTextModel, IDisposable
+public sealed partial class WindowsDeviceTextModel(IExternalLauncher launcher) : IDeviceTextModel, IDisposable
 {
     private static readonly Uri SystemSettings = new("ms-settings:privacy-systemaimodels");
 
