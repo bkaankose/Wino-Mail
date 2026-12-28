@@ -2050,13 +2050,15 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     private async void DebounceReconcile()
     {
         var source = new CancellationTokenSource();
+        // Read before the exchange: another thread can replace and dispose this source at once.
+        var cancellationToken = source.Token;
         var previous = Interlocked.Exchange(ref _reloadDebounceCancellationTokenSource, source);
         previous?.Cancel();
         previous?.Dispose();
 
         try
         {
-            await Task.Delay(400, source.Token).ConfigureAwait(false);
+            await Task.Delay(400, cancellationToken).ConfigureAwait(false);
             if (_isPageActive)
                 await ReconcileContactsAsync().ConfigureAwait(false);
         }
