@@ -60,11 +60,7 @@ public partial class OutlookSynchronizer : IProviderAvailabilitySynchronizer
     public async Task<IReadOnlyDictionary<string, string>> GetSharedCalendarOwnersAsync(CancellationToken cancellationToken = default)
     {
         var owners = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var response = await _graphClient.Me.Calendars
-            .GetAsync(configuration => configuration.QueryParameters.Select = ["id", "owner", "isDefaultCalendar"], cancellationToken)
-            .ConfigureAwait(false);
-
-        var calendars = response?.Value ?? [];
+        var calendars = await GetAllCalendarsAsync(["id", "owner", "isDefaultCalendar"], cancellationToken).ConfigureAwait(false);
 
         // The mailbox address can differ from the sign-in address, so the default calendar says who the user is.
         var ownAddress = calendars.FirstOrDefault(calendar => calendar.IsDefaultCalendar == true)?.Owner?.Address ?? Account.Address;
