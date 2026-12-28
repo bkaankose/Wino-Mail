@@ -9,5 +9,5 @@ Suggests: fonts-noto-cjk
 Section: mail
 Priority: optional
 Homepage: https://www.winomail.app
-Description: Mail, calendar, contacts and To Do in one app (beta)
+Description: @SUMMARY@
 @DESCRIPTION@

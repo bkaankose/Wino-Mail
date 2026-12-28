@@ -1,4 +1,5 @@
 using AppKit;
+using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
@@ -12,6 +13,9 @@ namespace Wino.Mail.MacOS.Views.Settings;
 public sealed class AboutPageViewController(AboutPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
     : SettingsPageViewController<AboutPageViewModel>(viewModel, dispatcher, logger)
 {
+    // build-macos-release.sh --channel beta writes this key; other builds do not have it.
+    private static bool IsBeta => NSBundle.MainBundle.ObjectForInfoDictionary("WinoReleaseChannel")?.ToString() == "beta";
+
     protected override void BuildPage()
     {
         var vm = ViewModel;
@@ -25,7 +29,7 @@ public sealed class AboutPageViewController(AboutPageViewModel viewModel, IDispa
         WinoLayout.Size(appIcon, 56, 56);
         var name = WinoStyle.Label("Wino Mail", WinoStyle.Heading, WinoStyle.PrimaryText);
         var description = WinoStyle.Label(Translator.SettingsAboutWino_AppDescription, WinoStyle.Description, WinoStyle.SecondaryText, 0);
-        var version = WinoStyle.Label(Translator.SettingsAboutVersion + vm.VersionName, WinoStyle.Description, WinoStyle.SecondaryText);
+        var version = WinoStyle.Label(Translator.SettingsAboutVersion + vm.VersionName + (IsBeta ? " (Beta)" : string.Empty), WinoStyle.Description, WinoStyle.SecondaryText);
         version.Selectable = true;
         var hero = WinoLayout.HStack(WinoStyle.Space4, appIcon, WinoLayout.VStack(2, name, description, version));
         hero.Alignment = NSLayoutAttribute.CenterY;

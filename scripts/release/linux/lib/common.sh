@@ -4,10 +4,10 @@
 PROJECT="$REPO_ROOT/src/Wino.Mail.Linux/Wino.Mail.Linux.csproj"
 MANIFEST="$REPO_ROOT/src/Wino.Mail.WinUI/Package.appxmanifest"
 DOWNLOAD_HOST="https://download.winomail.app"
-# The feed's "Learn more" and download page links. No Linux page exists yet, so both are the website the apps' About
-# links open (AppUrls.Website); the app accepts any https address on winomail.app or www.winomail.app.
+# The feed's "Learn more" and download page links. The app accepts any https address on winomail.app or
+# www.winomail.app; an Arch copy opens the download page for an update.
 NOTES_URL="https://www.winomail.app"
-DOWNLOAD_PAGE_URL="https://www.winomail.app"
+DOWNLOAD_PAGE_URL="https://www.winomail.app/download/linux"
 MAINTAINER="Burak Kaan Köse <support@winomail.app>"
 APP_ID="app.winomail.Mail"
 INSTALL_DIR="usr/lib/wino-mail"
@@ -81,21 +81,42 @@ resolve_build_number() {
   [[ "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]] || fail "--build-number must be a positive integer ($BUILD_NUMBER)."
 }
 
-# "~" sorts before the final version, so a later stable a.b.c-<n> upgrades every beta of a.b.c.
-debian_version() { printf '%s~%s%s' "$VERSION" "$1" "$BUILD_NUMBER"; }
+CHANNELS=(stable beta)
+
+check_channel() {
+  [[ " ${CHANNELS[*]} " == *" $1 "* ]] || fail "Unknown channel '$1'; the channels are ${CHANNELS[*]}."
+}
+
+# The folder of a channel on the download site: linux for stable, linux/beta for beta. LinuxUpdateService reads the
+# feed from the same place.
+channel_prefix() { if [ "$1" = "stable" ]; then printf 'linux'; else printf 'linux/%s' "$1"; fi; }
+
+# A stable package carries the build as its package release. "~" sorts before the final version, so a stable
+# a.b.c-<build> upgrades every beta of a.b.c.
+debian_version() {
+  if [ "$1" = "stable" ]; then printf '%s-%s' "$VERSION" "$BUILD_NUMBER"
+  else printf '%s~%s%s' "$VERSION" "$1" "$BUILD_NUMBER"
+  fi
+}
 
 deb_file_name() { printf 'wino-mail_%s_%s.deb' "$(debian_version "$1")" "$DEB_ARCH"; }
 
 # pacman allows no "~" or "-" in pkgver. A trailing letter segment sorts before the release, so vercmp orders
 # 2.2.15beta<n> before 2.2.15, and a later beta build after an earlier one.
-arch_version() { printf '%s%s%s' "$VERSION" "$1" "$BUILD_NUMBER"; }
+arch_version() { if [ "$1" = "stable" ]; then printf '%s' "$VERSION"; else printf '%s%s%s' "$VERSION" "$1" "$BUILD_NUMBER"; fi; }
 
-arch_file_name() { printf 'wino-mail-%s-1-%s.pkg.tar.zst' "$(arch_version "$1")" "$PKG_ARCH"; }
+# RPM sorts "~" before the release as Debian does.
+rpm_version() { if [ "$1" = "stable" ]; then printf '%s' "$VERSION"; else debian_version "$1"; fi; }
 
-# RPM sorts "~" before the release as Debian does. Release 1 has no %{?dist}: one package serves every Fedora.
-rpm_version() { debian_version "$1"; }
+# The Arch pkgrel and the RPM Release: the build of a stable package, 1 for a beta, whose version has the build. The
+# RPM has no %{?dist}: one package serves every Fedora.
+package_release() { if [ "$1" = "stable" ]; then printf '%s' "$BUILD_NUMBER"; else printf '1'; fi; }
 
-rpm_file_name() { printf 'wino-mail-%s-1.%s.rpm' "$(rpm_version "$1")" "$PKG_ARCH"; }
+arch_full_version() { printf '%s-%s' "$(arch_version "$1")" "$(package_release "$1")"; }
+rpm_full_version() { printf '%s-%s' "$(rpm_version "$1")" "$(package_release "$1")"; }
+
+arch_file_name() { printf 'wino-mail-%s-%s.pkg.tar.zst' "$(arch_full_version "$1")" "$PKG_ARCH"; }
+rpm_file_name() { printf 'wino-mail-%s.%s.rpm' "$(rpm_full_version "$1")" "$PKG_ARCH"; }
 
 package_file_name() {
   case "$1" in
@@ -109,15 +130,22 @@ package_file_name() {
 # The architecture key of each kind in release.json, the name the distribution uses.
 package_arch_of() { if [ "$1" = "deb" ]; then printf '%s' "$DEB_ARCH"; else printf '%s' "$PKG_ARCH"; fi; }
 
-# Sets VERSION, BUILD_NUMBER and CHANNEL from a beta .deb built by build-deb.sh.
+# Sets VERSION, BUILD_NUMBER and CHANNEL from a .deb built by build-deb.sh.
 read_deb_identity() {
   local deb="$1" deb_version
   deb_version="$(dpkg-deb -f "$deb" Version)" || fail "$deb is not a Debian package."
-  [[ "$deb_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)~([a-z]+)([1-9][0-9]*)$ ]] ||
-    fail "$deb has version '$deb_version', not <a.b.c>~<channel><build>."
-  VERSION="${BASH_REMATCH[1]}"
-  CHANNEL="${BASH_REMATCH[2]}"
-  BUILD_NUMBER="${BASH_REMATCH[3]}"
+  if [[ "$deb_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)~([a-z]+)([1-9][0-9]*)$ ]]; then
+    VERSION="${BASH_REMATCH[1]}"
+    CHANNEL="${BASH_REMATCH[2]}"
+    BUILD_NUMBER="${BASH_REMATCH[3]}"
+  elif [[ "$deb_version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-([1-9][0-9]*)$ ]]; then
+    VERSION="${BASH_REMATCH[1]}"
+    CHANNEL="stable"
+    BUILD_NUMBER="${BASH_REMATCH[2]}"
+  else
+    fail "$deb has version '$deb_version', not <a.b.c>-<build> or <a.b.c>~<channel><build>."
+  fi
+  check_channel "$CHANNEL"
   FULL_VERSION="$VERSION.0"
   [ "$(dpkg-deb -f "$deb" Package)" = "wino-mail" ] || fail "$deb is not the wino-mail package."
   [ "$(dpkg-deb -f "$deb" Architecture)" = "$DEB_ARCH" ] || fail "$deb is not an $DEB_ARCH package."

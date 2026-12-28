@@ -4,13 +4,14 @@ namespace Wino.Platform.Linux;
 
 /// <summary>
 /// How this copy was distributed, read once from the text file <c>distribution</c> that a package writes beside the
-/// executable (<c>channel=beta</c>, <c>package=deb</c>, <c>build=263261530</c>). <c>package</c> is <c>deb</c>,
+/// executable (<c>channel=stable</c> or <c>beta</c>, <c>package=deb</c>, <c>build=263261530</c>). <c>package</c> is <c>deb</c>,
 /// <c>arch</c> or <c>rpm</c>, the format whose entry the update check reads. Without the file the copy is a
 /// development build: no channel, build 0, no telemetry and no update check.
 /// </summary>
 public sealed class LinuxDistribution
 {
     public const string FileName = "distribution";
+    public const string StableChannel = "stable";
 
     private static readonly Lazy<LinuxDistribution> CurrentValue = new(Load);
 

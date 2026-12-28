@@ -5,15 +5,15 @@ Each platform builds its release artifacts with its own scripts on its own host.
 | Platform | Artifacts | Host | Guide | Scripts |
 | --- | --- | --- | --- | --- |
 | Windows | Store upload, Beta and stable sideload bundles, App Installer feeds | Windows | [Windows release packages](releases-windows.md) | `scripts/release/windows` |
-| macOS | Notarized DMG with Sparkle feed, Mac App Store package | Mac | [macOS release packages](releases-macos.md) | `scripts/release/macos` |
-| Linux (beta) | `.deb` (amd64) and update feed | Ubuntu 26.04 or WSL2 | [Linux release packages](releases-linux.md) | `scripts/release/linux` |
+| macOS | Notarized stable and beta DMGs with Sparkle feeds, Mac App Store package | Mac | [macOS release packages](releases-macos.md) | `scripts/release/macos` |
+| Linux | `.deb`, Arch package and RPM (amd64) and update feed | Ubuntu 26.04 or WSL2 | [Linux release packages](releases-linux.md) | `scripts/release/linux` |
 | Android | Release APK for local testing; App Bundle (AAB) for Google Play later | Mac or Windows | [Android release packages](releases-android.md) | None yet (deferred) |
 
 ## Before any release
 
 The maintainer's personal `release` Claude Code skill (not part of the repository) runs these steps; `scripts/release/release.ps1` does the mechanical work.
 
-1. Set the new version: `pwsh scripts/release/release.ps1 bump 2.2.6`. Every platform reads it from `src/Wino.Mail.WinUI/Package.appxmanifest`: `2.2.6.0` is the Windows package version and becomes Mac and iOS app version `2.2.6`, Android version name `2.2.6` with version code `2002006`, and Linux app version `2.2.6` with Debian version `2.2.6~beta<build>`. The Mac DMG adds its own build number to every build (see the [macOS guide](releases-macos.md#macos-dmg)).
+1. Set the new version: `pwsh scripts/release/release.ps1 bump 2.2.6`. Every platform reads it from `src/Wino.Mail.WinUI/Package.appxmanifest`: `2.2.6.0` is the Windows package version and becomes Mac and iOS app version `2.2.6`, Android version name `2.2.6` with version code `2002006`, and Linux app version `2.2.6` with package version `2.2.6-<build>`. The Mac DMG adds its own build number to every build (see the [macOS guide](releases-macos.md#macos-dmg)).
 2. Draft the release notes: `pwsh scripts/release/release.ps1 notes`. Claude Code (`claude -p`, run locally) writes `release-notes/<major.minor.build>.md` from every commit since the previous `v*` tag, the issues labeled `pending release`, `Refs: #N` commit trailers, and `release-notes/unreleased.md`. The [format](../release-notes/README.md) separates Highlights from the full lists.
 3. Review that file. It is the only text you edit. Keep only major features in Highlights, and resolve the Review section.
 4. Add the What's New notes for the Highlights with the maintainer's personal `whatsnew` skill.
@@ -33,7 +33,7 @@ To rewrite a published release, for example after its What's New pictures change
 
 While the Store build is still in review, `publish 2.2.6 -Draft` pushes the tag and creates the release as a draft without touching the issues. The later `publish 2.2.6` turns that draft into the Latest release and then updates the issues.
 
-GitHub Releases list stable Windows versions that are live in Microsoft Store, and nothing else. Beta builds reach testers through the beta App Installer feed only.
+GitHub Releases list stable Windows versions that are live in Microsoft Store, and nothing else. Beta builds (Windows and macOS) reach testers through the beta App Installer feed and the beta Mac DMG only.
 Between releases, mark addressed issues with `release.ps1 mark <N>` or the `pending release` label on GitHub, and add work from other repositories with `release.ps1 add "<text>"`. The commit rules in [AGENTS.md](../AGENTS.md#commits-and-release-notes) keep the next draft complete.
 
 Every release script first asks whether to translate missing resources with `scripts/localization/translate_resources.py --apply`. A yes answer requires `WINO_BUILD_TRANSLATIONS_API_KEY` and stops the release if translation fails. Each platform guide describes the switches for unattended runs. A release always includes translations: the translated files are committed and pushed to `main` before the build, and the skip-translation switches are only for builds that follow that run.

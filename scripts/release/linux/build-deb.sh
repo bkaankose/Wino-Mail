@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Debian package of Wino Mail for Linux from a Native AOT publish, a staged tree or an existing beta .deb.
+# Builds the Debian package of Wino Mail for Linux from a Native AOT publish, a staged tree or an existing .deb.
 # Run on Ubuntu or in WSL2: bash scripts/release/linux/build-deb.sh [--publish-dir <dir> | --root <dir> | --from-deb <deb>]
 # See docs/releases-linux.md.
 set -euo pipefail
@@ -17,7 +17,7 @@ ROOT_DIR=""
 FROM_DEB=""
 BUILD_NUMBER=""
 OUTPUT_DIR=""
-CHANNEL="beta"
+CHANNEL="stable"
 SKIP_LINTIAN=0
 
 usage() {
@@ -26,11 +26,11 @@ Usage: build-deb.sh [options]
 
   --publish-dir <dir>    Package this Native AOT publish. Default: publish the app first.
   --root <dir>           Package this tree, staged from a publish by build-linux-release.sh.
-  --from-deb <deb>       Repackage the tree of this beta .deb; its version and build are kept.
+  --from-deb <deb>       Repackage the tree of this .deb; its version and build are kept.
   --build-number <n>     Build number of the package. Default: the UTC time as yyDDDHHMM, which always increases.
   --output <dir>         Folder for the package, its .sha256 and Symbols/. Default:
                          $WINO_RELEASES_ROOT (or ~/Wino Releases)/<a.b.c.0>/Linux/<build>.
-  --channel beta         Release channel written into the package (beta is the only channel now).
+  --channel <name>       Release channel written into the package: stable (default) or beta.
   --skip-lintian         Do not run lintian even when it is installed.
   -h, --help             Show this help.
 EOF
@@ -56,7 +56,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ "$CHANNEL" = "beta" ] || fail "Only the beta channel exists (--channel beta)."
+check_channel "$CHANNEL"
 
 # ---------------------------------------------------------------- preflight
 step "Preflight"
@@ -99,15 +99,17 @@ ROOT="$STAGING/root"
 APP_DIR="$ROOT/$INSTALL_DIR"
 stage_package_input "$ROOT" deb
 install -d -m 0755 "$ROOT/DEBIAN" "$ROOT/usr/share/doc/wino-mail" "$ROOT/usr/share/lintian/overrides"
+# Debian names the changelog of a version with a package release (stable, a.b.c-<build>) changelog.Debian.gz.
+if [ "$CHANNEL" = "stable" ]; then CHANGELOG_NAME="changelog.Debian.gz"; else CHANGELOG_NAME="changelog.gz"; fi
 sed "s|@MAINTAINER@|$MAINTAINER|g" "$SCRIPT_DIR/deb/copyright" >"$ROOT/usr/share/doc/wino-mail/copyright"
 {
   printf 'wino-mail (%s) unstable; urgency=medium\n\n' "$DEB_VERSION"
   printf '  * Wino Mail %s, %s build %s' "$VERSION" "$CHANNEL" "$BUILD_NUMBER"
   [ -n "$COMMIT" ] && printf ' from commit %s' "${COMMIT:0:12}"
   printf '.\n\n -- %s  %s\n' "$MAINTAINER" "$(LC_ALL=C date -u -R)"
-} | gzip -9n >"$ROOT/usr/share/doc/wino-mail/changelog.gz"
+} | gzip -9n >"$ROOT/usr/share/doc/wino-mail/$CHANGELOG_NAME"
 install -m 0644 "$SCRIPT_DIR/deb/lintian-overrides" "$ROOT/usr/share/lintian/overrides/wino-mail"
-chmod 0644 "$ROOT/usr/share/doc/wino-mail/copyright" "$ROOT/usr/share/doc/wino-mail/changelog.gz"
+chmod 0644 "$ROOT/usr/share/doc/wino-mail/copyright" "$ROOT/usr/share/doc/wino-mail/$CHANGELOG_NAME"
 METAINFO="$ROOT/usr/share/metainfo/$APP_ID.metainfo.xml"
 
 # ---------------------------------------------------------------- control
@@ -131,7 +133,9 @@ DESCRIPTION="$DESCRIPTION"$'\n'" ."
 while IFS= read -r item; do DESCRIPTION="$DESCRIPTION"$'\n'"  * $item"; done < <(metainfo_text "$METAINFO" li)
 INSTALLED_SIZE="$(du -sk --exclude=DEBIAN "$ROOT" | cut -f1)"
 
-sed -e "s#@VERSION@#$DEB_VERSION#" -e "s#@ARCH@#$DEB_ARCH#" -e "s#@MAINTAINER@#$MAINTAINER#" \
+SUMMARY="Mail, calendar, contacts and To Do in one app"
+[ "$CHANNEL" = "stable" ] || SUMMARY="$SUMMARY ($CHANNEL)"
+sed -e "s#@VERSION@#$DEB_VERSION#" -e "s#@SUMMARY@#$SUMMARY#" -e "s#@ARCH@#$DEB_ARCH#" -e "s#@MAINTAINER@#$MAINTAINER#" \
     -e "s#@INSTALLED_SIZE@#$INSTALLED_SIZE#" -e "s#@SHLIBS@#$SHLIBS#" "$SCRIPT_DIR/deb/control.in" |
   DESCRIPTION="$DESCRIPTION" awk '$0 == "@DESCRIPTION@" { print ENVIRON["DESCRIPTION"]; next } { print }' >"$ROOT/DEBIAN/control"
 chmod 0644 "$ROOT/DEBIAN/control"

@@ -20,9 +20,10 @@ internal enum LinuxUpdateCheckStatus
 internal sealed record LinuxUpdateCheckResult(LinuxUpdateCheckStatus Status, LinuxUpdateInfo? Update = null);
 
 /// <summary>
-/// The update check of a packaged copy (macOS: Sparkle). It reads <c>https://download.winomail.app/linux/&lt;channel&gt;/release.json</c>
-/// once a day and on request, takes the entry of the format the copy was installed from (<see cref="Kind"/>), and
-/// downloads a <c>.deb</c> or <c>.rpm</c> after checking its size and SHA-256. A development build (no
+/// The update check of a packaged copy (macOS: Sparkle). It reads <c>https://download.winomail.app/linux/release.json</c>
+/// (<c>linux/beta/release.json</c> for a beta) once a day and on request, takes the entry of the format the copy was
+/// installed from (<see cref="Kind"/>), and downloads a <c>.deb</c> or <c>.rpm</c> after checking its size and SHA-256.
+/// A stable release also replaces the beta's feed, so an installed beta updates to it. A development build (no
 /// <see cref="LinuxDistribution"/> channel) or an unknown package format never checks. The requests carry no
 /// identifier, cookie or locale.
 /// </summary>
@@ -294,7 +295,12 @@ internal sealed class LinuxUpdateService : IApplicationLifecycleHook, IDisposabl
             return uri;
         }
 #endif
-        return distribution.Channel is { } channel ? new Uri($"https://download.winomail.app/linux/{channel}/release.json") : null;
+        return distribution.Channel switch
+        {
+            null => null,
+            LinuxDistribution.StableChannel => new Uri("https://download.winomail.app/linux/release.json"),
+            { } channel => new Uri($"https://download.winomail.app/linux/{channel}/release.json"),
+        };
     }
 
 #if DEBUG

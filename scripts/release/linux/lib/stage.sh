@@ -15,7 +15,7 @@ distribution_value() { sed -n "s/^$2=//p" "$1/$INSTALL_DIR/distribution" 2>/dev/
 
 # Stages a Native AOT publish: the app folder, the /usr/bin link, icons, desktop file, metainfo and man page.
 stage_from_publish() {
-  local publish="$1" root="$2" kind="$3" app_dir library folder size desktop metainfo
+  local publish="$1" root="$2" kind="$3" app_dir library folder size desktop metainfo release_version release_type
   app_dir="$root/$INSTALL_DIR"
   install -d -m 0755 "$app_dir" "$root/usr/bin" "$root/usr/share/applications" "$root/usr/share/metainfo" "$root/usr/share/man/man1"
 
@@ -47,8 +47,11 @@ stage_from_publish() {
   info "$APP_ID.desktop is valid"
 
   metainfo="$root/usr/share/metainfo/$APP_ID.metainfo.xml"
-  awk -v version="$(debian_version "$CHANNEL")" -v date="$(date -u +%Y-%m-%d)" '
-    /<\/component>/ { printf "  <releases>\n    <release version=\"%s\" date=\"%s\" type=\"development\"/>\n  </releases>\n", version, date }
+  if [ "$CHANNEL" = "stable" ]; then release_version="$VERSION" release_type="stable"
+  else release_version="$(debian_version "$CHANNEL")" release_type="development"
+  fi
+  awk -v version="$release_version" -v type="$release_type" -v date="$(date -u +%Y-%m-%d)" '
+    /<\/component>/ { printf "  <releases>\n    <release version=\"%s\" date=\"%s\" type=\"%s\"/>\n  </releases>\n", version, date, type }
     { print }' "$publish/Resources/$APP_ID.metainfo.xml" >"$metainfo"
   chmod 0644 "$metainfo"
   appstreamcli validate --no-net "$metainfo" || fail "appstreamcli rejected $APP_ID.metainfo.xml."
@@ -59,7 +62,7 @@ stage_from_publish() {
   find "$root" -type d -exec chmod 0755 {} +
 }
 
-# Stages the tree of a beta .deb, so the other packages can be made without a new publish. The Debian-only files
+# Stages the tree of a .deb, so the other packages can be made without a new publish. The Debian-only files
 # (changelog, copyright in /usr/share/doc, lintian overrides) are left out.
 stage_from_deb() {
   local deb="$1" root="$2" kind="$3"

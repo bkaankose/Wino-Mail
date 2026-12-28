@@ -11,7 +11,7 @@ internal sealed record LinuxUpdateInfo(LinuxPackageKind Kind, string Version, lo
 }
 
 /// <summary>
-/// The update feed <c>linux/&lt;channel&gt;/release.json</c> written by <c>scripts/release/linux/build-linux-release.sh</c>.
+/// The update feed <c>linux/release.json</c> (<c>linux/beta/release.json</c> for a beta) written by <c>scripts/release/linux/build-linux-release.sh</c>.
 /// Each package format has its own entry (<c>packages.deb.amd64</c>, <c>packages.arch.x86_64</c>,
 /// <c>packages.rpm.x86_64</c>); a copy reads only the entry of the format it was installed from. Unknown fields are
 /// ignored; a missing or malformed known field, another platform or channel, or an address outside the allowed origins

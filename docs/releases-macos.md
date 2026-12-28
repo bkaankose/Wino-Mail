@@ -11,6 +11,27 @@ Yes translates every missing key, then continues. The run requires `WINO_BUILD_T
 Translated files remain uncommitted changes, and the build packages them. Uncommitted changes do not block a release.
 Pass `--translate` or `--skip-translation` to answer without the prompt. With `--non-interactive` and neither flag, translation is skipped.
 
+## Channels
+
+The DMG has two channels. `--channel` selects one in `build-macos-release.sh` and `publish-macos-release.sh`; the
+default is `stable`. The Mac App Store has only the stable app.
+
+| | Stable | Beta |
+| --- | --- | --- |
+| Local folder | `<a.b.c.0>/macOS/<build>/` | `<a.b.c.0>/macOS-Beta/<build>/` |
+| DMG | `WinoMail_<a.b.c>_<build>_<arch>.dmg` | `WinoMail_Beta_<a.b.c>_<build>_<arch>.dmg` |
+| Folder on `download.winomail.app` | `macos/` | `macos/beta/` |
+| Link for the website | `macos/WinoMail.dmg` | `macos/beta/WinoMailBeta.dmg` |
+| Sparkle feed | `macos/appcast.xml` | `macos/beta/appcast.xml` |
+
+The beta is the same app to macOS: the same name, bundle ID (`com.winomail.macos`), signing profile and data. It
+**replaces** the stable app and keeps the accounts and mail; the two cannot be installed side by side, unlike on Windows.
+A separate bundle ID would need its own App ID, push and sign-in registrations. Settings › About shows "(Beta)".
+
+A beta copy updates only from the beta feed, so it stays on the beta until the user installs the stable DMG or the
+Mac App Store app over it. Because both share the data, a beta must not change the database in a way the stable app of the
+same time cannot open. A stable copy never gets a beta.
+
 ## macOS DMG
 
 `scripts/release/macos/build-macos-release.sh` builds the macOS app as a signed, notarized, and stapled DMG.
@@ -45,7 +66,7 @@ bash scripts/release/macos/build-macos-release.sh
 ```
 
 After the translation question, select **Apple silicon only** or **Universal**. Universal is the default and also runs on Intel Macs.
-For unattended runs, use `--non-interactive --arch universal` or `--arch arm64`, plus `--translate` or `--skip-translation`.
+For a beta, add `--channel beta`. For unattended runs, use `--non-interactive --arch universal` or `--arch arm64`, plus `--translate` or `--skip-translation`.
 
 The script checks the tools, signing identity, and credentials before it compiles.
 It publishes Release with the Developer ID identity and profile, the hardened runtime, and the app's sandbox entitlements plus `com.apple.developer.aps-environment = production` for live notifications.
@@ -60,12 +81,12 @@ Outputs appear under `~/Wino Releases`, or `WINO_RELEASES_ROOT` or `--output-roo
 
 ```text
 2.0.55.0/
-  macOS/
+  macOS/                                          (macOS-Beta/ for a beta)
     262981530/                                    (one folder per build)
       WinoMail_2.0.55_262981530_universal.dmg
       WinoMail_2.0.55_262981530_universal.dmg.sha256
       appcast.xml                                 (Sparkle feed for this DMG)
-      release.json                                (version, build, architecture and the commit it was built from)
+      release.json                                (channel, version, build, architecture and the commit it was built from)
       WinoMail_2.0.55_262981530_universal.notarization.json       (DMG submission log)
       WinoMail_2.0.55_262981530_universal.app-notarization.json   (app submission log)
       Symbols/universal/                          (dSYM and PDB files, when produced)
@@ -90,7 +111,7 @@ This is not required when the script runs in Terminal.
 ### DMG updates (Sparkle)
 
 DMG builds update through [Sparkle](https://sparkle-project.org) 2. Mac App Store builds do not contain it.
-The app checks `https://download.winomail.app/macos/appcast.xml` daily, and users can choose **Check for Updates…** in the app menu.
+The app checks `https://download.winomail.app/macos/appcast.xml` (a beta: `macos/beta/appcast.xml`) daily, and users can choose **Check for Updates…** in the app menu.
 Settings › General turns automatic checks and automatic installation on or off.
 
 After a successful run, the script signs the stapled DMG with the Sparkle key and writes `appcast.xml`.
@@ -108,6 +129,7 @@ on the Mac, and uses the system `curl` (7.86 or later) to sign requests for R2's
 bash scripts/release/macos/publish-macos-release.sh
 bash scripts/release/macos/publish-macos-release.sh --version 2.2.7.0 --dry-run
 bash scripts/release/macos/publish-macos-release.sh --version 2.2.7.0 --build 262981530
+bash scripts/release/macos/publish-macos-release.sh --channel beta --version 2.2.24.0
 ```
 
 The script lists the builds under the release root and the build the live appcast serves. It publishes the newest
@@ -117,7 +139,7 @@ build of the chosen version unless you pass `--build`. It checks that the appcas
 hardware requirements, so Intel Macs would never see an update again. It refuses to replace a newer live build unless
 you pass `--allow-older`.
 
-It then uploads, all with `Cache-Control: no-cache`:
+It then uploads, all with `Cache-Control: no-cache` (a beta goes to `macos/beta/`, with the alias `WinoMailBeta.dmg`):
 
 1. `macos/<DMG name>` and its `.sha256`, then checks that the DMG downloads with the right size.
 2. `macos/WinoMail.dmg`, a copy of the same DMG that the website links to.

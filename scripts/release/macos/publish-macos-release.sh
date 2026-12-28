@@ -1,14 +1,12 @@
 #!/usr/bin/env bash
-# Publishes a built macOS DMG and its Sparkle appcast to https://download.winomail.app/macos.
-# Run from Terminal: bash scripts/release/macos/publish-macos-release.sh [--version 2.2.7.0] [--build <n>] [--dry-run]
+# Publishes a built macOS DMG and its Sparkle appcast to https://download.winomail.app/macos (stable) or
+# https://download.winomail.app/macos/beta.
+# Run from Terminal: bash scripts/release/macos/publish-macos-release.sh [--channel beta] [--version 2.2.7.0] [--build <n>] [--dry-run]
 # See docs/releases-macos.md ("Publishing") and docs/local-script-environment.md.
 set -euo pipefail
 
 BUCKET="wino-downloads"
-PREFIX="macos"
-DOWNLOAD_BASE_URL="https://download.winomail.app/$PREFIX"
-# The website links here, so it always serves the latest universal DMG.
-ALIAS_NAME="WinoMail.dmg"
+CHANNEL="stable"
 
 OUTPUT_ROOT="${WINO_RELEASES_ROOT:-$HOME/Wino Releases}"
 VERSION_ARG=""
@@ -21,6 +19,7 @@ usage() {
   cat <<'EOF'
 Usage: publish-macos-release.sh [options]
 
+  --channel stable|beta Channel to publish (default: stable).
   --version <x.y.z.0>   Release folder to publish. Default: ask, or the newest with --non-interactive.
   --build <n>           Build of that version. Default: its newest build.
   --output-root <path>  Release root. Default: $WINO_RELEASES_ROOT or ~/Wino Releases.
@@ -39,6 +38,8 @@ fail() { printf '\nERROR: %s\n' "$*" >&2; exit 1; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --channel) [ $# -ge 2 ] || fail "--channel needs a value: stable or beta."; CHANNEL="$2"; shift 2 ;;
+    --channel=*) CHANNEL="${1#*=}"; shift ;;
     --version) [ $# -ge 2 ] || fail "--version needs a value such as 2.2.7.0."; VERSION_ARG="$2"; shift 2 ;;
     --version=*) VERSION_ARG="${1#*=}"; shift ;;
     --build) [ $# -ge 2 ] || fail "--build needs a build number."; BUILD_ARG="$2"; shift 2 ;;
@@ -52,6 +53,14 @@ while [ $# -gt 0 ]; do
     *) usage >&2; fail "Unknown argument: $1" ;;
   esac
 done
+
+# The website links to the alias, so it always serves the latest universal DMG of the channel.
+case "$CHANNEL" in
+  stable) PREFIX="macos"; CHANNEL_FOLDER="macOS"; ALIAS_NAME="WinoMail.dmg" ;;
+  beta) PREFIX="macos/beta"; CHANNEL_FOLDER="macOS-Beta"; ALIAS_NAME="WinoMailBeta.dmg" ;;
+  *) fail "--channel must be stable or beta." ;;
+esac
+DOWNLOAD_BASE_URL="https://download.winomail.app/$PREFIX"
 
 if [ "$NON_INTERACTIVE" -eq 0 ] && [ ! -t 0 ]; then
   fail "No terminal for prompts. Run from Terminal or pass --non-interactive."
@@ -72,6 +81,7 @@ release_value() { sed -n "s/^  \"$1\": \"\{0,1\}\([^\",]*\)\"\{0,1\},\{0,1\}$/\1
 
 # ---------------------------------------------------------------- preflight
 step "Preflight"
+info "Channel: $CHANNEL ($DOWNLOAD_BASE_URL)"
 for tool in curl xmllint shasum; do
   command -v "$tool" >/dev/null || fail "$tool is not installed."
 done
@@ -98,18 +108,18 @@ else
 fi
 
 # ---------------------------------------------------------------- select
-# Builds are <root>/<x.y.z.0>/macOS/<build>/ (build-macos-release.sh); each line is "<version> <build>", oldest first.
+# Builds are <root>/<x.y.z.0>/macOS/<build>/, or macOS-Beta/<build>/ for a beta (build-macos-release.sh); each line is "<version> <build>", oldest first.
 step "Selecting the release"
 RELEASES=()
 while IFS= read -r line; do
   RELEASES+=("$line")
-done < <(find "$OUTPUT_ROOT" -mindepth 4 -maxdepth 4 -path '*/macOS/*/appcast.xml' 2>/dev/null |
+done < <(find "$OUTPUT_ROOT" -mindepth 4 -maxdepth 4 -path "*/$CHANNEL_FOLDER/*/appcast.xml" 2>/dev/null |
   while IFS= read -r appcast; do
     build_dir="$(dirname "$appcast")"
     printf '%s %s\n' "$(basename "$(dirname "$(dirname "$build_dir")")")" "$(basename "$build_dir")"
   done |
   sort -t' ' -k1,1 -k2,2n | sort -s -t. -k1,1n -k2,2n -k3,3n -k4,4n)
-[ ${#RELEASES[@]} -gt 0 ] || fail "No macOS build with an appcast.xml under $OUTPUT_ROOT. Run build-macos-release.sh first."
+[ ${#RELEASES[@]} -gt 0 ] || fail "No $CHANNEL macOS build with an appcast.xml under $OUTPUT_ROOT. Run build-macos-release.sh first."
 
 newest_build_of() {
   local wanted="$1" line result=""
@@ -129,7 +139,7 @@ else
 fi
 
 NEWEST_BUILD="$(newest_build_of "$FULL_VERSION")"
-[ -n "$NEWEST_BUILD" ] || fail "No build of $FULL_VERSION under $OUTPUT_ROOT/$FULL_VERSION/macOS."
+[ -n "$NEWEST_BUILD" ] || fail "No build of $FULL_VERSION under $OUTPUT_ROOT/$FULL_VERSION/$CHANNEL_FOLDER."
 if [ -n "$BUILD_ARG" ]; then
   BUILD="$BUILD_ARG"
 elif [ "$NON_INTERACTIVE" -eq 1 ] || [ "$(grep -c "^$FULL_VERSION " < <(printf '%s\n' "${RELEASES[@]}"))" -eq 1 ]; then
@@ -139,7 +149,7 @@ else
   BUILD="${BUILD:-$NEWEST_BUILD}"
 fi
 
-FOLDER="$OUTPUT_ROOT/$FULL_VERSION/macOS/$BUILD"
+FOLDER="$OUTPUT_ROOT/$FULL_VERSION/$CHANNEL_FOLDER/$BUILD"
 APPCAST="$FOLDER/appcast.xml"
 [ -f "$APPCAST" ] || fail "No appcast.xml in $FOLDER."
 
@@ -176,6 +186,8 @@ RECORD="$FOLDER/release.json"
 if [ -f "$RECORD" ]; then
   [ "$(release_value build "$RECORD")" = "$BUILD" ] && [ "$(release_value dmg "$RECORD")" = "$DMG_NAME" ] ||
     fail "$RECORD does not describe $DMG_NAME, build $BUILD."
+  RECORD_CHANNEL="$(release_value channel "$RECORD")"
+  [ "${RECORD_CHANNEL:-stable}" = "$CHANNEL" ] || fail "$RECORD describes a $RECORD_CHANNEL build, not $CHANNEL."
   COMMIT="$(release_value commit "$RECORD")"
   if [ -z "$COMMIT" ] || [ "$COMMIT" = "null" ]; then
     info "Built from an unknown commit; tag the release with an explicit commit."

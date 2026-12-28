@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the Arch Linux package of Wino Mail (also for Omarchy) with makepkg, from a Native AOT publish, a staged tree
-# or an existing beta .deb. Run as a normal user on Ubuntu (apt install makepkg) or on Arch:
+# or an existing .deb. Run as a normal user on Ubuntu (apt install makepkg) or on Arch:
 # bash scripts/release/linux/build-arch.sh [--publish-dir <dir> | --root <dir> | --from-deb <deb>]
 # See docs/releases-linux.md.
 set -euo pipefail
@@ -18,7 +18,7 @@ ROOT_DIR=""
 FROM_DEB=""
 BUILD_NUMBER=""
 OUTPUT_DIR=""
-CHANNEL="beta"
+CHANNEL="stable"
 
 usage() {
   cat <<'EOF'
@@ -26,11 +26,11 @@ Usage: build-arch.sh (--publish-dir <dir> | --root <dir> | --from-deb <deb>) [op
 
   --publish-dir <dir>    Package this Native AOT publish.
   --root <dir>           Package this tree, staged from a publish by build-linux-release.sh.
-  --from-deb <deb>       Package the tree of this beta .deb; its version and build are kept.
+  --from-deb <deb>       Package the tree of this .deb; its version and build are kept.
   --build-number <n>     Build number of the package. Default: the UTC time as yyDDDHHMM (from the .deb with --from-deb).
   --output <dir>         Folder for the package and its .sha256. Default:
                          $WINO_RELEASES_ROOT (or ~/Wino Releases)/<a.b.c.0>/Linux/<build>.
-  --channel beta         Release channel written into the package (beta is the only channel now).
+  --channel <name>       Release channel written into the package: stable (default) or beta.
   -h, --help             Show this help.
 EOF
 }
@@ -54,7 +54,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ "$CHANNEL" = "beta" ] || fail "Only the beta channel exists (--channel beta)."
+check_channel "$CHANNEL"
 [ -n "$PUBLISH_DIR$ROOT_DIR$FROM_DEB" ] || { usage >&2; fail "Pass --publish-dir, --root or --from-deb."; }
 
 # ---------------------------------------------------------------- preflight
@@ -67,8 +67,9 @@ require_tools makepkg fakeroot bsdtar zstd sha256sum install jq
 [ -z "$FROM_DEB" ] || require_tools dpkg-deb
 resolve_package_input
 PKG_VERSION="$(arch_version "$CHANNEL")"
+PKG_RELEASE="$(package_release "$CHANNEL")"
 PKG_NAME="$(arch_file_name "$CHANNEL")"
-info "Version: $VERSION (folder $FULL_VERSION), build $BUILD_NUMBER, package $PKG_VERSION-1"
+info "Version: $VERSION (folder $FULL_VERSION), build $BUILD_NUMBER, package $PKG_VERSION-$PKG_RELEASE"
 
 [ -n "$OUTPUT_DIR" ] || OUTPUT_DIR="${WINO_RELEASES_ROOT:-$HOME/Wino Releases}/$FULL_VERSION/Linux/$BUILD_NUMBER"
 mkdir -p "$OUTPUT_DIR"
@@ -89,8 +90,9 @@ EXECUTABLE_SHA256="$(sha256_of "$ROOT/$INSTALL_DIR/wino-mail")"
 step "Building $PKG_NAME"
 BUILD_DIR="$STAGING/build"
 mkdir -p "$BUILD_DIR" "$STAGING/makepkg" "$STAGING/out"
-PKGDESC="Mail, calendar, contacts and To Do in one app ($CHANNEL)"
-sed -e "s#@MAINTAINER@#$MAINTAINER#" -e "s#@PKGVER@#$PKG_VERSION#" -e "s#@PKGDESC@#$PKGDESC#" \
+PKGDESC="Mail, calendar, contacts and To Do in one app"
+[ "$CHANNEL" = "stable" ] || PKGDESC="$PKGDESC ($CHANNEL)"
+sed -e "s#@MAINTAINER@#$MAINTAINER#" -e "s#@PKGVER@#$PKG_VERSION#" -e "s#@PKGREL@#$PKG_RELEASE#" -e "s#@PKGDESC@#$PKGDESC#" \
   "$SCRIPT_DIR/arch/PKGBUILD.in" >"$BUILD_DIR/PKGBUILD"
 (
   cd "$BUILD_DIR"
@@ -106,7 +108,7 @@ mv "$STAGING/out/$PKG_NAME" "$PKG"
 PKGINFO="$(bsdtar -xOf "$PKG" .PKGINFO)" || fail "$PKG_NAME has no .PKGINFO."
 pkginfo_value() { awk -v key="$1" '$1 == key && $2 == "=" { sub(/^[^=]*= /, ""); print; exit }' <<<"$PKGINFO"; }
 [ "$(pkginfo_value pkgname)" = "wino-mail" ] || fail "$PKG_NAME is not the wino-mail package."
-[ "$(pkginfo_value pkgver)" = "$PKG_VERSION-1" ] || fail "$PKG_NAME does not carry version $PKG_VERSION-1."
+[ "$(pkginfo_value pkgver)" = "$PKG_VERSION-$PKG_RELEASE" ] || fail "$PKG_NAME does not carry version $PKG_VERSION-$PKG_RELEASE."
 [ "$(pkginfo_value arch)" = "$PKG_ARCH" ] || fail "$PKG_NAME is not an $PKG_ARCH package."
 [ "$(bsdtar -xOf "$PKG" "$INSTALL_DIR/wino-mail" | sha256sum | cut -d' ' -f1)" = "$EXECUTABLE_SHA256" ] ||
   fail "makepkg changed the executable in $PKG_NAME."
