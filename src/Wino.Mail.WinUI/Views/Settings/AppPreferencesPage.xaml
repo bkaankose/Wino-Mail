@@ -94,6 +94,16 @@
         </controls:SettingsCard>
 
         <controls:SettingsCard
+            AutomationProperties.AutomationId="AppPreferencesSoftwareRenderingSettingsCard"
+            Description="{x:Bind domain:Translator.SettingsAppPreferences_SoftwareRendering_Description}"
+            Header="{x:Bind domain:Translator.SettingsAppPreferences_SoftwareRendering_Title}">
+            <ToggleSwitch AutomationProperties.AutomationId="AppPreferencesSoftwareRenderingToggleSwitch" IsOn="{x:Bind ShellPreferences.IsSoftwareRenderingEnabled, Mode=TwoWay}" />
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Laptop" />
+            </controls:SettingsCard.HeaderIcon>
+        </controls:SettingsCard>
+
+        <controls:SettingsCard
             AutomationProperties.AutomationId="AppPreferencesAiFeaturesSettingsCard"
             AutomationProperties.Name="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Title}"
             Description="{x:Bind domain:Translator.SettingsAppPreferences_AiFeatures_Description}"

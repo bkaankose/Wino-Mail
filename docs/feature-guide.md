@@ -1109,6 +1109,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Needs:** Nothing.
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/AppPreferencesPage.xaml`
 
+### Software rendering (Windows)
+- **What:** "Draw emails without the graphics card" makes the processor draw emails, for devices whose graphics driver fails. It applies at once to open emails, is off by default and stays on this device. Without it, Wino replaces a graphics device that Windows removed, and changes to software rendering by itself until the next start after three failures in two minutes.
+- **Where:** Windows only: Settings > General > General.
+- **Needs:** Nothing.
+- **Code:** `src/Wino.Mail.WinUI/Rendering/WindowsMailEngineBackendFactory.cs`, `src/Wino.Mail.WinUI/Services/WindowsShellPreferences.cs`; the recovery is in Wino-Tuval (`D2DGraphicsBackend`)
+
 ---
 
 ## Wino Intelligence
