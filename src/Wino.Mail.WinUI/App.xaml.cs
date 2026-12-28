@@ -81,7 +81,6 @@ public partial class App : WinoApplication,
     IRecipient<TrayUnreadIndicatorChanged>
 {
     private IApplicationRuntime? _applicationRuntime;
-    private const string ToggleDefaultModeLaunchArgument = "--mode=toggle-default";
     private IPreferencesService? _preferencesService;
     private IAccountService? _accountService;
     private bool _windowManagerConfigured;
@@ -1322,11 +1321,6 @@ public partial class App : WinoApplication,
             launchArguments = readLaunchArguments;
             launchTileId = readLaunchTileId;
             launchAppId = Environment.CommandLine;
-
-            if (Program.TryConsumeCurrentProcessAlternateModeOverride())
-            {
-                launchArguments = AppendLaunchArgument(launchArguments, ToggleDefaultModeLaunchArgument);
-            }
         }
         else if (TryResolveActivationMode(activationArgs, defaultMode, out var activationMode))
         {
@@ -1827,10 +1821,17 @@ public partial class App : WinoApplication,
             return;
         }
 
-        // Ctrl at launch while the application runs: the alternate mode gets a window of its own, or its window is focused.
+        // Ctrl at launch while the application runs: the launched mode gets a window of its own, or its window is focused.
         if (route.OpenInOwnWindow && _hasConfiguredAccounts)
         {
-            await EnsureShellWindowAsync(route.ActivationMode, activateWindow: true, waitForUnlock: false, ownWindow: true);
+            await EnsureShellWindowAsync(
+                route.ActivationMode,
+                activateWindow: true,
+                activationParameter: ShellWindow.TryCreateMailFolderLaunchRequest(route.ShellActivationArguments, out var folderLaunchRequest)
+                    ? folderLaunchRequest
+                    : null,
+                waitForUnlock: false,
+                ownWindow: true);
             return;
         }
 
@@ -1961,13 +1962,6 @@ public partial class App : WinoApplication,
                 Translator.FileActivation_ContactImportFailedMessage,
                 InfoBarMessageType.Warning);
         }
-    }
-
-    private static string AppendLaunchArgument(string? launchArguments, string launchArgument)
-    {
-        return string.IsNullOrWhiteSpace(launchArguments)
-            ? launchArgument
-            : $"{launchArguments} {launchArgument}";
     }
 
     private static bool TryResolveActivationMode(AppActivationArguments? activationArgs, WinoApplicationMode defaultMode, out WinoApplicationMode mode)

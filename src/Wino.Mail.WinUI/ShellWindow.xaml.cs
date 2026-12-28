@@ -412,7 +412,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
 
     #endregion
 
-    private static bool TryCreateMailFolderLaunchRequest(string? launchArguments, out MailFolderLaunchRequest? request)
+    internal static bool TryCreateMailFolderLaunchRequest(string? launchArguments, out MailFolderLaunchRequest? request)
     {
         request = null;
 
