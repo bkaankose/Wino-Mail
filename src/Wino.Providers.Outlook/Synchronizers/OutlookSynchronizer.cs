@@ -5288,10 +5288,34 @@ IAuthenticator authenticator,
         }
     }
 
+    // Graph returns 10 calendars per page. A failed or empty reply throws, because a partial list would delete the missing calendars locally.
+    private async Task<List<Calendar>> GetAllCalendarsAsync(string[] select = null, CancellationToken cancellationToken = default)
+    {
+        var calendars = new List<Calendar>();
+        var page = await _graphClient.Me.Calendars.GetAsync(configuration =>
+        {
+            if (select != null)
+                configuration.QueryParameters.Select = select;
+        }, cancellationToken).ConfigureAwait(false);
+
+        while (true)
+        {
+            calendars.AddRange(page?.Value ?? throw new InvalidOperationException("Graph returned no calendar list."));
+
+            if (string.IsNullOrEmpty(page.OdataNextLink))
+                break;
+
+            page = await _graphClient.Me.Calendars.WithUrl(page.OdataNextLink)
+                .GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        return calendars;
+    }
+
     private async Task<IList<Calendar>> SynchronizeCalendarMetadataInternalAsync(CancellationToken cancellationToken)
     {
-        var calendars = await _graphClient.Me.Calendars.GetAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        var remotePrimaryCalendarId = await GetPrimaryCalendarIdAsync(calendars.Value, cancellationToken).ConfigureAwait(false);
+        var calendars = await GetAllCalendarsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        var remotePrimaryCalendarId = await GetPrimaryCalendarIdAsync(calendars, cancellationToken).ConfigureAwait(false);
 
         var localCalendars = await _outlookChangeProcessor.GetAccountCalendarsAsync(Account.Id).ConfigureAwait(false);
         var usedCalendarColors = new HashSet<string>(
@@ -5306,7 +5330,7 @@ IAuthenticator authenticator,
 
         foreach (var calendar in localCalendars)
         {
-            var remoteCalendar = calendars.Value.FirstOrDefault(a => a.Id == calendar.RemoteCalendarId);
+            var remoteCalendar = calendars.FirstOrDefault(a => a.Id == calendar.RemoteCalendarId);
             if (remoteCalendar == null)
             {
                 // Local calendar doesn't exists remotely. Delete local copy.
@@ -5320,7 +5344,7 @@ IAuthenticator authenticator,
         deletedCalendars.ForEach(a => localCalendars.Remove(a));
 
         // 2. Handle update/insert based on remote calendars.
-        foreach (var calendar in calendars.Value)
+        foreach (var calendar in calendars)
         {
             var existingLocalCalendar = localCalendars.FirstOrDefault(a => a.RemoteCalendarId == calendar.Id);
             if (existingLocalCalendar == null)
@@ -5377,7 +5401,7 @@ IAuthenticator authenticator,
             // Messenger.Send(new AccountFolderConfigurationUpdated(Account.Id));
         }
 
-        return calendars.Value;
+        return calendars;
     }
 
     private bool ShouldUpdateCalendar(Calendar calendar, AccountCalendar accountCalendar, string remotePrimaryCalendarId, string remoteBackgroundColor)
