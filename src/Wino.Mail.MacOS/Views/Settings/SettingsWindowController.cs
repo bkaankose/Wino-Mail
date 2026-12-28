@@ -32,6 +32,7 @@ public sealed class SettingsWindowController : NSWindowController
     private readonly NSTextField _crumb;
     private readonly NSTextField _title;
     private readonly NSTextField _description;
+    private readonly NSTextField _windowTitle;
     private NSViewController? _page;
     private ToolbarDelegate? _toolbarDelegate;
 
@@ -104,6 +105,16 @@ public sealed class SettingsWindowController : NSWindowController
         titleRow.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -64).Active = true;
         _description.WidthAnchor.ConstraintEqualTo(header.WidthAnchor, 1, -64).Active = true;
 
+        // The toolbar puts a window title after the arrows, where a long one crosses the sidebar's edge. The page's name
+        // starts at the page instead, as in System Settings; the window keeps its title for the Window menu and VoiceOver.
+        _windowTitle = WinoStyle.Label(string.Empty, NSFont.SystemFontOfSize(15, NSFontWeight.Semibold), WinoStyle.PrimaryText);
+        _windowTitle.LineBreakMode = NSLineBreakMode.TruncatingTail;
+        _windowTitle.SetContentCompressionResistancePriority(1, NSLayoutConstraintOrientation.Horizontal);
+        _windowTitle.AccessibilityElement = false;
+        root.AddSubview(_windowTitle);
+        var titleBar = new NSLayoutGuide();
+        root.AddLayoutGuide(titleBar);
+
         var content = _zone.ContentView;
         content.AddSubview(header);
         content.AddSubview(_pageHost);
@@ -117,6 +128,11 @@ public sealed class SettingsWindowController : NSWindowController
             WinoZoneInsets.Track(_zone.TrailingAnchor.ConstraintEqualTo(root.TrailingAnchor), -7),
             _zone.TopAnchor.ConstraintEqualTo(root.SafeAreaLayoutGuide.TopAnchor),
             WinoZoneInsets.Track(_zone.BottomAnchor.ConstraintEqualTo(root.BottomAnchor), -7),
+            titleBar.TopAnchor.ConstraintEqualTo(root.TopAnchor),
+            titleBar.BottomAnchor.ConstraintEqualTo(root.SafeAreaLayoutGuide.TopAnchor),
+            _windowTitle.CenterYAnchor.ConstraintEqualTo(titleBar.CenterYAnchor),
+            _windowTitle.LeadingAnchor.ConstraintEqualTo(_zone.LeadingAnchor, 12),
+            _windowTitle.TrailingAnchor.ConstraintLessThanOrEqualTo(root.TrailingAnchor, -16),
             header.TopAnchor.ConstraintEqualTo(content.TopAnchor),
             header.LeadingAnchor.ConstraintEqualTo(content.LeadingAnchor),
             header.TrailingAnchor.ConstraintEqualTo(content.TrailingAnchor),
@@ -151,6 +167,8 @@ public sealed class SettingsWindowController : NSWindowController
         window.WillClose += (_, _) => Closing?.Invoke(this, EventArgs.Empty);
         window.WindowShouldClose = _ => ShouldClose?.Invoke() ?? true;
         window.InitialFirstResponder = _sidebar.InitialFocus;
+        window.DidBecomeMain += (_, _) => _windowTitle.TextColor = WinoStyle.PrimaryText;
+        window.DidResignMain += (_, _) => _windowTitle.TextColor = WinoStyle.SecondaryText;
         window.DidBecomeKey += (_, _) => ActiveChanged?.Invoke(this, true);
         window.DidResignKey += (_, _) =>
         {
@@ -208,6 +226,7 @@ public sealed class SettingsWindowController : NSWindowController
     {
         var text = string.IsNullOrWhiteSpace(title) ? Translator.MenuSettings : title;
         Window!.Title = text;
+        _windowTitle.StringValue = text;
         _title.StringValue = text;
         var nested = page != rootPage;
         _crumb.Hidden = !nested;
@@ -231,7 +250,7 @@ public sealed class SettingsWindowController : NSWindowController
         {
             ReleasedWhenClosed = false,
             ToolbarStyle = NSWindowToolbarStyle.Unified,
-            TitleVisibility = NSWindowTitleVisibility.Visible,
+            TitleVisibility = NSWindowTitleVisibility.Hidden,
             TitlebarAppearsTransparent = true,
             ContentMinSize = new CGSize(760, 480),
             Title = Translator.MenuSettings,

@@ -308,6 +308,24 @@ public static class MailRowPresentation
         return $"{day} {FormatTime(local, timeFormat, culture)}";
     }
 
+    /// <summary>
+    /// The reader date for a narrow place: "Today 14:05", then the month and day with the time ("Nov 19 14:05"), and the
+    /// culture's short date with the time for another year.
+    /// </summary>
+    public static string FormatShortReaderDate(DateTime value, TimeFormatPreference timeFormat = TimeFormatPreference.UseLanguageCulture)
+    {
+        if (value == default) return string.Empty;
+
+        var culture = Culture;
+        var local = value.ToLocalTime();
+        var day = local.Date == DateTime.Today ? Translator.Today
+            : local.Date == DateTime.Today.AddDays(-1) ? Translator.Yesterday
+            : local.Year == DateTime.Today.Year ? local.ToString(DateTimeDisplayFormatter.GetMonthDayPattern(culture, true), culture)
+            : local.ToString("d", culture);
+
+        return $"{day} {FormatTime(local, timeFormat, culture)}";
+    }
+
     /// <summary>Title of a projected list group: pinned section, date group or the key's text.</summary>
     public static string GroupTitle(object? key)
     {
