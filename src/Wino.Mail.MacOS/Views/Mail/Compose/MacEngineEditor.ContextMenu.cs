@@ -8,6 +8,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Models.Reader;
 using Wino.Editor;
+using Wino.Mail.MacOS.Rendering;
 using Wino.Mail.ViewModels;
 using Wino.Tuval;
 using Wino.Tuval.Editing;
@@ -17,7 +18,7 @@ namespace Wino.Mail.MacOS.Views.Mail.Compose;
 
 /// <summary>
 /// The composer's context menu (Windows EngineMailEditorView context menu): spelling suggestions, editing and link
-/// commands, picture Resize and Describe, in the app's theme.
+/// commands, picture Resize and Describe, in the message's appearance.
 /// </summary>
 public sealed partial class MacEngineEditor
 {
@@ -49,8 +50,7 @@ public sealed partial class MacEngineEditor
 
     private void View_ContextMenuRequested(object? sender, ContextMenuRequest request)
     {
-        var menu = new NSMenu { AutoEnablesItems = false };
-        menu.Appearance = _view.EffectiveAppearance;
+        var menu = AppKitMessageMenu.Create(_view);
 
         AddDateItems(menu, request);
 

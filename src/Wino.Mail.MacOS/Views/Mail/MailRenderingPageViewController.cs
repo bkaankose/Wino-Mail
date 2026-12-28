@@ -601,6 +601,7 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
         base.ViewDidLayout();
         ApplyWidthState(View.Bounds.Width);
         FitInvitationDetail();
+        _replyBubbles?.SetWidth(_mailView.Frame.Width);
         var dark = IsDarkAppearance();
         if (dark == _dark || _reader is null || _disposedReader) return;
         _dark = dark;
@@ -795,6 +796,13 @@ public sealed partial class MailRenderingPageViewController(MailRenderingPageVie
 
     private void PreferenceChanged(object? sender, string name)
     {
+        if (name is nameof(IPreferencesService.IsReaderFoldingEnabled) or nameof(IPreferencesService.IsConversationFoldingEnabled)
+            or nameof(IPreferencesService.ReaderFont) or nameof(IPreferencesService.ReaderFontSize))
+        {
+            NSApplication.SharedApplication.BeginInvokeOnMainThread(() => ReaderPreferenceChanged(name));
+            return;
+        }
+
         if (name != nameof(IPreferencesService.IsShowActionLabelsEnabled)) return;
         NSApplication.SharedApplication.BeginInvokeOnMainThread(() => _commandBar.ShowsLabels = ViewModel.PreferencesService.IsShowActionLabelsEnabled);
     }

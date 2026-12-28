@@ -55,6 +55,23 @@ public sealed partial class MailRenderingPageViewController : IMailMessageReader
         _reader.Attach();
     }
 
+    /// <summary>The open message follows the folding settings and the reader font at once.</summary>
+    private void ReaderPreferenceChanged(string name)
+    {
+        if (_reader is null || _disposedReader) return;
+
+        switch (name)
+        {
+            case nameof(IPreferencesService.IsReaderFoldingEnabled) or nameof(IPreferencesService.IsConversationFoldingEnabled):
+                Observe(_reader.ApplyFoldingAsync(ViewModel.PreferencesService.GetRenderingOptions()));
+                break;
+            case nameof(IPreferencesService.ReaderFont) or nameof(IPreferencesService.ReaderFontSize):
+                ApplyReaderPresentation();
+                _replyBubbles?.Apply();
+                break;
+        }
+    }
+
     private void Reader_InsightsChanged(object? sender, MailReaderInsights insights)
     {
         ViewModel.ShowInsights(insights);

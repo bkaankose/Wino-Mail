@@ -3960,6 +3960,8 @@
   "Reader_ContextMenu_CopyLink": "Copy link",
   "Reader_ContextMenu_CopyImage": "Copy image",
   "Reader_ContextMenu_SelectAll": "Select all",
+  "Reader_ContextMenu_OpenAllReplies": "Open all",
+  "Reader_ContextMenu_CloseAllReplies": "Close all",
   "Reader_Print_PageWord": "Page",
   "Reader_Print_OfWord": "of",
   "Composer_ImagePropertiesDescription": "Edit the alternative text and link of the selected image",
