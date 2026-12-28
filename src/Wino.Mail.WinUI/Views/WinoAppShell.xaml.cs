@@ -50,6 +50,7 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     private readonly WinUIDispatcher _pageDispatcher;
     private WinoApplicationMode? _activeMode;
+    private bool _isModeVisibilityLoaded;
     private bool _isPreparedForWindowClose;
     private readonly KeyboardShortcutController _shortcutController;
     private readonly Microsoft.UI.Xaml.Input.PointerEventHandler _navigationPointerPressedHandler;
@@ -376,13 +377,18 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
 
     /// <summary>
     /// A window whose mode disappears closes when another window keeps the application on screen. The view model's
-    /// fallback switch (a single window) then finds this shell shut down and leaves it alone.
+    /// fallback switch (a single window) then finds this shell shut down and leaves it alone. A window that opened in
+    /// a hidden mode next to other windows was launched for that mode, so it stays.
     /// </summary>
     private void CloseWindowIfModeHidden(bool canRetry = true)
     {
+        var isFirstLoad = !_isModeVisibilityLoaded;
+        _isModeVisibilityLoaded = true;
+
         if (_activeMode is not { } activeMode ||
             ViewModel.ModeVisibility is not { } visibility ||
             visibility.IsVisible(activeMode) ||
+            ViewModel.IsHiddenModeKept(activeMode) ||
             OwnerWindow is not { } ownerWindow ||
             ownerWindow.IsPreparedForClose)
         {
@@ -395,6 +401,12 @@ public sealed partial class WinoAppShell : Views.Abstract.WinoAppShellAbstract,
             if (canRetry)
                 DispatcherQueue.TryEnqueue(() => CloseWindowIfModeHidden(canRetry: false));
 
+            return;
+        }
+
+        if (isFirstLoad)
+        {
+            ViewModel.KeepHiddenMode(activeMode);
             return;
         }
 

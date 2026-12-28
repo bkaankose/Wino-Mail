@@ -66,6 +66,7 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
     [ObservableProperty]
     public partial bool IsStoreUpdateProgressIndeterminate { get; set; }
     private int _modeVisibilityRequestId;
+    private WinoApplicationMode? _keptHiddenMode;
 
     private WinoApplicationMode _currentMode;
     private AppModeVisibility? _modeVisibility;
@@ -390,6 +391,13 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
     }
 
     /// <summary>
+    /// Keeps this shell in a hidden mode that the user launched in a window of its own, for example from Start.
+    /// </summary>
+    public void KeepHiddenMode(WinoApplicationMode mode) => _keptHiddenMode = mode;
+
+    public bool IsHiddenModeKept(WinoApplicationMode mode) => _keptHiddenMode == mode;
+
+    /// <summary>
     /// The mode on screen can disappear underneath the user: its last account removed, the
     /// feature turned off, or the mode hidden in Settings. The shell moves to the first visible
     /// mode and says why, instead of leaving a mode the switcher no longer shows.
@@ -402,6 +410,12 @@ public sealed partial class WinoAppShellViewModel : CoreBaseViewModel, IShellVie
         var currentMode = CurrentMode;
 
         if (visibility.IsVisible(currentMode))
+        {
+            _keptHiddenMode = null;
+            return;
+        }
+
+        if (IsHiddenModeKept(currentMode))
             return;
 
         var fallbackMode = visibility.FallbackMode;
