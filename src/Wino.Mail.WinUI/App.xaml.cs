@@ -443,8 +443,9 @@ public partial class App : WinoApplication,
         if (!_hasConfiguredAccounts)
             return ActivateWelcomeWindowAsync();
 
-        // An open shell comes back in the mode it shows; only a new one starts in Mail.
-        if (ShellWindows.Current is { } currentShell)
+        // An open shell comes back in the mode it shows; only a new one starts in Mail. With separate mode windows
+        // "Open Wino Mail" means the Mail window.
+        if (!IsSeparateModeWindowsEnabled && ShellWindows.Current is { } currentShell)
             return ActivateWindowAsync(currentShell);
 
         return ActivateShellFromTrayAsync(WinoApplicationMode.Mail);
