@@ -1,0 +1,30 @@
+{
+  "version": "2.2.24",
+  "isStarred": false,
+  "features": [
+    {
+      "image": "modes-in-their-own-window.png",
+      "platforms": ["windows"],
+      "title": "Each mode in its own window",
+      "description": "Keep your calendar open beside your mail. Right-click Calendar, People or To Do in the switcher and choose Open in new window. To always use separate windows, turn on Open each mode in its own window in Settings > General."
+    },
+    {
+      "image": "connect-ai-apps.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Connect AI apps to Wino",
+      "description": "Let Claude, ChatGPT and other AI apps on your computer find mail, write drafts and plan events in Wino. Wino asks you before anything goes to another person. It's free, and you turn it on in Settings > General > MCP Server."
+    },
+    {
+      "image": "sign-and-encrypt-with-openpgp.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Sign and encrypt with OpenPGP",
+      "description": "Send mail that only the recipient can read, and see if a signed message is genuine. Create or import your PGP keys in Settings > Mail > Signature and Encryption."
+    },
+    {
+      "image": "earlier-messages-as-bubbles.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Earlier messages as bubbles",
+      "description": "Follow a long conversation with ease. Each earlier message in a reply is now its own bubble that you open and close. Choose from three styles, with a live preview, in Settings > Mail > Rendering."
+    }
+  ]
+}
