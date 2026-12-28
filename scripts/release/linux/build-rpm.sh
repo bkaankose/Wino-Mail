@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the RPM of Wino Mail for Fedora with rpmbuild, from a Native AOT publish, a staged tree or an existing beta
+# Builds the RPM of Wino Mail for Fedora with rpmbuild, from a Native AOT publish, a staged tree or an existing
 # .deb. Run on Ubuntu (apt install rpm rpmlint) or on Fedora:
 # bash scripts/release/linux/build-rpm.sh [--publish-dir <dir> | --root <dir> | --from-deb <deb>]
 # See docs/releases-linux.md.
@@ -18,7 +18,7 @@ ROOT_DIR=""
 FROM_DEB=""
 BUILD_NUMBER=""
 OUTPUT_DIR=""
-CHANNEL="beta"
+CHANNEL="stable"
 SKIP_RPMLINT=0
 
 usage() {
@@ -27,11 +27,11 @@ Usage: build-rpm.sh (--publish-dir <dir> | --root <dir> | --from-deb <deb>) [opt
 
   --publish-dir <dir>    Package this Native AOT publish.
   --root <dir>           Package this tree, staged from a publish by build-linux-release.sh.
-  --from-deb <deb>       Package the tree of this beta .deb; its version and build are kept.
+  --from-deb <deb>       Package the tree of this .deb; its version and build are kept.
   --build-number <n>     Build number of the package. Default: the UTC time as yyDDDHHMM (from the .deb with --from-deb).
   --output <dir>         Folder for the package and its .sha256. Default:
                          $WINO_RELEASES_ROOT (or ~/Wino Releases)/<a.b.c.0>/Linux/<build>.
-  --channel beta         Release channel written into the package (beta is the only channel now).
+  --channel <name>       Release channel written into the package: stable (default) or beta.
   --skip-rpmlint         Do not run rpmlint even when it is installed.
   -h, --help             Show this help.
 EOF
@@ -57,7 +57,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ "$CHANNEL" = "beta" ] || fail "Only the beta channel exists (--channel beta)."
+check_channel "$CHANNEL"
 [ -n "$PUBLISH_DIR$ROOT_DIR$FROM_DEB" ] || { usage >&2; fail "Pass --publish-dir, --root or --from-deb."; }
 
 # ---------------------------------------------------------------- preflight
@@ -69,8 +69,9 @@ require_tools rpmbuild rpm bsdtar sha256sum install jq
 [ -z "$FROM_DEB" ] || require_tools dpkg-deb
 resolve_package_input
 PKG_VERSION="$(rpm_version "$CHANNEL")"
+PKG_RELEASE="$(package_release "$CHANNEL")"
 PKG_NAME="$(rpm_file_name "$CHANNEL")"
-info "Version: $VERSION (folder $FULL_VERSION), build $BUILD_NUMBER, package $PKG_VERSION-1"
+info "Version: $VERSION (folder $FULL_VERSION), build $BUILD_NUMBER, package $PKG_VERSION-$PKG_RELEASE"
 
 [ -n "$OUTPUT_DIR" ] || OUTPUT_DIR="${WINO_RELEASES_ROOT:-$HOME/Wino Releases}/$FULL_VERSION/Linux/$BUILD_NUMBER"
 mkdir -p "$OUTPUT_DIR"
@@ -94,11 +95,13 @@ DESCRIPTION="$(metainfo_text "$METAINFO" p | fold -s -w 78 | sed 's/ *$//')"
 DESCRIPTION="$DESCRIPTION"$'\n'
 while IFS= read -r item; do DESCRIPTION="$DESCRIPTION"$'\n'"- $item"; done < <(metainfo_text "$METAINFO" li)
 EPOCH="${SOURCE_DATE_EPOCH:-$(date +%s)}"
-CHANGELOG="* $(LC_ALL=C date -u -d "@$EPOCH" '+%a %b %d %Y') $MAINTAINER - $PKG_VERSION-1"$'\n'
+CHANGELOG="* $(LC_ALL=C date -u -d "@$EPOCH" '+%a %b %d %Y') $MAINTAINER - $PKG_VERSION-$PKG_RELEASE"$'\n'
 CHANGELOG="$CHANGELOG- Wino Mail $VERSION, $CHANNEL build $BUILD_NUMBER${COMMIT:+ from commit ${COMMIT:0:12}}."
 SPEC="$STAGING/wino-mail.spec"
-sed -e "s#@VERSION@#$PKG_VERSION#" -e "s#@MAINTAINER@#$MAINTAINER#" \
-    -e "s#@SUMMARY@#Mail, calendar, contacts and To Do in one app ($CHANNEL)#" "$SCRIPT_DIR/rpm/wino-mail.spec.in" |
+SUMMARY="Mail, calendar, contacts and To Do in one app"
+[ "$CHANNEL" = "stable" ] || SUMMARY="$SUMMARY ($CHANNEL)"
+sed -e "s#@VERSION@#$PKG_VERSION#" -e "s#@RELEASE@#$PKG_RELEASE#" -e "s#@MAINTAINER@#$MAINTAINER#" \
+    -e "s#@SUMMARY@#$SUMMARY#" "$SCRIPT_DIR/rpm/wino-mail.spec.in" |
   DESCRIPTION="${DESCRIPTION//%/%%}" CHANGELOG="${CHANGELOG//%/%%}" awk '
     $0 == "@DESCRIPTION@" { print ENVIRON["DESCRIPTION"]; next }
     $0 == "@CHANGELOG@" { print ENVIRON["CHANGELOG"]; next }
@@ -122,8 +125,8 @@ PKG="$OUTPUT_DIR/$PKG_NAME"
 mv "$BUILT" "$PKG"
 
 # ---------------------------------------------------------------- check
-[ "$(rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}' "$PKG" 2>/dev/null)" = "wino-mail $PKG_VERSION-1 $PKG_ARCH" ] ||
-  fail "$PKG_NAME does not carry wino-mail $PKG_VERSION-1 for $PKG_ARCH."
+[ "$(rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}' "$PKG" 2>/dev/null)" = "wino-mail $PKG_VERSION-$PKG_RELEASE $PKG_ARCH" ] ||
+  fail "$PKG_NAME does not carry wino-mail $PKG_VERSION-$PKG_RELEASE for $PKG_ARCH."
 [ "$(bsdtar -xOf "$PKG" "./$INSTALL_DIR/wino-mail" | sha256sum | cut -d' ' -f1)" = "$EXECUTABLE_SHA256" ] ||
   fail "rpmbuild changed the executable in $PKG_NAME."
 [ "$(bsdtar -xOf "$PKG" "./$INSTALL_DIR/distribution" | sed -n 's/^package=//p')" = "rpm" ] ||

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Linux beta of Wino Mail: one Native AOT publish, the Debian, Arch and RPM packages of it, the update feed
+# Builds the Linux release of Wino Mail: one Native AOT publish, the Debian, Arch and RPM packages of it, the update feed
 # and the build record.
 # Run on Ubuntu 26.04 or in WSL2: bash scripts/release/linux/build-linux-release.sh [--non-interactive]
 # Needs no credentials. Publish the result with publish-linux-release.sh. See docs/releases-linux.md.
@@ -14,7 +14,7 @@ source "$SCRIPT_DIR/lib/stage.sh"
 # shellcheck source=../macos/release-translation.sh
 source "$REPO_ROOT/scripts/release/macos/release-translation.sh"
 
-CHANNEL="beta"
+CHANNEL="stable"
 BUILD_NUMBER=""
 NON_INTERACTIVE=0
 TRANSLATE=""
@@ -31,13 +31,13 @@ usage() {
   cat <<'EOF'
 Usage: build-linux-release.sh [options]
 
-  --channel beta           Release channel (beta is the only channel now).
+  --channel <name>         Release channel: stable (default) or beta.
   --build-number <n>       Build number. Default: the UTC time as yyDDDHHMM, which always increases.
   --output-root <path>     Release root. Default: $WINO_RELEASES_ROOT or ~/Wino Releases.
   --only <kinds>           Build only these packages, comma-separated from deb,arch,rpm. Default: all three.
   --skip <kinds>           Build all packages except these.
   --publish-dir <dir>      Package this Native AOT publish instead of publishing.
-  --from-deb <deb>         Repackage an existing beta .deb: keep its version and build, add the Arch and RPM packages,
+  --from-deb <deb>         Repackage an existing .deb: keep its version and build, add the Arch and RPM packages,
                            and write the feed, record and checksums again. The output is the build's folder under the
                            release root; it may be the folder that holds the .deb.
   --translate              Run translate_resources.py --apply before building, without asking.
@@ -81,7 +81,7 @@ done
 if [ "$NON_INTERACTIVE" -eq 0 ] && [ ! -t 0 ]; then
   fail "No terminal for prompts. Run from a terminal or pass --non-interactive."
 fi
-[ "$CHANNEL" = "beta" ] || fail "Only the beta channel exists (--channel beta)."
+check_channel "$CHANNEL"
 [ -z "$ONLY" ] || [ -z "$SKIP" ] || fail "Pass --only or --skip, not both."
 
 KINDS=()
@@ -136,9 +136,10 @@ if [ -n "$FROM_DEB" ]; then
   [ -f "$FROM_DEB" ] || fail "The package does not exist: $FROM_DEB"
   FROM_DEB="$(cd "$(dirname "$FROM_DEB")" && pwd)/$(basename "$FROM_DEB")"
   WANTED_BUILD="$BUILD_NUMBER"
+  WANTED_CHANNEL="$CHANNEL"
   read_deb_identity "$FROM_DEB"
   [ -z "$WANTED_BUILD" ] || [ "$WANTED_BUILD" = "$BUILD_NUMBER" ] || fail "$FROM_DEB is build $BUILD_NUMBER, not $WANTED_BUILD."
-  [ "$CHANNEL" = "beta" ] || fail "$FROM_DEB is not a beta package."
+  [ "$CHANNEL" = "$WANTED_CHANNEL" ] || fail "$FROM_DEB is a $CHANNEL package, not $WANTED_CHANNEL. Pass --channel $CHANNEL."
   RECORD_IN="$(dirname "$FROM_DEB")/build.json"
   read_record_commit "$RECORD_IN"
 else
@@ -262,12 +263,12 @@ CHECKSUMMED=()
 for kind in "${KINDS[@]}"; do
   name="$(package_file_name "$kind" "$CHANNEL")"
   PACKAGES_FEED="$(jq -c --arg kind "$kind" --arg arch "$(package_arch_of "$kind")" \
-    --arg url "$DOWNLOAD_HOST/linux/$CHANNEL/$name" --arg sha256 "$(sha256_of "$DEST/$name")" --argjson size "$(size_of "$DEST/$name")" \
+    --arg url "$DOWNLOAD_HOST/$(channel_prefix "$CHANNEL")/$name" --arg sha256 "$(sha256_of "$DEST/$name")" --argjson size "$(size_of "$DEST/$name")" \
     '.[$kind] = {($arch): {url: $url, sha256: $sha256, size: $size}}' <<<"$PACKAGES_FEED")"
   case "$kind" in
     deb) version="$(debian_version "$CHANNEL")" ;;
-    arch) version="$(arch_version "$CHANNEL")-1" ;;
-    rpm) version="$(rpm_version "$CHANNEL")-1" ;;
+    arch) version="$(arch_full_version "$CHANNEL")" ;;
+    rpm) version="$(rpm_full_version "$CHANNEL")" ;;
   esac
   PACKAGES_RECORD="$(jq -c --arg kind "$kind" --arg arch "$(package_arch_of "$kind")" --arg file "$name" \
     --arg version "$version" --arg lint "${LINT[$kind]}" \
@@ -301,7 +302,7 @@ for kind in "${KINDS[@]}"; do
   file="$DEST/$name"
   (cd "$DEST" && sha256sum -c --quiet "$name.sha256") || fail "$name does not match $name.sha256."
   jq -e --arg k "$kind" --arg a "$(package_arch_of "$kind")" --arg s "$(sha256_of "$file")" --argjson z "$(size_of "$file")" \
-    --arg u "$DOWNLOAD_HOST/linux/$CHANNEL/$name" \
+    --arg u "$DOWNLOAD_HOST/$(channel_prefix "$CHANNEL")/$name" \
     '.packages[$k][$a].sha256 == $s and .packages[$k][$a].size == $z and .packages[$k][$a].url == $u' \
     "$DEST/release.json" >/dev/null || fail "release.json does not describe $name."
   case "$kind" in
@@ -310,11 +311,11 @@ for kind in "${KINDS[@]}"; do
       distribution="$(dpkg-deb --fsys-tarfile "$file" | tar -xOf - "./$INSTALL_DIR/distribution")"
       ;;
     arch)
-      [ "$(bsdtar -xOf "$file" .PKGINFO | sed -n 's/^pkgver = //p')" = "$(arch_version "$CHANNEL")-1" ] || fail "$name does not carry its version."
+      [ "$(bsdtar -xOf "$file" .PKGINFO | sed -n 's/^pkgver = //p')" = "$(arch_full_version "$CHANNEL")" ] || fail "$name does not carry its version."
       distribution="$(bsdtar -xOf "$file" "$INSTALL_DIR/distribution")"
       ;;
     rpm)
-      [ "$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$file" 2>/dev/null)" = "$(rpm_version "$CHANNEL")-1" ] || fail "$name does not carry its version."
+      [ "$(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$file" 2>/dev/null)" = "$(rpm_full_version "$CHANNEL")" ] || fail "$name does not carry its version."
       distribution="$(bsdtar -xOf "$file" "./$INSTALL_DIR/distribution")"
       ;;
   esac
@@ -334,4 +335,4 @@ info "$DEST/release.json"
 info "$DEST/build.json"
 info "$DEST/SHA256SUMS"
 [ ! -d "$DEST/Symbols/$DEB_ARCH" ] || info "$DEST/Symbols/$DEB_ARCH"
-printf '\nTo publish: bash scripts/release/linux/publish-linux-release.sh --version %s --build %s\n' "$FULL_VERSION" "$BUILD_NUMBER"
+printf '\nTo publish: bash scripts/release/linux/publish-linux-release.sh --channel %s --version %s --build %s\n' "$CHANNEL" "$FULL_VERSION" "$BUILD_NUMBER"

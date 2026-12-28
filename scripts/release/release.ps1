@@ -369,7 +369,7 @@ function Get-ReleaseBody {
         AppendLine('| --- | --- |').
         AppendLine('| **Windows** | Without Microsoft Store: [WinoMail.appinstaller](https://download.winomail.app/WinoMail.appinstaller). It updates from the Wino download feed and can be installed next to the Store version. |').
         AppendLine("| **macOS** | [Mac App Store]($($script:MacAppStoreUri)), or the DMG from [winomail.app/download/mac]($($script:MacDownloadUri)). |").
-        AppendLine('| **Linux (beta, amd64)** | [.deb](https://download.winomail.app/linux/beta/wino-mail_amd64.deb) for Ubuntu and Debian, [.rpm](https://download.winomail.app/linux/beta/wino-mail.x86_64.rpm) for Fedora, [.pkg.tar.zst](https://download.winomail.app/linux/beta/wino-mail-x86_64.pkg.tar.zst) for Arch Linux and Omarchy. |').AppendLine()
+        AppendLine('| **Linux (amd64)** | [.deb](https://download.winomail.app/linux/wino-mail_amd64.deb) for Ubuntu and Debian, [.rpm](https://download.winomail.app/linux/wino-mail.x86_64.rpm) for Fedora, [.pkg.tar.zst](https://download.winomail.app/linux/wino-mail-x86_64.pkg.tar.zst) for Arch Linux and Omarchy. |').AppendLine()
     foreach ($name in 'Highlights', 'New and improved', 'Fixes') {
         $content = Get-NotesSection $Notes $name
         if (-not $content) { continue }

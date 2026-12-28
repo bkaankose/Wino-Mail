@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Publishes a built Linux beta (the .deb, Arch and RPM packages in its feed, and the feed) to
-# https://download.winomail.app/linux/<channel>.
+# Publishes a built Linux release (the .deb, Arch and RPM packages in its feed, and the feed) to
+# https://download.winomail.app/linux (stable) or https://download.winomail.app/linux/beta. A stable release also
+# replaces the feed and download links of the beta, so that installed betas update to it.
 # Run on Linux or in WSL2: bash scripts/release/linux/publish-linux-release.sh [--version 2.2.15.0] [--build <n>] [--dry-run]
 # See docs/releases-linux.md ("Publishing") and docs/local-script-environment.md.
 set -euo pipefail
@@ -11,9 +12,7 @@ SCRIPT_DIR="$REPO_ROOT/scripts/release/linux"
 source "$SCRIPT_DIR/lib/common.sh"
 
 BUCKET="wino-downloads"
-CHANNEL="beta"
-PREFIX="linux/$CHANNEL"
-DOWNLOAD_BASE_URL="$DOWNLOAD_HOST/$PREFIX"
+CHANNEL="stable"
 
 OUTPUT_ROOT="${WINO_RELEASES_ROOT:-$HOME/Wino Releases}"
 VERSION_ARG=""
@@ -26,6 +25,7 @@ usage() {
   cat <<'EOF'
 Usage: publish-linux-release.sh [options]
 
+  --channel <name>      Channel to publish: stable (default) or beta.
   --version <x.y.z.0>   Release folder to publish. Default: ask, or the newest with --non-interactive.
   --build <n>           Build of that version. Default: its newest build.
   --output-root <path>  Release root. Default: $WINO_RELEASES_ROOT or ~/Wino Releases.
@@ -40,6 +40,8 @@ EOF
 
 while [ $# -gt 0 ]; do
   case "$1" in
+    --channel) [ $# -ge 2 ] || fail "--channel needs a value."; CHANNEL="$2"; shift 2 ;;
+    --channel=*) CHANNEL="${1#*=}"; shift ;;
     --version) [ $# -ge 2 ] || fail "--version needs a value such as 2.2.15.0."; VERSION_ARG="$2"; shift 2 ;;
     --version=*) VERSION_ARG="${1#*=}"; shift ;;
     --build) [ $# -ge 2 ] || fail "--build needs a build number."; BUILD_ARG="$2"; shift 2 ;;
@@ -54,12 +56,17 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+check_channel "$CHANNEL"
+PREFIX="$(channel_prefix "$CHANNEL")"
+DOWNLOAD_BASE_URL="$DOWNLOAD_HOST/$PREFIX"
+
 if [ "$NON_INTERACTIVE" -eq 0 ] && [ ! -t 0 ]; then
   fail "No terminal for prompts. Run from a terminal or pass --non-interactive."
 fi
 
 # ---------------------------------------------------------------- preflight
 step "Preflight"
+info "Channel: $CHANNEL ($DOWNLOAD_BASE_URL)"
 require_tools curl jq sha256sum
 curl --help all 2>/dev/null | grep -q -- '--aws-sigv4' || fail "This curl has no --aws-sigv4 support (curl 7.86 or later is needed)."
 [ -d "$OUTPUT_ROOT" ] || fail "The release folder does not exist: $OUTPUT_ROOT"
@@ -92,11 +99,12 @@ while IFS= read -r line; do
   RELEASES+=("$line")
 done < <(find "$OUTPUT_ROOT" -mindepth 4 -maxdepth 4 -path '*/Linux/*/release.json' 2>/dev/null |
   while IFS= read -r feed; do
+    [ "$(jq -r '.channel // empty' "$feed" 2>/dev/null)" = "$CHANNEL" ] || continue
     build_dir="$(dirname "$feed")"
     printf '%s %s\n' "$(basename "$(dirname "$(dirname "$build_dir")")")" "$(basename "$build_dir")"
   done |
   sort -t' ' -k2,2n | sort -s -t. -k1,1n -k2,2n -k3,3n -k4,4n)
-[ ${#RELEASES[@]} -gt 0 ] || fail "No Linux build with a release.json under $OUTPUT_ROOT. Run build-linux-release.sh first."
+[ ${#RELEASES[@]} -gt 0 ] || fail "No $CHANNEL Linux build with a release.json under $OUTPUT_ROOT. Run build-linux-release.sh first."
 
 newest_build_of() {
   local wanted="$1" line result=""
@@ -116,7 +124,7 @@ else
 fi
 
 NEWEST_BUILD="$(newest_build_of "$FULL_VERSION")"
-[ -n "$NEWEST_BUILD" ] || fail "No build of $FULL_VERSION under $OUTPUT_ROOT/$FULL_VERSION/Linux."
+[ -n "$NEWEST_BUILD" ] || fail "No $CHANNEL build of $FULL_VERSION under $OUTPUT_ROOT/$FULL_VERSION/Linux."
 if [ -n "$BUILD_ARG" ]; then
   BUILD="$BUILD_ARG"
 elif [ "$NON_INTERACTIVE" -eq 1 ] || [ "$(grep -c "^$FULL_VERSION " < <(printf '%s\n' "${RELEASES[@]}"))" -eq 1 ]; then
@@ -196,11 +204,11 @@ for kind in "${KINDS[@]}"; do
     arch)
       pkginfo="$(bsdtar -xOf "$file" .PKGINFO)" || fail "$name has no .PKGINFO."
       [ "$(sed -n 's/^pkgname = //p' <<<"$pkginfo")" = "wino-mail" ] || fail "$name is not the wino-mail package."
-      [ "$(sed -n 's/^pkgver = //p' <<<"$pkginfo")" = "$(arch_version "$CHANNEL")-1" ] || fail "$name does not carry the feed's version and build."
+      [ "$(sed -n 's/^pkgver = //p' <<<"$pkginfo")" = "$(arch_full_version "$CHANNEL")" ] || fail "$name does not carry the feed's version and build."
       [ "$(sed -n 's/^arch = //p' <<<"$pkginfo")" = "$PKG_ARCH" ] || fail "$name is not an $PKG_ARCH package."
       ;;
     rpm)
-      [ "$(rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}' "$file" 2>/dev/null)" = "wino-mail $(rpm_version "$CHANNEL")-1 $PKG_ARCH" ] ||
+      [ "$(rpm -qp --qf '%{NAME} %{VERSION}-%{RELEASE} %{ARCH}' "$file" 2>/dev/null)" = "wino-mail $(rpm_full_version "$CHANNEL") $PKG_ARCH" ] ||
         fail "$name does not carry the feed's version and build."
       ;;
   esac
@@ -234,6 +242,27 @@ if [ -n "$LIVE_BUILD" ]; then
   fi
 fi
 
+# Installed betas read only linux/beta/release.json, and old links name the aliases beside it. A stable release that is
+# newer than the live beta takes both over: the same feed under the beta's name, which points at the stable packages.
+BETA_PREFIX="$(channel_prefix beta)"
+BETA_FEED=""
+if [ "$CHANNEL" = "stable" ]; then
+  LIVE_BETA="$TEMP_DIR/live-beta.json"
+  MOVE_BETA=1
+  if curl -fsS -H 'Cache-Control: no-cache' -o "$LIVE_BETA" "$DOWNLOAD_HOST/$BETA_PREFIX/release.json" 2>/dev/null &&
+     jq -e '.version and .build' "$LIVE_BETA" >/dev/null 2>&1; then
+    info "Live beta feed: $(jq -r '"\(.version) (\(.build))"' "$LIVE_BETA")"
+    jq -en --slurpfile stable "$FEED" --slurpfile beta "$LIVE_BETA" \
+      'def key: (.version | split(".") | map(tonumber)) + [.build]; ($stable[0] | key) >= ($beta[0] | key)' >/dev/null || MOVE_BETA=0
+  fi
+  if [ "$MOVE_BETA" -eq 1 ]; then
+    BETA_FEED="$TEMP_DIR/beta-release.json"
+    jq '.channel = "beta"' "$FEED" >"$BETA_FEED"
+  else
+    info "The live beta is newer than this release; installed betas stay on it."
+  fi
+fi
+
 # ---------------------------------------------------------------- confirm
 step "Uploads"
 for kind in "${KINDS[@]}"; do
@@ -242,7 +271,11 @@ for kind in "${KINDS[@]}"; do
   info "$PREFIX/$name.sha256"
   info "$PREFIX/${ALIAS_OF[$kind]} (copy of $name)"
 done
-info "$PREFIX/release.json (last)"
+info "$PREFIX/release.json (after the packages)"
+if [ -n "$BETA_FEED" ]; then
+  for kind in "${KINDS[@]}"; do info "$BETA_PREFIX/${ALIAS_OF[$kind]} (copy of $(basename "${FILE_OF[$kind]}"))"; done
+  info "$BETA_PREFIX/release.json (last; moves installed betas to this release)"
+fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
   printf '\nDry run: nothing was uploaded.\n'
@@ -272,12 +305,12 @@ r2_put() {
 }
 
 verify_public() {
-  local name="$1" size="$2" headers status length
-  headers="$(curl -sSI -H 'Cache-Control: no-cache' "$DOWNLOAD_BASE_URL/$name")" || fail "$DOWNLOAD_BASE_URL/$name is not reachable."
+  local url="$DOWNLOAD_HOST/$1" size="$2" headers status length
+  headers="$(curl -sSI -H 'Cache-Control: no-cache' "$url")" || fail "$url is not reachable."
   status="$(awk 'NR == 1 { print $2 }' <<<"$headers")"
   length="$(awk 'tolower($1) == "content-length:" { gsub("\r", "", $2); print $2 }' <<<"$headers" | tail -1)"
-  [ "$status" = "200" ] || fail "$DOWNLOAD_BASE_URL/$name returned HTTP $status."
-  [ "$length" = "$size" ] || fail "$DOWNLOAD_BASE_URL/$name serves $length bytes, expected $size."
+  [ "$status" = "200" ] || fail "$url returned HTTP $status."
+  [ "$length" = "$size" ] || fail "$url serves $length bytes, expected $size."
 }
 
 step "Uploading"
@@ -286,19 +319,33 @@ for kind in "${KINDS[@]}"; do
   name="$(basename "$file")"
   info "$PREFIX/$name"
   r2_put "$PREFIX/$name" "$file" "${TYPE_OF[$kind]}"
-  verify_public "$name" "${SIZE_OF[$kind]}"
+  verify_public "$PREFIX/$name" "${SIZE_OF[$kind]}"
   r2_put "$PREFIX/$name.sha256" "$file.sha256" "text/plain; charset=utf-8"
   info "$PREFIX/${ALIAS_OF[$kind]}"
   r2_put "$PREFIX/${ALIAS_OF[$kind]}" "$file" "${TYPE_OF[$kind]}"
-  verify_public "${ALIAS_OF[$kind]}" "${SIZE_OF[$kind]}"
+  verify_public "$PREFIX/${ALIAS_OF[$kind]}" "${SIZE_OF[$kind]}"
 done
 info "$PREFIX/release.json"
 r2_put "$PREFIX/release.json" "$FEED" "application/json"
+if [ -n "$BETA_FEED" ]; then
+  for kind in "${KINDS[@]}"; do
+    info "$BETA_PREFIX/${ALIAS_OF[$kind]}"
+    r2_put "$BETA_PREFIX/${ALIAS_OF[$kind]}" "${FILE_OF[$kind]}" "${TYPE_OF[$kind]}"
+    verify_public "$BETA_PREFIX/${ALIAS_OF[$kind]}" "${SIZE_OF[$kind]}"
+  done
+  info "$BETA_PREFIX/release.json"
+  r2_put "$BETA_PREFIX/release.json" "$BETA_FEED" "application/json"
+fi
 
 step "Verifying"
 curl -fsS -H 'Cache-Control: no-cache' -o "$LIVE_FEED" "$DOWNLOAD_BASE_URL/release.json" || fail "The feed cannot be downloaded."
 [ "$(jq -r '.build' "$LIVE_FEED")" = "$BUILD" ] || fail "The live feed does not serve build $BUILD yet."
 info "$DOWNLOAD_BASE_URL/release.json serves $FEED_VERSION ($BUILD)"
+if [ -n "$BETA_FEED" ]; then
+  curl -fsS -H 'Cache-Control: no-cache' -o "$LIVE_FEED" "$DOWNLOAD_HOST/$BETA_PREFIX/release.json" || fail "The beta feed cannot be downloaded."
+  [ "$(jq -r '.build' "$LIVE_FEED")" = "$BUILD" ] || fail "The live beta feed does not serve build $BUILD yet."
+  info "$DOWNLOAD_HOST/$BETA_PREFIX/release.json moves installed betas to $FEED_VERSION ($BUILD)"
+fi
 for kind in "${KINDS[@]}"; do info "$DOWNLOAD_BASE_URL/${ALIAS_OF[$kind]}"; done
 
 printf '\nPublished %s (%s).\n' "$FEED_VERSION" "$BUILD"
