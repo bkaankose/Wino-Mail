@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Wijzig het pictogram op de taakbalk niet wanneer u schakelt tussen Mail, Agenda, Contactpersonen en Taken.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Elke modus in een eigen venster openen",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Mail, Agenda, Personen en Taken blijven samen geopend. De modusschakelaar, pictogrammen in het Startmenu en meldingen openen of activeren het venster van hun modus.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "E-mails tekenen zonder de videokaart",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Schakel dit in als e-mails leeg blijven of flikkeren. E-mails worden dan door de processor getekend (softwarerendering), waardoor scrollen trager kan verlopen.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "AI-functies worden niet ondersteund op dit apparaat.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Titel",

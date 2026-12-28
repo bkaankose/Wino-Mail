@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "在邮件、日历、联系人和待办事项之间切换时不更改任务栏图标。",
     "SettingsAppPreferences_SeparateModeWindows_Title": "为每个模式打开独立窗口",
     "SettingsAppPreferences_SeparateModeWindows_Description": "邮件、日历、人脉和待办事项可以同时保持打开。模式切换器、开始菜单图标和通知会打开或激活其所属模式的窗口。",
+    "SettingsAppPreferences_SoftwareRendering_Title": "不使用显卡绘制邮件",
+    "SettingsAppPreferences_SoftwareRendering_Description": "如果邮件显示为空白或闪烁，请开启此选项。开启后，邮件将由处理器绘制（软件渲染），因此滚动可能会较慢。",
     "SettingsAppPreferences_AiFeatures_Unsupported": "此设备不支持 AI 功能。",
     "SmartSuggestion_LabeledFormat": "{0}：{1}",
     "SmartSuggestion_Title": "标题",

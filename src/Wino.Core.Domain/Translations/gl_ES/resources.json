@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Non cambies a icona da barra de tarefas ao cambiar entre Correo, Calendario, Contactos e Tarefas.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Abrir cada modo na súa propia xanela",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Correo, Calendario, Persoas e Tarefas permanecen abertos xuntos. O selector de modo, as iconas do menú Inicio e as notificacións abren ou activan a xanela do seu modo.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Debuxar os correos sen a tarxeta gráfica",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Actívao se os correos quedan en branco ou parpadean. Neste caso os correos son debuxados polo procesador (renderizado por software), polo que o desprazamento pode ser máis lento.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "As funcións de IA non son compatibles con este dispositivo.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Título",

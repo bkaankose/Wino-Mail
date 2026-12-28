@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Να μην αλλάζει το εικονίδιο στη γραμμή εργασιών όταν κάνετε εναλλαγή μεταξύ Αλληλογραφίας, Ημερολογίου, Επαφών και Εργασιών.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Άνοιγμα κάθε λειτουργίας στο δικό της παράθυρο",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Το Mail, το Calendar, το People και το To Do παραμένουν ανοιχτά ταυτόχρονα. Ο εναλλάκτης λειτουργιών, τα εικονίδια του μενού Έναρξη και οι ειδοποιήσεις ανοίγουν ή εστιάζουν στο παράθυρο της αντίστοιχης λειτουργίας.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Εμφάνιση email χωρίς κάρτα γραφικών",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Ενεργοποιήστε αυτή την επιλογή αν τα email μένουν κενά ή τρεμοπαίζουν. Τα email σχεδιάζονται τότε από τον επεξεργαστή (απόδοση με λογισμικό), οπότε η κύλιση μπορεί να είναι πιο αργή.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Οι δυνατότητες AI δεν υποστηρίζονται σε αυτή τη συσκευή.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Τίτλος",

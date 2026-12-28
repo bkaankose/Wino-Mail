@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "メール、カレンダー、連絡先、To Do の間で切り替えても、タスクバーアイコンを変更しません。",
     "SettingsAppPreferences_SeparateModeWindows_Title": "各モードを個別のウィンドウで開く",
     "SettingsAppPreferences_SeparateModeWindows_Description": "メール、予定表、連絡先、To Do は同時に開いたままになります。モード切り替え、スタート メニューのアイコン、通知は、対応するモードのウィンドウを開くか、前面に表示します。",
+    "SettingsAppPreferences_SoftwareRendering_Title": "グラフィックスカードを使わずにメールを描画する",
+    "SettingsAppPreferences_SoftwareRendering_Description": "メールが空白で表示されたり、ちらついたりする場合はオンにしてください。この場合、メールはプロセッサ（ソフトウェアレンダリング）で描画されるため、スクロールが遅くなることがあります。",
     "SettingsAppPreferences_AiFeatures_Unsupported": "このデバイスでは AI 機能はサポートされていません。",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "タイトル",

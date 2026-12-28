@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "No cambiar el icono de la barra de tareas al cambiar entre Correo, Calendario, Contactos y Tareas pendientes.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Abrir cada modo en su propia ventana",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Correo, Calendario, Personas y Tareas permanecen abiertos a la vez. El selector de modos, los iconos del menú Inicio y las notificaciones abren o activan la ventana de su modo.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Dibujar correos sin la tarjeta gráfica",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Actívelo si los correos aparecen en blanco o parpadean. Los correos se dibujarán entonces con el procesador (renderizado por software), por lo que el desplazamiento puede ser más lento.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Las funciones de IA no son compatibles con este dispositivo.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Título",

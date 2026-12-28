@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Das Taskleistensymbol beim Wechseln zwischen E-Mail, Kalender, Kontakten und Aufgaben nicht ändern.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Jeden Modus in einem eigenen Fenster öffnen",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Mail, Kalender, Personen und Aufgaben bleiben gemeinsam geöffnet. Der Moduswechsler, die Symbole im Startmenü und Benachrichtigungen öffnen oder aktivieren das Fenster ihres Modus.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "E-Mails ohne Grafikkarte darstellen",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Aktivieren Sie diese Option, wenn E-Mails leer bleiben oder flackern. E-Mails werden dann vom Prozessor gezeichnet (Software-Rendering), wodurch das Scrollen langsamer sein kann.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "KI-Funktionen werden auf diesem Gerät nicht unterstützt.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Titel",

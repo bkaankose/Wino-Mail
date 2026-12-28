@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "메일, 일정, 연락처 및 할 일 간에 전환할 때 작업 표시줄 아이콘을 변경하지 않습니다.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "각 모드를 별도 창에서 열기",
     "SettingsAppPreferences_SeparateModeWindows_Description": "메일, 캘린더, 사람, 할 일은 함께 열린 상태로 유지됩니다. 모드 전환기, 시작 메뉴 아이콘, 알림은 해당 모드의 창을 열거나 포커스합니다.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "그래픽 카드 없이 이메일 그리기",
+    "SettingsAppPreferences_SoftwareRendering_Description": "이메일이 빈 화면으로 남거나 깜박이면 이 옵션을 켜세요. 그러면 이메일이 프로세서(소프트웨어 렌더링)로 그려지므로 스크롤이 느려질 수 있습니다.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "이 장치에서는 AI 기능이 지원되지 않습니다.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "제목",

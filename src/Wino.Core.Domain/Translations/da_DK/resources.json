@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Skift ikke ikonet på proceslinjen, når du skifter mellem Mail, Kalender, Kontakter og To Do.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Åbn hver tilstand i sit eget vindue",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Mail, Kalender, Personer og Opgaver forbliver åbne samtidigt. Tilstandsskifteren, ikoner i startmenuen og notifikationer åbner eller sætter fokus på vinduet for deres tilstand.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Tegn e-mails uden grafikkortet",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Slå dette til, hvis e-mails forbliver tomme eller flimrer. E-mails tegnes så af processoren (softwaregengivelse), så rulning kan være langsommere.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "AI-funktioner understøttes ikke på denne enhed.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Titel",

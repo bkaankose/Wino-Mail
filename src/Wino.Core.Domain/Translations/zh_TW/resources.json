@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "在郵件、行事曆、連絡人和待辦事項之間切換時，不要變更工作列圖示。",
     "SettingsAppPreferences_SeparateModeWindows_Title": "在各自的視窗中開啟每個模式",
     "SettingsAppPreferences_SeparateModeWindows_Description": "郵件、行事曆、人脈和待辦事項會同時保持開啟。模式切換器、開始功能表圖示和通知會開啟或切換到其模式的視窗。",
+    "SettingsAppPreferences_SoftwareRendering_Title": "不使用顯示卡繪製郵件",
+    "SettingsAppPreferences_SoftwareRendering_Description": "如果郵件持續空白或閃爍，請開啟此選項。開啟後，郵件將由處理器繪製（軟體算圖），因此捲動可能會較慢。",
     "SettingsAppPreferences_AiFeatures_Unsupported": "此裝置不支援 AI 功能。",
     "SmartSuggestion_LabeledFormat": "{0}：{1}",
     "SmartSuggestion_Title": "標題",

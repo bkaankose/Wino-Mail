@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Älä muuta tehtäväpalkin kuvaketta, kun vaihdat Sähköpostin, Kalenterin, Yhteystietojen ja Tehtävien välillä.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Avaa jokainen tila omassa ikkunassaan",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Sähköposti, Kalenteri, Ihmiset ja Tehtävät pysyvät auki yhtaikaisesti. Tilanvaihtaja, Käynnistä-valikon kuvakkeet ja ilmoitukset avaavat tai aktivoivat oman tilansa ikkunan.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Piirrä sähköpostit ilman näytönohjainta",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Ota tämä käyttöön, jos sähköpostit jäävät tyhjiksi tai välkkyvät. Sähköpostit piirretään tällöin prosessorilla (ohjelmistopohjainen renderöinti), joten vierittäminen voi olla hitaampaa.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Tekoälyominaisuuksia ei tueta tällä laitteella.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Otsikko",

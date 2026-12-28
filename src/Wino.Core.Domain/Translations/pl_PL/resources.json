@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Nie zmieniaj ikony na pasku zadań podczas przełączania między aplikacjami Poczta, Kalendarz, Kontakty i To Do.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Otwieraj każdy tryb w osobnym oknie",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Poczta, Kalendarz, Osoby i Zadania pozostają otwarte jednocześnie. Przełącznik trybów, ikony w menu Start i powiadomienia otwierają lub aktywują okno swojego trybu.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Renderuj wiadomości bez karty graficznej",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Włącz tę opcję, jeśli wiadomości są puste lub migoczą. Wiadomości są wtedy renderowane przez procesor (renderowanie programowe), więc przewijanie może być wolniejsze.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Funkcje AI nie są obsługiwane na tym urządzeniu.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Tytuł",

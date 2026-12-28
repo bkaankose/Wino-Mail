@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Jangan ubah ikon bilah tugas saat Anda beralih antara Mail, Kalender, Kontak, dan To Do.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Buka setiap mode di jendelanya sendiri",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Mail, Calendar, People, dan To Do tetap terbuka bersamaan. Pengalih mode, ikon Start menu, dan notifikasi akan membuka atau mengaktifkan jendela dari mode masing-masing.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Tampilkan email tanpa kartu grafis",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Aktifkan opsi ini jika email tetap kosong atau berkedip. Email kemudian akan digambar oleh prosesor (software rendering), sehingga pengguliran mungkin terasa lebih lambat.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Fitur AI tidak didukung di perangkat ini.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Judul",

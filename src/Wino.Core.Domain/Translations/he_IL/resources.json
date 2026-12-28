@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "אל תשנה את סמל שורת המשימות בעת המעבר בין דואר, לוח שנה, אנשי קשר ומשימות לביצוע.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "פתיחת כל מצב בחלון נפרד",
     "SettingsAppPreferences_SeparateModeWindows_Description": "דואר, יומן, אנשים ומשימות נשארים פתוחים יחד. מחליף המצבים, סמלי תפריט Start וההתראות פותחים או מפעילים את החלון של המצב שלהם.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "ציור מיילים ללא כרטיס המסך",
+    "SettingsAppPreferences_SoftwareRendering_Description": "הפעל אפשרות זו אם מיילים נשארים ריקים או מהבהבים. המיילים יצוירו אז על ידי המעבד (רינדור תוכנה), ולכן גלילה עלולה להיות איטית יותר.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "תכונות AI אינן נתמכות במכשיר הזה.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "כותרת",

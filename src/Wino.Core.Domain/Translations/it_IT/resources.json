@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Non modificare l'icona nella barra delle applicazioni quando passi da Posta, Calendario, Contatti e Da fare.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Apri ogni modalità nella propria finestra",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Posta, Calendario, Persone e Attività restano aperti insieme. Il selettore di modalità, le icone del menu Start e le notifiche aprono o portano in primo piano la finestra della rispettiva modalità.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Disegna le email senza la scheda grafica",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Attiva questa opzione se le email restano vuote o sfarfallano. In questo caso le email vengono disegnate dal processore (rendering software), quindi lo scorrimento può essere più lento.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Le funzionalità IA non sono supportate su questo dispositivo.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Titolo",

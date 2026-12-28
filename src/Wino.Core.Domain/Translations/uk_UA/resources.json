@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Не змінювати піктограму на панелі завдань під час перемикання між Поштою, Календарем, Контактами та Завданнями.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Відкривати кожен режим у власному вікні",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Пошта, Календар, Контакти та Завдання залишаються відкритими разом. Перемикач режимів, значки меню «Пуск» і сповіщення відкривають або активують вікно свого режиму.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Відображати листи без відеокарти",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Увімкніть, якщо листи залишаються порожніми або мерехтять. Тоді листи відображаються процесором (програмний рендеринг), тому прокручування може працювати повільніше.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Функції ШІ не підтримуються на цьому пристрої.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Назва",

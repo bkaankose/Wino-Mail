@@ -1675,6 +1675,8 @@
     "SettingsAppPreferences_DisableAppModeTaskbarIconSwitch_Description": "Pri prepínaní medzi aplikáciami Pošta, Kalendár, Kontakty a Úlohy nemeňte ikonu na paneli úloh.",
     "SettingsAppPreferences_SeparateModeWindows_Title": "Otvárať každý režim v samostatnom okne",
     "SettingsAppPreferences_SeparateModeWindows_Description": "Pošta, Kalendár, Ľudia a Úlohy zostávajú otvorené súčasne. Prepínač režimov, ikony v ponuke Štart a upozornenia otvoria alebo zaostria okno príslušného režimu.",
+    "SettingsAppPreferences_SoftwareRendering_Title": "Vykresľovať e-maily bez grafickej karty",
+    "SettingsAppPreferences_SoftwareRendering_Description": "Zapnite, ak sa e-maily zobrazujú prázdne alebo blikajú. E-maily sa potom vykresľujú procesorom (softvérové vykresľovanie), takže posúvanie môže byť pomalšie.",
     "SettingsAppPreferences_AiFeatures_Unsupported": "Funkcie AI nie sú na tomto zariadení podporované.",
     "SmartSuggestion_LabeledFormat": "{0}: {1}",
     "SmartSuggestion_Title": "Názov",
