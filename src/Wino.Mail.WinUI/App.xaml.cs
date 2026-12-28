@@ -361,7 +361,7 @@ public partial class App : WinoApplication,
                 _sessionStartedAtUtc,
                 navigation,
                 ActivatePreferredWindowAsync,
-                () => ActivateShellFromTrayAsync(WinoApplicationMode.Calendar),
+                ActivateShellFromTrayAsync,
                 ExitApplicationAsync);
         }
         catch (Exception ex)

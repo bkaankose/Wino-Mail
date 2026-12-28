@@ -1343,7 +1343,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Companion (system tray / menu bar)
 - **What:** A small "Wino at a glance" window. It shows calendar events, unread messages (with Mark read and Archive), tasks ("My Day" or "Based on due date") and favorite contacts, and has a "Global companion shortcut".
 - **Where:**
-  - Windows: Settings > General > Companion; open it from the tray icon.
+  - Windows: Settings > General > Companion; open it from the tray icon. Right-click the icon to open Wino Mail, Wino Calendar, Wino People, or Wino To Do. A hidden mode is left off the menu. With separate mode windows on, each item opens that mode's window.
   - macOS: same page; open it from the menu bar icon. Right-click the icon to open Wino Mail or Wino Calendar.
   - Other platforms: not available.
 - **Needs:** Nothing.

@@ -2840,6 +2840,8 @@
   "VoiceControlDemo_Success": "Moved **7 mails** to Finance and replied to **Ahmet**",
   "SystemTrayMenu_ShowWino": "Open Wino Mail",
   "SystemTrayMenu_ShowWinoCalendar": "Open Wino Calendar",
+  "SystemTrayMenu_ShowWinoPeople": "Open Wino People",
+  "SystemTrayMenu_ShowWinoToDo": "Open Wino To Do",
   "SystemTrayMenu_ExitWino": "Exit",
   "TestingImapConnectionMessage": "Testing server connection...",
   "TitleBarServerDisconnectedButton_Description": "Wino is disconnected from the network. Click reconnect to restore connection.",
