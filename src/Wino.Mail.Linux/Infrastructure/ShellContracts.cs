@@ -1,3 +1,5 @@
+using Wino.Mail.Controls.Core.SearchBar;
+
 namespace Wino.Mail.Linux.Infrastructure;
 
 /// <summary>Implemented by the shell's content view to receive the header search entry.</summary>
@@ -9,6 +11,28 @@ internal interface IShellSearchTarget
 
     /// <summary>The entry's placeholder while this page is current; null keeps the generic one.</summary>
     string? SearchPlaceholder => null;
+}
+
+/// <summary>A search page that can look in different places: the header field then shows the Local, Online and Smart pills. Called on the main thread.</summary>
+internal interface IShellSearchReachTarget
+{
+    /// <summary>False while the page searches one fixed place (a virtual folder).</summary>
+    bool ShowsSearchReach { get; }
+
+    bool IsSmartSearchAvailable { get; }
+
+    SearchBarReach SearchReach { get; }
+
+    /// <summary>A question runs.</summary>
+    bool IsSmartSearching { get; }
+
+    /// <summary>One of the properties above or the placeholder changed.</summary>
+    event Action? SearchReachChanged;
+
+    /// <summary>The user picked a pill: Local and Online repeat the search on screen, Smart waits for Enter.</summary>
+    Task SearchReachChosenAsync(SearchBarReach reach);
+
+    void ShowSearchFilters(Gtk.Widget anchor);
 }
 
 /// <summary>Supplies the Daily briefing panel. Optional: the header button stays hidden while none is registered.</summary>

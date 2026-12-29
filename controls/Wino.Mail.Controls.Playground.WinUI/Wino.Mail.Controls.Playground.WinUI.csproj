@@ -48,4 +48,10 @@
     <ProjectReference Include="..\Wino.Mail.Controls.Core\Wino.Mail.Controls.Core.csproj" />
     <ProjectReference Include="..\Wino.Mail.Controls.WinUI\Wino.Mail.Controls.WinUI.csproj" />
   </ItemGroup>
+  <!-- This package's resource file is empty, and makepri stops with PRI252 when it is one of the inputs of this small project. -->
+  <Target Name="_RemoveEmptyPriInput" BeforeTargets="_GenerateProjectPriConfigurationFiles">
+    <ItemGroup>
+      <_PriFile Remove="@(_PriFile)" Condition="'%(Filename)' == 'CommunityToolkit.WinUI.DependencyPropertyGenerator'" />
+    </ItemGroup>
+  </Target>
 </Project>

@@ -31,7 +31,7 @@ public sealed partial class AppDelegate
             var isNew = args.Length == 0 || args[0] != "enter";
             var request = new SyncSnapshotSecretRequest(true, false, isNew,
                 isNew ? Translator.VoiceBrain_Sync_NewPassword_Title : Translator.VoiceBrain_Sync_Password_Title,
-                isNew ? Translator.VoiceBrain_Sync_NewPassword_Description : Translator.VoiceBrain_Sync_Password_Description,
+                isNew ? Translator.VoiceBrain_Backup_NewPassword_Description : Translator.VoiceBrain_Sync_Password_Description,
                 Translator.VoiceBrain_Sync_PasswordLabel, Translator.VoiceBrain_Sync_ConfirmPasswordLabel);
             _ = _services!.GetRequiredService<IMailDialogService>().ShowWinoAccountSyncSecretDialogAsync(request);
             await Task.Delay(400);

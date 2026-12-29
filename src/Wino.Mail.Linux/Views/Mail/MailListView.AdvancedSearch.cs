@@ -7,8 +7,8 @@ namespace Wino.Mail.Linux.Views.Mail;
 
 /// <summary>
 /// What Advanced Search understood in the query (Windows <c>AdvancedSearchChipsList</c>): each chip of
-/// <see cref="MailListPageViewModel.AdvancedSearchChips"/> is a removable token of the scope bar, after the filter
-/// tokens. Removing one searches again with the query the ViewModel gives without it.
+/// <see cref="MailListPageViewModel.AdvancedSearchChips"/> is a removable tag of the scope bar, after the filter
+/// tags. Removing one searches again with the query the ViewModel gives without it.
 /// </summary>
 internal sealed partial class MailListView
 {
@@ -18,24 +18,23 @@ internal sealed partial class MailListView
     partial void SetUpAdvancedSearch()
         => Bind.Bind(nameof(MailListPageViewModel.HasAdvancedSearchChips), static vm => vm.HasAdvancedSearchChips, _ => UpdateScopeBar());
 
-    private void AppendAdvancedSearchChips(List<WinoSearchChip> chips)
+    private void AppendAdvancedSearchTags(List<WinoSearchTag> tags)
     {
         var items = ViewModel.AdvancedSearchChips;
         for (var index = 0; index < items.Count; index++)
         {
             var label = items[index].Label;
-            chips.Add(new WinoSearchChip(AdvancedSearchChipTag + index, label, IsActive: true, IsRemovable: true,
-                RemoveLabel: string.Format(CultureInfo.CurrentCulture, Translator.AdvancedSearch_RemoveChip, label)));
+            tags.Add(new WinoSearchTag(AdvancedSearchChipTag + index, label, string.Format(CultureInfo.CurrentCulture, Translator.AdvancedSearch_RemoveChip, label)));
         }
     }
 
-    private static bool IsAdvancedSearchChip(WinoSearchChip chip) => chip.Tag >= AdvancedSearchChipTag;
+    private static bool IsAdvancedSearchTag(WinoSearchTag tag) => tag.Tag >= AdvancedSearchChipTag;
 
-    private Task RemoveAdvancedSearchChipAsync(WinoSearchChip chip)
+    private Task RemoveAdvancedSearchTagAsync(WinoSearchTag tag)
     {
-        var index = chip.Tag - AdvancedSearchChipTag;
+        var index = tag.Tag - AdvancedSearchChipTag;
         var items = ViewModel.AdvancedSearchChips;
-        if (index < 0 || index >= items.Count || !string.Equals(items[index].Label, chip.Text, StringComparison.Ordinal)) return Task.CompletedTask;
+        if (index < 0 || index >= items.Count || !string.Equals(items[index].Label, tag.Text, StringComparison.Ordinal)) return Task.CompletedTask;
 
         var query = ViewModel.GetQueryWithoutAdvancedSearchChip(items[index]);
         _searchText = query;

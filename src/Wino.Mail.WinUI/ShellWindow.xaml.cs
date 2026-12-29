@@ -10,7 +10,6 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Hosting;
 using Wino.Core.Domain;
@@ -187,7 +186,7 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         // The wide field contracts with the title bar before switching to the compact icon. The icon
         // is the whole control in compact mode, so the wide layout's width floor must then disappear.
         TitleBarSearchBox.MinWidth = isCompact ? 0 : 210;
-        TitleBarSearchBox.MaxWidth = isCompact ? 48 : 390;
+        TitleBarSearchBox.MaxWidth = isCompact ? 48 : 420;
         TitleBarSearchBox.HorizontalAlignment = isCompact ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
     }
 
@@ -802,6 +801,18 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         });
     }
 
+    private static readonly DependencyProperty[] PageSearchProperties =
+    [
+        BasePage.HeaderFlyoutProperty,
+        BasePage.FilterFlyoutProperty,
+        BasePage.SelectedHeaderButtonTitleProperty,
+        BasePage.ShowsSearchScopeAndReachProperty,
+        BasePage.IsSmartSearchAvailableProperty,
+        BasePage.IsSmartSearchingProperty,
+    ];
+    private readonly List<(DependencyProperty Property, long Token)> _searchBindingTokens = [];
+    private BasePage? _searchBindingPage;
+
     private void ApplyTitleBarSearchHost()
     {
         if (ReferenceEquals(_activeTitleBarSearchHost, ResolveActiveTitleBarSearchHost()))
@@ -811,20 +822,24 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         }
         ClearPageSearchBindings();
         if (_activeTitleBarSearchHost is IMailTitleBarSearchHost previousMailHost)
+        {
             previousMailHost.SearchTextReplaced -= OnTitleBarSearchTextReplaced;
+            previousMailHost.SearchReplaced -= OnTitleBarSearchReplaced;
+        }
+
         _activeTitleBarSearchHost = ResolveActiveTitleBarSearchHost();
         if (_activeTitleBarSearchHost is IMailTitleBarSearchHost mailSearchHost)
+        {
             mailSearchHost.SearchTextReplaced += OnTitleBarSearchTextReplaced;
+            mailSearchHost.SearchReplaced += OnTitleBarSearchReplaced;
+        }
+
         if (_activeTitleBarSearchHost is BasePage page)
         {
-            TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.HeaderFlyoutProperty,
-                new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.HeaderFlyout)), Mode = BindingMode.OneWay });
-            TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.FilterFlyoutProperty,
-                new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.FilterFlyout)), Mode = BindingMode.OneWay });
-            TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.SelectedHeaderButtonTitleProperty,
-                new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.SelectedHeaderButtonTitle)), Mode = BindingMode.OneWay });
-            TitleBarSearchBox.SetBinding(Wino.Mail.Controls.SearchBar.WinoSearchBar.ShowsScopeAndReachProperty,
-                new Binding { Source = page, Path = new PropertyPath(nameof(BasePage.ShowsSearchScopeAndReach)), Mode = BindingMode.OneWay });
+            _searchBindingPage = page;
+            foreach (var property in PageSearchProperties)
+                _searchBindingTokens.Add((property, page.RegisterPropertyChangedCallback(property, (_, _) => CopyPageSearchProperties(page))));
+            CopyPageSearchProperties(page);
         }
         SynchronizeTitleBarSearchBox(resetReach: true);
     }
@@ -833,10 +848,30 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     {
         TitleBarSearchBox.HeaderFlyout?.Hide();
         TitleBarSearchBox.FilterFlyout?.Hide();
+        foreach (var (property, token) in _searchBindingTokens)
+            _searchBindingPage?.UnregisterPropertyChangedCallback(property, token);
+        _searchBindingTokens.Clear();
+        _searchBindingPage = null;
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.HeaderFlyoutProperty);
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.FilterFlyoutProperty);
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.SelectedHeaderButtonTitleProperty);
         TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.ShowsScopeAndReachProperty);
+        TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.IsSmartSearchAvailableProperty);
+        TitleBarSearchBox.ClearValue(Wino.Mail.Controls.SearchBar.WinoSearchBar.IsSearchingProperty);
+    }
+
+    // A runtime Binding with a page as its Source reads the value once and misses every later change.
+    private void CopyPageSearchProperties(BasePage page)
+    {
+        if (!ReferenceEquals(page, _searchBindingPage))
+            return;
+
+        TitleBarSearchBox.HeaderFlyout = page.HeaderFlyout;
+        TitleBarSearchBox.FilterFlyout = page.FilterFlyout;
+        TitleBarSearchBox.SelectedHeaderButtonTitle = page.SelectedHeaderButtonTitle;
+        TitleBarSearchBox.ShowsScopeAndReach = page.ShowsSearchScopeAndReach;
+        TitleBarSearchBox.IsSmartSearchAvailable = page.IsSmartSearchAvailable;
+        TitleBarSearchBox.IsSearching = page.IsSmartSearching;
     }
 
     private void ShellWindowStateChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -908,6 +943,14 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private void OnTitleBarSearchTextReplaced(object? sender, EventArgs e)
         => DispatcherQueue.TryEnqueue(() => SynchronizeTitleBarSearchBox());
 
+    private void OnTitleBarSearchReplaced(object? sender, EventArgs e)
+        => DispatcherQueue.TryEnqueue(() =>
+        {
+            SynchronizeTitleBarSearchBox();
+            if (_activeTitleBarSearchHost is IMailTitleBarSearchHost mailHost)
+                TitleBarSearchBox.SearchReach = mailHost.SearchReach;
+        });
+
     private void SynchronizeTitleBarSearchBox(bool resetReach = false)
     {
         _isSynchronizingTitleBarSearch = true;
@@ -915,7 +958,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         {
             TitleBarSearchBox.IsEnabled = _activeTitleBarSearchHost != null;
             TitleBarSearchBox.Mode = _activeTitleBarSearchHost?.SearchMode ?? SearchBarMode.Mail;
-            TitleBarSearchBox.PlaceholderText = Translator.SearchBarPlaceholder;
+            TitleBarSearchBox.PlaceholderText = _activeTitleBarSearchHost is IMailTitleBarSearchHost
+                ? Translator.SearchBar_LocalPlaceholder
+                : Translator.SearchBarPlaceholder;
             TitleBarSearchBox.ItemsSource = _activeTitleBarSearchHost?.SearchSuggestions;
             TitleBarSearchBox.Text = _activeTitleBarSearchHost?.SearchText ?? string.Empty;
             TitleBarSearchBox.SearchHistoryItemsSource = _activeTitleBarSearchHost is null
@@ -933,6 +978,10 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
     private async void TitleBarSearchTextChanged(object? sender, SearchBarTextChangedEventArgs args)
     {
         if (_isSynchronizingTitleBarSearch || _activeTitleBarSearchHost == null)
+            return;
+
+        // The text box reports a text that was set in code later, after the flag above is off. The page has that text already.
+        if (string.Equals(_activeTitleBarSearchHost.SearchText, args.Text, StringComparison.Ordinal))
             return;
 
         _activeTitleBarSearchHost.SearchText = args.Text;
@@ -965,7 +1014,9 @@ public sealed partial class ShellWindow : WindowEx, IWinoShellWindow,
         if (_activeTitleBarSearchHost == null)
             return;
 
-        SearchHistoryService.Record(args.Mode, args.QueryText);
+        // A question is no use as a recent keyword search.
+        if (args.Reach != SearchBarReach.Smart)
+            SearchHistoryService.Record(args.Mode, args.QueryText);
         if (_activeTitleBarSearchHost is IMailTitleBarSearchHost mailHost)
             await mailHost.OnMailSearchSubmittedAsync(args);
         else

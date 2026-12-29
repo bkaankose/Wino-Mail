@@ -104,6 +104,20 @@ public sealed record AdvancedSearchKeywordQuery(string Text, string Sender, bool
 /// <param name="MaxResults">At most this many results.</param>
 public sealed record AdvancedSearchRequest(string Query, IReadOnlyList<Guid> FolderIds, int MaxResults = 200);
 
+/// <summary>Any of the words may match; mail with the rare ones comes first. Smart Search uses it.</summary>
+/// <param name="FolderIds">Only mail in these folders is returned.</param>
+/// <param name="After">First local day the mail was sent, or null.</param>
+/// <param name="Before">Last local day the mail was sent, or null.</param>
+/// <param name="Senders">Only mail from these addresses, and then every such mail counts: one without any of the words comes after the others, newest first.</param>
+public sealed record AdvancedSearchWordsRequest(IReadOnlyList<string> Words, IReadOnlyList<Guid> FolderIds, DateOnly? After = null, DateOnly? Before = null, int MaxResults = 50, IReadOnlyList<string>? Senders = null);
+
+/// <summary>Who with this name sent mail of the folders in the period.</summary>
+/// <param name="Name">One name word or more; a sender matches when the display name, or else the address, has each of them.</param>
+public sealed record AdvancedSearchSendersRequest(string Name, IReadOnlyList<Guid> FolderIds, DateOnly? After = null, DateOnly? Before = null);
+
+/// <param name="Name">The display name, or empty.</param>
+public sealed record AdvancedSearchSender(string Address, string Name, int MailCount);
+
 /// <param name="UniqueIds">The mail copies of the message in the requested folders (one message can sit in several).</param>
 public sealed record AdvancedSearchHit(Guid AccountId, Guid FileId, IReadOnlyList<Guid> UniqueIds, double Score);
 

@@ -60,11 +60,10 @@ public sealed class VoiceControlSettingsPageViewController(VoiceControlSettingsP
         var positionCard = Card(Translator.VoiceControlSettings_Position_Title, Translator.VoiceControlSettings_MacOS_Position_Description, WinoIconGlyph.Desktop, position);
         var howYouAsk = Group(Translator.VoiceControlSettings_HowYouAsk_Header, shortcuts, _hotKeyError, microphoneCard, microphoneProblem, positionCard);
 
-        var brain = NavigationCard(Translator.VoiceBrain_Title, Translator.VoiceBrain_Description, WinoIconGlyph.Lightbulb, () => vm.OpenVoiceBrainCommand.Execute(null));
         var autoConfirm = Bind.Switch(vm, nameof(vm.IsAutoConfirmEnabled), s => s.IsAutoConfirmEnabled, (s, v) => s.IsAutoConfirmEnabled = v,
             Translator.VoiceControlSettings_AutoConfirm_Title);
         var autoConfirmCard = Card(Translator.VoiceControlSettings_AutoConfirm_Title, Translator.VoiceControlSettings_AutoConfirm_Description, WinoIconGlyph.Shield, autoConfirm);
-        var howWinoAnswers = Group(Translator.VoiceControlSettings_HowWinoAnswers_Header, brain, autoConfirmCard);
+        var howWinoAnswers = Group(Translator.VoiceControlSettings_HowWinoAnswers_Header, autoConfirmCard);
 
         foreach (var view in new NSView[] { top, howYouAsk, howWinoAnswers })
             Add(Bind.Visible(view, vm, nameof(vm.IsAvailable), s => s.IsAvailable));

@@ -1,5 +1,7 @@
 using AppKit;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.AppKit.SearchBar;
+using Wino.Mail.Controls.Core.SearchBar;
 
 namespace Wino.Mail.MacOS.Infrastructure;
 
@@ -92,6 +94,31 @@ public interface IShellSearchTarget
 }
 
 /// <summary>
+/// Optional companion to <see cref="IShellSearchTarget"/> for the mail page: the toolbar field then shows the Local,
+/// Online and Smart pills and the filter button.
+/// </summary>
+public interface IShellSearchReachTarget
+{
+    /// <summary>False in a virtual folder, which searches only its own results: the field has no pills.</summary>
+    bool ShowsSearchReach { get; }
+
+    bool IsSmartSearchAvailable { get; }
+
+    /// <summary>A question runs.</summary>
+    bool IsSmartSearching { get; }
+
+    SearchBarReach SearchReach { get; }
+
+    int ActiveSearchFilterCount { get; }
+
+    Task SearchReachChosenAsync(SearchBarReach reach);
+
+    void ShowSearchFilters(NSView anchor);
+
+    event EventHandler? SearchReachStateChanged;
+}
+
+/// <summary>
 /// Supplies the Daily briefing panel (Windows DailyBriefingPanel). Implemented by the extras
 /// feature (Views/Extras); the shell resolves it optionally and hosts the panel as a right-edge
 /// overlay, 400pt wide, under the title bar. Null when the feature is not registered.
@@ -130,14 +157,14 @@ public interface IWinoAccountPresenter
 public interface IShellSearchSuggestionTarget
 {
     /// <summary>Called before <see cref="IShellSearchTarget.SearchTextChangedAsync"/> with the field, so the page can anchor its list.</summary>
-    void SearchFieldEditing(NSSearchField field);
+    void SearchFieldEditing(WinoSearchBarView field);
 
     /// <summary>
     /// Key commands while the field edits (<c>moveUp:</c>, <c>moveDown:</c>, <c>insertNewline:</c>,
     /// <c>cancelOperation:</c>). Return true when handled; false keeps the field's default behaviour.
     /// </summary>
-    bool SearchFieldCommand(NSSearchField field, string selector);
+    bool SearchFieldCommand(WinoSearchBarView field, string selector);
 
     /// <summary>The field stopped editing (focus moved elsewhere).</summary>
-    void SearchFieldEndedEditing(NSSearchField field);
+    void SearchFieldEndedEditing(WinoSearchBarView field);
 }

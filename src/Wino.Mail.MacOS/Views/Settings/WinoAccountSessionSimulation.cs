@@ -71,6 +71,12 @@ internal sealed class WinoAccountSessionSimulation(WinoAccountProfileService inn
     public Task<ApiEnvelope<JsonElement>> ForgotPasswordAsync(string email, CancellationToken cancellationToken = default) => Inner.ForgotPasswordAsync(email, cancellationToken);
     public Task<WinoAccount?> GetActiveAccountAsync() => Inner.GetActiveAccountAsync();
     public Task<bool> HasActiveAccountAsync() => Inner.HasActiveAccountAsync();
+    public Task<ApiEnvelope<SmartSearchPlanDto>> PlanSmartSearchAsync(SmartSearchPlanRequest request, CancellationToken cancellationToken = default)
+        => Inner.PlanSmartSearchAsync(request, cancellationToken);
+
+    public Task<ApiEnvelope<SmartSearchAnswerDto>> AnswerSmartSearchAsync(SmartSearchAnswerRequest request, CancellationToken cancellationToken = default)
+        => Inner.AnswerSmartSearchAsync(request, cancellationToken);
+
     public Task<ApiEnvelope<AiSummaryResultDto>> SummarizeAsync(IReadOnlyList<MailContentSegment> segments, string targetLanguage, CancellationToken cancellationToken = default)
         => Inner.SummarizeAsync(segments, targetLanguage, cancellationToken);
     public Task<ApiEnvelope<AiTranslationResultDto>> TranslateAsync(IReadOnlyList<MailContentSegment> segments, string? sourceLanguage, string targetLanguage, CancellationToken cancellationToken = default)

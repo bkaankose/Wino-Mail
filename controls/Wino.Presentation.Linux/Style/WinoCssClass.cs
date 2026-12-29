@@ -129,7 +129,11 @@ public static class WinoCssClass
     public const string DragBanner = "wino-drag-banner";
     public const string DropTarget = "wino-drop-target";
     public const string SearchScopeBar = "wino-search-scope-bar";
-    public const string SearchChip = "wino-search-chip";
+    public const string SearchTag = "wino-search-tag";
+    public const string SearchTagsClear = "wino-search-tags-clear";
+    public const string SmartSearchCard = "wino-smart-card";
+    public const string SmartSearchGlyph = "wino-smart-glyph";
+    public const string MailReason = "wino-mail-reason";
     public const string Active = "wino-active";
     public const string OnlineSearchPanel = "wino-online-search-panel";
     public const string CalendarToolbar = "wino-calendar-toolbar";

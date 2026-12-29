@@ -39,7 +39,11 @@ public sealed record MailRowContent(
     string AccessibilityText,
     string SnoozeText = "",
     string ConversationFolderText = "",
-    bool IsServerScheduledSend = false);
+    bool IsServerScheduledSend = false)
+{
+    /// <summary><see cref="Preview"/> is the reason Smart Search listed the mail; rows draw it in the Smart Search purple.</summary>
+    public bool IsSearchReason { get; init; }
+}
 
 /// <summary>
 /// Shared presentation rules for native mail lists and readers: thread aggregation, sender and subject
@@ -140,6 +144,7 @@ public static class MailRowPresentation
         var accessibleDate = FormatAccessibleDate(item.CreationDate);
 
         var accessible = new List<string> { sender, accessibleSubject, accessibleDate };
+        if (item.HasSearchReason) accessible.Add(item.SearchReason);
         if (unread) accessible.Add(Translator.Accessibility_MailItemReadState_Unread);
         if (flagged) accessible.Add(Translator.FilteringOption_Flagged);
         if (hasAttachments) accessible.Add(Translator.SearchBar_HasAttachments);
@@ -177,7 +182,10 @@ public static class MailRowPresentation
             string.Join(", ", accessible.Where(static part => !string.IsNullOrWhiteSpace(part))),
             snoozeText,
             conversationFolder,
-            item.IsServerScheduledSend);
+            item.IsServerScheduledSend)
+        {
+            IsSearchReason = item.HasSearchReason
+        };
     }
 
     /// <summary>"[Scheduled]", the tag a row shows before the sender for a message the server holds until its send time.</summary>

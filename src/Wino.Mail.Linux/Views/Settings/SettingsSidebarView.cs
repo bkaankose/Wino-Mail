@@ -3,6 +3,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Settings;
+using Wino.Mail.Controls.Linux.Shell;
 using Wino.Presentation.Linux;
 
 namespace Wino.Mail.Linux.Views.Settings;
@@ -17,7 +18,8 @@ internal sealed class SettingsSidebarView : IDisposable
 {
     private readonly ISettingsCatalog _catalog;
     private readonly Gtk.ListBox _list = Gtk.ListBox.New();
-    private readonly Gtk.SearchEntry _search = Gtk.SearchEntry.New();
+    private readonly WinoSearchField _searchField = new(Translator.SearchBar_SearchButton);
+    private readonly Gtk.SearchEntry _search;
     private readonly List<(SettingsCatalogEntry Entry, Gtk.ListBoxRow Row)> _rows = [];
     private readonly List<(SettingsNavigationRoute Route, Gtk.ListBoxRow Row)> _routes = [];
     private readonly List<IDisposable> _subscriptions = [];
@@ -38,9 +40,12 @@ internal sealed class SettingsSidebarView : IDisposable
         _subscriptions.Add(GtkSignals.Connect<Gtk.ListBox, Gtk.ListBox.RowActivatedSignalArgs>(
             h => list.OnRowActivated += h, h => list.OnRowActivated -= h, (_, args) => RowActivated(args.Row)));
 
+        _search = _searchField.Entry;
         _search.SetPlaceholderText(Translator.SearchBarPlaceholder);
         WinoA11y.Label(_search, Translator.SearchBarPlaceholder);
-        _search.SetHexpand(true);
+        _searchField.SetLabels(Translator.SearchBar_SearchButton, Translator.SearchBar_Filters, Translator.SearchBar_LocalTooltip, Translator.SearchBar_OnlineTooltip, Translator.SearchBar_SmartTooltip);
+        _searchField.SearchClicked += Reload;
+        _searchField.Root.SetHexpand(true);
         var search = _search;
         _subscriptions.Add(GtkSignals.Connect<Gtk.SearchEntry>(h => search.OnSearchChanged += h, h => search.OnSearchChanged -= h, (_, _) => Reload()));
         _subscriptions.Add(GtkSignals.Connect<Gtk.SearchEntry>(h => search.OnStopSearch += h, h => search.OnStopSearch -= h, (_, _) =>
@@ -52,7 +57,7 @@ internal sealed class SettingsSidebarView : IDisposable
         searchBar.SetMarginStart(12);
         searchBar.SetMarginEnd(12);
         searchBar.SetMarginBottom(6);
-        searchBar.Append(_search);
+        searchBar.Append(_searchField.Root);
 
         var scroll = Gtk.ScrolledWindow.New();
         scroll.SetPolicy(Gtk.PolicyType.Never, Gtk.PolicyType.Automatic);
@@ -162,6 +167,7 @@ internal sealed class SettingsSidebarView : IDisposable
     {
         foreach (var subscription in _subscriptions) subscription.Dispose();
         _subscriptions.Clear();
+        _searchField.Dispose();
         PageSelected = null;
         SelectedPageActivated = null;
         RouteSelected = null;

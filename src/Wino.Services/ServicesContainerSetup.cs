@@ -143,6 +143,7 @@ public static class ServicesContainerSetup
         services.AddSingleton<IIntelligenceSetupService, IntelligenceSetupService>();
         services.AddSingleton<MailIntelligenceEnvelopeBuilder>();
         services.AddSingleton<IWinoIntelligenceCoordinator, WinoIntelligenceCoordinator>();
+        services.AddSingleton<ISmartSearchService, SmartSearch.SmartSearchService>();
         services.AddSingleton<IIntelligenceCoverageHandoff, IntelligenceCoverageHandoff>();
         services.AddSingleton<MailIntelligenceStore>();
         services.AddSingleton<IMailIntelligenceStore>(provider => provider.GetRequiredService<MailIntelligenceStore>());

@@ -4,6 +4,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Calendar;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Models.Calendar;
+using Wino.Mail.Controls.AppKit.SearchBar;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.MacOS.Views.Shell;
 using Wino.Presentation.AppKit;
@@ -21,11 +22,11 @@ public sealed partial class CalendarPageViewController : IShellSearchTarget, ISh
     private const int SearchLimit = 6;
     private ShellSearchSuggestionList? _searchSuggestions;
     private CancellationTokenSource? _searchCancellation;
-    private NSSearchField? _searchField;
+    private WinoSearchBarView? _searchField;
 
-    public void SearchFieldEditing(NSSearchField field) => _searchField = field;
+    public void SearchFieldEditing(WinoSearchBarView field) => _searchField = field;
 
-    public bool SearchFieldCommand(NSSearchField field, string selector)
+    public bool SearchFieldCommand(WinoSearchBarView field, string selector)
     {
         var list = _searchSuggestions;
         switch (selector)
@@ -42,7 +43,7 @@ public sealed partial class CalendarPageViewController : IShellSearchTarget, ISh
         }
     }
 
-    public void SearchFieldEndedEditing(NSSearchField field)
+    public void SearchFieldEndedEditing(WinoSearchBarView field)
     {
         CancelSearch();
         _searchSuggestions?.Close();
@@ -101,7 +102,7 @@ public sealed partial class CalendarPageViewController : IShellSearchTarget, ISh
     {
         if (suggestion.Tag is not CalendarItem item) return;
         CancelSearch();
-        if (_searchField is { } field) field.StringValue = suggestion.Title;
+        if (_searchField is { } field) field.Text = suggestion.Title;
         OpenSearchResult(item);
     }
 

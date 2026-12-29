@@ -17,7 +17,8 @@ namespace Wino.Mail.MacOS.Views.Mail;
 /// view-based table over the shared projection) and the reading pane, which hosts the rendering,
 /// compose and idle pages routed to <see cref="MacPageHost.RenderingFrame"/>.
 /// Partial files: List (table, projection, selection), ReadingPane (IRenderingFrameHost),
-/// Commands (toolbar, menus, hover, swipe, Move popover) and Search (toolbar search and scope bar).
+/// Commands (toolbar, menus, hover, swipe, Move popover), Search (toolbar search and scope bar) and SmartSearch
+/// (search mode and the answer card).
 /// </summary>
 public sealed partial class MailListPageViewController : WinoViewController<MailListPageViewModel>,
     IShellCommandTarget,
@@ -26,7 +27,8 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
     IRecipient<DisposeRenderingFrameRequested>,
     IRecipient<ComposeDetachedDraftRequested>,
     IRecipient<SelectMailItemContainerEvent>,
-    IRecipient<WinoIntelligenceEntitlementChanged>
+    IRecipient<WinoIntelligenceEntitlementChanged>,
+    IRecipient<WinoIntelligenceAccessChanged>
 {
     private const string SplitAutosaveName = "WinoMailListReaderSplit";
     private const double DefaultListWidth = 386;
@@ -180,7 +182,9 @@ public sealed partial class MailListPageViewController : WinoViewController<Mail
         messenger.Register<ComposeDetachedDraftRequested>(this);
         messenger.Register<SelectMailItemContainerEvent>(this);
         messenger.Register<WinoIntelligenceEntitlementChanged>(this);
+        messenger.Register<WinoIntelligenceAccessChanged>(this);
         Observe(RefreshIntelligenceEntitlementAsync());
+        Observe(ViewModel.RefreshSmartSearchAvailabilityAsync());
     }
 
     private void UnregisterRecipients()

@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.SearchBar;
 using Wino.Mail.Controls.Linux.Common;
 using Wino.Mail.ViewModels;
 using Wino.Mail.ViewModels.MenuItems;
@@ -54,8 +55,10 @@ internal sealed partial class MailListView
     {
         if (IsReleased) return;
         var isVirtual = ViewModel.ActiveVirtualFolder is not null;
-        _scopeBar?.SetReachAndScopeVisible(!isVirtual);
-        if (isVirtual && _scopeBar is { IsOnline: true } bar) bar.IsOnline = false;
+        ShowsSearchReach = !isVirtual;
+        if (isVirtual) SetSearchReach(SearchBarReach.DownloadedOnly);
+        SearchReachChanged?.Invoke();
+        UpdateScopeBar();
         UpdateVirtualMissing();
     }
 

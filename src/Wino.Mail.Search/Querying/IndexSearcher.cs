@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using Wino.Core.Domain.Models.AdvancedSearch;
 using Wino.Mail.Search.Indexing;
 using Wino.Mail.Search.Storage;
 using Wino.Mail.Search.Text;
@@ -27,6 +28,11 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
     // bm25 column weights: subject, people, body, attachments, entities.
     private const string Bm25 = "bm25(doc_fts, 10.0, 4.0, 1.0, 6.0, 6.0)";
 
+    // Smart Search looks for the words of an answer, so the body counts more against the subject than in a typed search.
+    private const string AnyWordBm25 = "bm25(doc_fts, 4.0, 4.0, 1.0, 2.0, 2.0)";
+    private const int MaxAnyWordTerms = 40;
+    private const int MaxAnyWordCandidates = 400;
+
     private static readonly TimeSpan RecencyHalfLife = TimeSpan.FromDays(180);
 
     /// <param name="folderIds">
@@ -46,6 +52,122 @@ public sealed class IndexSearcher(SqliteDb db, CancellationToken cancellationTok
         }
 
         return result;
+    }
+
+    /// <summary>Documents with any of the words, by bm25 alone: a question asks for the mail that fits best, not for the newest one.</summary>
+    public List<SearchCandidate> SearchAnyWord(IReadOnlyList<string> words, long? afterInclusive, long? beforeExclusive, IReadOnlyCollection<Guid>? folderIds, IReadOnlyCollection<string>? senders = null)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var terms = words
+            .SelectMany(word => SearchText.Words(SearchText.Normalize(word)))
+            .Distinct(StringComparer.Ordinal)
+            .Take(MaxAnyWordTerms)
+            .Select(word => (Word: word, Terms: SearchText.QueryTerms(word)))
+            .Where(item => item.Terms.Count > 0)
+            .Select(item => SearchText.Quote(string.Join(' ', item.Terms)) + (item.Terms.Count > 1 || item.Word.Length >= 4 ? "*" : ""))
+            .ToList();
+        var senderIds = senders is null ? null : AddressIds(senders);
+        if (senderIds is null ? terms.Count == 0 : senderIds.Count == 0)
+        {
+            return [];
+        }
+
+        // bm25 is negative, so mail of the sender without any of the words (0) sorts after mail with one.
+        var sql = new StringBuilder("SELECT d.id, d.account_id, d.file_id, d.date, d.thread_id, ").Append(terms.Count == 0 ? "0.0" : "COALESCE(f.r, 0.0)").Append(" AS rank FROM doc d");
+        var args = new List<object?>();
+        if (terms.Count > 0)
+        {
+            sql.Append(senderIds is null ? " INNER" : " LEFT").Append(" JOIN (SELECT rowid AS rid, ").Append(AnyWordBm25).Append(" AS r FROM doc_fts WHERE doc_fts MATCH ?) f ON f.rid = d.id");
+            args.Add(string.Join(" OR ", terms));
+        }
+
+        sql.Append(" WHERE 1 = 1");
+        if (senderIds is not null)
+        {
+            sql.Append(" AND d.id IN (SELECT p.doc_id FROM doc_party p WHERE p.address_id IN (").Append(IdList([.. senderIds])).Append(") AND p.role = 0)");
+        }
+
+        AppendPeriodAndFolders(sql, args, afterInclusive, beforeExclusive, folderIds);
+        sql.Append(" ORDER BY rank, d.date DESC LIMIT ").Append(MaxAnyWordCandidates.ToString(CultureInfo.InvariantCulture));
+        var found = new List<SearchCandidate>();
+        using var s = db.PrepareOnce(sql.ToString());
+        s.Bind([.. args]);
+        while (s.Step())
+        {
+            found.Add(new SearchCandidate(s.Long(0), s.GuidValue(1), s.GuidValue(2), s.Long(3), s.Long(4), -s.Double(5)));
+        }
+
+        return found;
+    }
+
+    /// <summary>The From addresses whose name has every word of <paramref name="name"/>, with how much mail each sent.</summary>
+    public List<AdvancedSearchSender> FindSenders(string name, long? afterInclusive, long? beforeExclusive, IReadOnlyCollection<Guid>? folderIds)
+    {
+        var words = SearchText.Words(SearchText.Normalize(name)).ToList();
+        if (words.Count == 0)
+        {
+            return [];
+        }
+
+        var ids = AddressesForWords(words, includeAddressWords: false);
+        if (ids.Count == 0)
+        {
+            ids = AddressesForWords(words, includeAddressWords: true);
+        }
+
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var sql = new StringBuilder("SELECT a.address, a.name, COUNT(*) FROM doc_party p INNER JOIN doc d ON d.id = p.doc_id INNER JOIN address a ON a.id = p.address_id WHERE p.role = 0 AND p.address_id IN (")
+            .Append(IdList([.. ids])).Append(')');
+        var args = new List<object?>();
+        AppendPeriodAndFolders(sql, args, afterInclusive, beforeExclusive, folderIds);
+        sql.Append(" GROUP BY a.id ORDER BY 3 DESC");
+        var found = new List<AdvancedSearchSender>();
+        using var s = db.PrepareOnce(sql.ToString());
+        s.Bind([.. args]);
+        while (s.Step())
+        {
+            found.Add(new AdvancedSearchSender(s.Text(0) ?? "", s.Text(1) ?? "", (int)s.Long(2)));
+        }
+
+        return found;
+    }
+
+    private HashSet<long> AddressesForWords(IReadOnlyList<string> words, bool includeAddressWords)
+    {
+        var ids = AddressesForWord(words[0], includeAddressWords);
+        foreach (var word in words.Skip(1))
+        {
+            ids.IntersectWith(AddressesForWord(word, includeAddressWords));
+        }
+
+        return ids;
+    }
+
+    private HashSet<long> AddressIds(IReadOnlyCollection<string> addresses)
+        => [.. addresses.Select(address => db.ScalarLong("SELECT id FROM address WHERE address = ?", address.Trim().ToLowerInvariant())).Where(static id => id > 0)];
+
+    private static void AppendPeriodAndFolders(StringBuilder sql, List<object?> args, long? afterInclusive, long? beforeExclusive, IReadOnlyCollection<Guid>? folderIds)
+    {
+        if (afterInclusive is { } after)
+        {
+            sql.Append(" AND d.date >= ?");
+            args.Add(after);
+        }
+
+        if (beforeExclusive is { } before)
+        {
+            sql.Append(" AND d.date < ?");
+            args.Add(before);
+        }
+
+        if (folderIds is { Count: > 0 })
+        {
+            sql.Append(FolderScope(folderIds));
+        }
     }
 
     // Folder ids are Guids formatted here, so they are written into the statement as literals. The unary + keeps SQLite on

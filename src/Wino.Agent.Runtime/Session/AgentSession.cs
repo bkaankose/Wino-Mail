@@ -329,6 +329,6 @@ public sealed class AgentSession : IAgentSession
         return new AssistantReadRequest(request.Text, request.Input == AgentInputKind.Spoken ? AssistantInputKind.Spoken : AssistantInputKind.Typed,
             new AssistantClock(now, _clock.TimeZoneId, _clock.WeekStart, _clock.WorkDayStart, _clock.WorkDayEnd),
             new AssistantLocale(_clock.UiCulture, _clock.ExpectedLanguages.Count == 0 ? null : _clock.ExpectedLanguages.ToList()),
-            selection, _context.Previous(now));
+            selection, _context.Previous(now), SmartSearch: request.SmartSearch && selection is null);
     }
 }

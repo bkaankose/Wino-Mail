@@ -351,6 +351,19 @@
                         </controls:SettingsCard.HeaderIcon>
                     </coreControls:WinoSettingsCard>
 
+                    <coreControls:WinoSettingsCard
+                        x:Name="MemoryCard"
+                        x:Load="{x:Bind ViewModel.ShowVoiceCommandsCard, Mode=OneWay}"
+                        AutomationProperties.AutomationId="WinoIntelligenceMemoryCard"
+                        Command="{x:Bind ViewModel.OpenVoiceBrainCommand}"
+                        Description="{x:Bind ViewModel.MemoryDescription, Mode=OneWay}"
+                        Header="{x:Bind domain:Translator.VoiceBrain_Title, Mode=OneTime}"
+                        IsClickEnabled="True">
+                        <controls:SettingsCard.HeaderIcon>
+                            <coreControls:WinoFontIcon Icon="Lightbulb" />
+                        </controls:SettingsCard.HeaderIcon>
+                    </coreControls:WinoSettingsCard>
+
                     <controls:SettingsExpander
                         AutomationProperties.AutomationId="WinoIntelligenceLanguagesExpander"
                         Description="{x:Bind domain:Translator.WinoIntelligence_Feature_Writing_Description, Mode=OneTime}"

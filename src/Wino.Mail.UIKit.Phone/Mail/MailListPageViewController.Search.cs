@@ -296,8 +296,7 @@ public sealed partial class MailListPageViewController
             await RunMailSearchAsync(query);
             return;
         }
-        ViewModel.SetSearchCriteria(MailSearchCriteria.Empty, Array.Empty<IMailItemFolder>());
-        await ViewModel.PerformSearchAsync();
+        await ViewModel.ClearSearchAsync();
         OnUI(UpdateScopeBar);
     }
 

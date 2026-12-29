@@ -47,6 +47,10 @@ public sealed partial class MailListPage
             _ => string.Format(Translator.MailSearch_ResultCountMore, count),
         };
 
+        // The answer comes before the number of mails it is based on.
+        if (ViewModel.IsSmartSearchCardVisible)
+            SearchResultAnnouncement.Text = $"{ViewModel.SmartSearchTitle}. {ViewModel.SmartSearchMessage} {SearchResultAnnouncement.Text}";
+
         FrameworkElementAutomationPeer.CreatePeerForElement(SearchResultAnnouncement)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
 }

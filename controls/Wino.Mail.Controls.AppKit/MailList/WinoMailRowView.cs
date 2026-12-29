@@ -3,6 +3,7 @@ using CoreGraphics;
 using Foundation;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Common;
+using Wino.Mail.Controls.AppKit.SearchBar;
 using Wino.Mail.Controls.Core.HoverActions;
 using Wino.Presentation.AppKit;
 using Wino.Mail.Controls.Core;
@@ -543,7 +544,9 @@ public class WinoMailRowView : NSTableCellView
         _date.StringValue = model.DateText;
         _unreadDot.Hidden = !model.IsUnread;
 
-        _preview.StringValue = model.Preview;
+        _preview.StringValue = model.IsSearchReason ? SingleLine(model.Preview) : model.Preview;
+        _preview.TextColor = PreviewColor;
+        _preview.ToolTip = model.IsSearchReason ? model.Preview : string.Empty;
         _preview.Hidden = compact || model.IsSingleLine || !model.ShowPreview || string.IsNullOrWhiteSpace(model.Preview);
 
         ApplyTiles(model);
@@ -790,13 +793,19 @@ public class WinoMailRowView : NSTableCellView
         ApplySubjectText(unread);
     }
 
+    private NSColor PreviewColor => _model.IsSearchReason ? WinoSmartSearchStyle.Text : PreviewTextColor;
+
+    private static NSColor PreviewTextColor { get; } = WinoStyle.LabelWithOpacity(0.7);
+
+    private static string SingleLine(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
     private static readonly NSFont SingleLinePreviewFont = NSFont.SystemFontOfSize(12);
 
     /// <summary>Single-line rows follow the subject with the preview in secondary text, as one truncating line.</summary>
     private void ApplySubjectText(bool unread)
     {
         var preview = _model.IsSingleLine && _model.ShowPreview && !string.IsNullOrWhiteSpace(_model.Preview)
-            ? string.Join(' ', _model.Preview.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            ? SingleLine(_model.Preview)
             : string.Empty;
         if (preview.Length == 0)
         {
@@ -816,7 +825,7 @@ public class WinoMailRowView : NSTableCellView
         text.Append(new NSAttributedString("  " + preview, new NSStringAttributes
         {
             Font = SingleLinePreviewFont,
-            ForegroundColor = WinoStyle.LabelWithOpacity(0.7),
+            ForegroundColor = PreviewColor,
             ParagraphStyle = paragraph
         }));
         _subjectAttributed = true;

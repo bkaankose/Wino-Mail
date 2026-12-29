@@ -34,6 +34,9 @@ public interface IWinoIntelligenceCoordinator
     /// </summary>
     Task<bool> IsOnForAccountAsync(Guid localAccountId, bool isSemanticIndexingEnabled, CancellationToken cancellationToken = default);
 
+    /// <summary>Whether the user has Wino Intelligence, on any account. Never contacts the server.</summary>
+    Task<bool> HasIntelligenceAsync(CancellationToken cancellationToken = default);
+
     void CancelRequest(Guid requestId);
     void CancelContext(string contentKey);
     void InvalidateAccess();

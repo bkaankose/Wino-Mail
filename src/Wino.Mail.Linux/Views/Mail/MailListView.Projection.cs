@@ -387,6 +387,12 @@ internal sealed partial class MailListView
             return;
         }
         CancelLoadingState();
+        // The Smart Search card already says what happened.
+        if (ViewModel.IsSmartSearchCardVisible)
+        {
+            ShowPage("list");
+            return;
+        }
         _states.Show(!ViewModel.IsInSearchMode ? ViewModel.IsSnoozedView ? MailListEmptyState.SnoozedEmpty
                 : ViewModel.IsVirtualFolderView ? MailListEmptyState.VirtualFolderEmpty : MailListEmptyState.FolderEmpty
             : ViewModel.AreSearchResultsOnline && ViewModel.HasNoOnlineSearchResult ? MailListEmptyState.NoOnlineSearchResult

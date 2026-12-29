@@ -456,6 +456,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - "Filters": "From", "Subject", "File name" (on Android a chip that takes the typed text), "Keywords", "Date", "Read status", "Has attachments", "Flagged".
   - "File name" matches part of an attachment's name in mail whose content is on the device (`MailAttachment`). Online search sends it to Gmail (`filename:`) and Outlook (`attachment:`); other servers return mail with any attachment.
   - Local search first, then online search on the server on request ("Try online search.").
+  - Closing the results also clears the search text and shows the folder again: "Close search" next to the list title (Windows) or on the answer card of Smart Search (macOS, Linux), "Done" in the search bar above the list (macOS, Linux), or Escape in the search box.
 - **Where:**
   - Windows: the search box above the message list.
   - macOS: the toolbar search (Opt+Cmd+F), with a filters popover.
@@ -477,6 +478,17 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Not on iPhone, iPad or Android.
 - **Needs:** A finished first synchronization of the account, a network connection for the download, and an account that does not need attention. Online search is not changed.
 - **Code:** `src/Wino.Mail.Search`, `src/Wino.Core/Services/MimeBackfillService.cs`, `src/Wino.Core/Services/MimeDownloadFailure.cs`, `src/Wino.Core/Services/MimeDownloadCoordinator.cs`, `src/Wino.Services/MimeBackfillStore.cs`, `src/Wino.Mail.ViewModels/MailListPageViewModel.AdvancedSearch.cs`, `src/Wino.Mail.Linux/Views/Mail/MailListView.AdvancedSearch.cs`, `src/Wino.Mail.MacOS/Views/Mail/MailListPageViewController.Search.cs`
+
+### Smart Search
+- **What:** Ask a question in the search box, for example "How much was the car insurance this year?". Options:
+  - A card above the mail list shows the answer in one to three sentences. Below it are only the mails the answer comes from, the most useful first, each with its reason in place of the preview text.
+  - When no mail answers the question, the card says "No mail answers this question".
+  - When a question names a person ("What did Anna tell me last week?"), Wino searches the mail that person sent. If several people have that name, the answer covers all of them and the card asks "Which Anna do you mean?". Your pick gives a new answer and is remembered; the card then shows "Anna: Anna Kowalska", and a click on it opens the list again. "Both" or "All of them" is for that search only. A relation such as "my dad" works when [What Wino remembers](#what-wino-remembers) knows who it is. Who has the name is found on the device.
+  - A question covers all folders of the accounts on screen, without Drafts, Deleted and Junk. The scope and the search filters do not apply to it.
+  - Wino Intelligence turns the question into search words, the index on the device finds the mails, and the text of the best matching mails (at most 40, without quoted replies and signatures) goes to Wino Intelligence to write the answer. The server stores nothing. Attachments never leave the device; only their names, types and sizes are sent.
+- **Where:** The "Smart" pill (sparkle icon) in the mail search box on Windows, macOS and Linux, next to "Local" and "Online". It starts on Enter or the search button, never while you type. Wino Assistant also starts it: a typed or spoken question whose answer is in a mail opens Mail, selects "Smart" and asks the question.
+- **Needs:** Wino Intelligence with "AI provider access" allowed ("Wino Intelligence cannot read your mail" otherwise; smart labels do not have to be set up), a network connection, and mail that is indexed on the device. While Wino still downloads mail, the card says that older mails can be missing. Each question uses a small part of the Wino Intelligence allowance.
+- **Code:** `src/Wino.Services/SmartSearch`, `src/Wino.Mail.ViewModels/MailListPageViewModel.SmartSearch.cs`, `src/Wino.Mail.ViewModels/MailListPageViewModel.SmartSearchPeople.cs`, `IAdvancedSearchService.SearchWordsAsync`, `IAdvancedSearchService.FindSendersAsync`
 
 ### Reading pane and reader
 - **What:** Shows the open message. It includes:
@@ -1183,7 +1195,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Mail/ComposePage.xaml`, `src/Wino.Mail.Linux/Views/Mail/Compose/ComposeView.Rewrite.cs`
 
 ### Wino Assistant
-- **What:** Type or speak a request ("find a message", "move mail", "add an event or task") and Wino does it from a floating bubble. Settings:
+- **What:** Type or speak a request ("find a message", "move mail", "add an event or task") and Wino does it from a floating bubble. A question whose answer is in a mail, such as "How much was the hotel?", goes to [Smart Search](#smart-search) without a "Yes" first and covers all accounts; "show mails from Anna" stays a normal search, and calendar and task requests work as before. A follow-up question takes its subject from the question before it. Settings:
   - "Voice shortcut", "Typing shortcut".
   - "Microphone" ("Test").
   - "Bubble position" (not on Linux: Wayland lets the compositor place the bubble).
@@ -1197,10 +1209,12 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 - **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceControlSettingsPage.xaml`, `src/Wino.Mail.MacOS/AppDelegate.Voice.cs`, `src/Wino.Mail.Linux/Infrastructure/Voice/`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceControlSettingsPage.cs`
 
 ### What Wino remembers
-- **What:** The assistant's memory of people, accounts, folders and defaults. You can review it, "Forget" items, "Delete everything", and turn on "Sync across devices" (password protected).
-- **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > Wino Assistant > "What Wino remembers".
+- **What:** One memory of people, accounts, folders and defaults for [Smart Search](#smart-search) and [Wino Assistant](#wino-assistant). An answer you give to either of them ("Which Anna do you mean?") is used by both. It holds names, addresses and the words you use for them, never mail text. You can review it, "Forget" items and "Delete everything".
+  - "Back up and sync" keeps an encrypted copy in the Wino Account and uses it on every device where you enter the memory password. Wino cannot read the copy or recover the password.
+  - On a new device the page says "Your Wino Account has a backup", with "Restore" and "Start new". When the backup has another password, the page offers "Enter password" and "Replace backup".
+- **Where:** Windows, macOS and Linux: Settings > Wino Intelligence > "What Wino remembers". The card shows how many items there are and whether they are backed up.
 - **Needs:** Wino Intelligence.
-- **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`
+- **Code:** `src/Wino.Mail.WinUI/Views/Settings/VoiceBrainPage.xaml`, `src/Wino.Mail.MacOS/Views/Settings/VoiceBrainPageViewController.cs`, `src/Wino.Mail.Linux/Views/Settings/Intelligence/VoiceBrainPage.cs`, `src/Wino.Agent.Runtime/Brain`
 
 ### MCP Server
 - **What:** AI apps on the same computer (Claude Code, Claude Desktop, ChatGPT desktop, Codex and others that support MCP) use Wino: find and read mail, write drafts and mail, sort mail, and work with events and tasks. It is off until you turn it on. Settings:

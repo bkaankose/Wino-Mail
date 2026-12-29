@@ -56,6 +56,7 @@ internal static class MailRowMapper
             SenderAddressSuffix = content.SenderAddressSuffix,
             Subject = content.Subject,
             Preview = content.Preview,
+            IsSearchReason = content.IsSearchReason,
             DateText = content.DateText,
             // In a virtual folder over several folders the account chip names each row's real folder ("Account · Folder"),
             // so the folder is not repeated beside the date.
@@ -88,7 +89,7 @@ internal static class MailRowMapper
             // The list decides per view (a virtual folder over several accounts always names the account).
             NicknamePosition = showAccountColor && lead is not null ? lead.AccountNicknamePosition : preferences.AccountNicknamePosition,
             ShowPicture = preferences.IsShowSenderPicturesEnabled,
-            ShowPreview = preferences.IsShowPreviewEnabled,
+            ShowPreview = preferences.IsShowPreviewEnabled || content.IsSearchReason,
             DraftLabel = Translator.Draft,
             AccessibilityText = content.AccessibilityText
         };

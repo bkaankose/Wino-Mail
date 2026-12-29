@@ -255,35 +255,50 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     /// Runs <paramref name="query"/> with the current <see cref="SearchScope"/> and <see cref="SearchFilters"/>.
     /// Results are dropped when the folder changes or <paramref name="cancellationToken"/> is cancelled before they apply.
     /// </summary>
-    public async Task SearchAsync(string query, bool includeServer, CancellationToken cancellationToken = default)
+    public Task SearchAsync(string query, bool includeServer, CancellationToken cancellationToken = default)
+        => SearchAsync(query, includeServer ? SearchBarReach.IncludeServer : SearchBarReach.DownloadedOnly, cancellationToken);
+
+    /// <inheritdoc cref="SearchAsync(string, bool, CancellationToken)"/>
+    public async Task SearchAsync(string query, SearchBarReach reach, CancellationToken cancellationToken = default)
     {
-        var scope = SearchScope;
+        if (reach == SearchBarReach.Smart)
+            SearchFilters = MailSearchFilters.Empty;
+
+        var scope = GetEffectiveSearchScope(SearchScope, reach);
         var filters = SearchFilters;
         var activeFolders = ActiveFolder?.HandlingFolders.ToArray() ?? [];
         var generation = Volatile.Read(ref folderChangeGeneration);
+        var request = Interlocked.Increment(ref _searchRequest);
 
         var folders = await MailSearchFolderResolver.ResolveAsync(scope, activeFolders, LoadSearchAccountFoldersAsync).ConfigureAwait(false);
         var criteria = MailSearchCriteriaFactory.Create(query,
-            includeServer ? SearchBarReach.IncludeServer : SearchBarReach.DownloadedOnly,
+            reach,
             scope, filters, DateTime.Now,
             folders.Select(static folder => folder.Id).ToArray(),
             folders.Select(static folder => folder.MailAccountId).Distinct().ToArray());
 
         await ExecuteUIThread(() =>
         {
-            if (cancellationToken.IsCancellationRequested || generation != Volatile.Read(ref folderChangeGeneration)) return;
+            if (cancellationToken.IsCancellationRequested || generation != Volatile.Read(ref folderChangeGeneration) ||
+                request != Volatile.Read(ref _searchRequest)) return;
 
             SetSearchCriteria(criteria, folders);
             if (PerformSearchCommand.CanExecute(null)) PerformSearchCommand.Execute(null);
         });
     }
 
+    /// <summary>Counts the searches and the clears, so that a search that is still resolving its folders cannot return after a clear.</summary>
+    private int _searchRequest;
+
+    /// <summary>Removes the query and the filters. The folder loads again only when a search was on screen, not when typed text was never searched.</summary>
     public Task ClearSearchAsync()
     {
+        Interlocked.Increment(ref _searchRequest);
+        var wasSearching = IsInSearchMode || SearchCriteria.IsActive;
         SearchFilters = MailSearchFilters.Empty;
         IsOnlineSearchButtonVisible = false;
         SetSearchCriteria(MailSearchCriteria.Empty, []);
-        return PerformSearchAsync();
+        return wasSearching ? PerformSearchAsync() : Task.CompletedTask;
     }
 
     private async Task<IReadOnlyList<IMailItemFolder>> LoadSearchAccountFoldersAsync(Guid accountId)
@@ -438,8 +453,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                                  IMailFollowUpService followUps = null,
                                  IAdvancedSearchService advancedSearch = null,
                                  ILocalAiAvailability localAiAvailability = null,
-                                 AccessibilityAnnouncements accessibilityAnnouncements = null) : base(messenger)
+                                 AccessibilityAnnouncements accessibilityAnnouncements = null,
+                                 ISmartSearchService smartSearch = null) : base(messenger)
     {
+        _smartSearch = smartSearch;
         _localAiAvailability = localAiAvailability;
         _accessibilityAnnouncements = accessibilityAnnouncements;
         _virtualFolderService = virtualFolderService;
@@ -507,7 +524,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     {
         var item = new MailItemViewModel(mailCopy, CurrentAccountNicknamePosition)
         {
-            CanShowIntelligence = CanShowIntelligenceTiles()
+            CanShowIntelligence = CanShowIntelligenceTiles(),
+            SearchReason = IsSmartSearch ? _smartListing.Reasons.GetValueOrDefault(mailCopy.UniqueId) : null
         };
 
         ApplySnoozeState(item);
@@ -759,7 +777,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     /// <summary>
     /// Indicates current state of the mail list. Doesn't matter it's loading or no.
     /// </summary>
-    public bool IsEmpty => MailCollection.Count == 0;
+    public bool IsEmpty => MailCollection.Count == 0 && !IsSmartSearchCardVisible;
 
     /// <summary>
     /// Progress ring only should be visible when the folder is initializing and there are no items. We don't need to show it when there are items.
@@ -1305,6 +1323,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         HasNoOnlineSearchResult = false;
         OnPropertyChanged(nameof(HasNoOnlineSearchResult));
         IsInSearchMode = IsSearchRequested;
+        ResetSmartSearch();
 
         if (IsInSearchMode)
         {
@@ -1824,7 +1843,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
             {
                 SortMode = MailListSortMode.None,
                 GroupMode = MailListGroupMode.None,
-                IsThreadingEnabled = PreferencesService.IsThreadingEnabled,
+                IsThreadingEnabled = PreferencesService.IsThreadingEnabled && !_isSmartListProjection,
                 ThreadMessageOrder = PreferencesService.IsNewestThreadMailFirst
                     ? ThreadMessageOrder.NewestFirst
                     : ThreadMessageOrder.OldestFirst,
@@ -2045,7 +2064,8 @@ public partial class MailListPageViewModel : MailBaseViewModel,
     // A conversation is listed for the mails it has in the viewed folder. Mails from other folders
     // join it only while one of those is still listed (#1064).
     private bool ShouldIncludeByThread(MailCopy mailItem)
-        => PreferencesService.IsThreadingEnabled
+        => !IsSmartSearch
+           && PreferencesService.IsThreadingEnabled
            && !string.IsNullOrEmpty(mailItem?.ThreadId)
            && ThreadIdExistsInCollection(mailItem)
            && (!CanPruneThreadsWithoutActiveSeed() ||
@@ -2163,6 +2183,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         if (mail == null || ActiveFolder == null || SelectedFolderPivot == null)
             return false;
 
+        // The mails of an answer stay listed whatever happens to them, and no other mail joins them.
+        if (IsSmartSearch)
+            return IsInSmartListing(mail);
+
         var folderMatch = MatchesActiveFolderOrCategory(mail) ||
                           (mail.IsDraft && IsActiveDraftFolder());
         if (!folderMatch)
@@ -2195,6 +2219,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
         if (!MatchesActiveListScope(mail))
             return false;
+
+        if (IsSmartSearch)
+            return true;
 
         var removesReadMails = RemovesReadMailsFromUnreadList();
 
@@ -2237,6 +2264,9 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
     private bool ShouldIncludeLiveMail(MailCopy mail)
     {
+        if (IsSmartSearch)
+            return IsInSmartListing(mail);
+
         // Filters select conversations; replies already belonging to them stay visible.
         if (ShouldIncludeByThread(mail))
             return true;
@@ -2286,6 +2316,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         => PreferencesService.IsThreadingEnabled &&
            ActiveFolder != null &&
            SelectedFolderPivot != null &&
+           !IsSmartSearch &&
            !(IsInSearchMode && (IsOnlineSearchEnabled || AreSearchResultsOnline));
 
     /// <summary>
@@ -3590,8 +3621,10 @@ public partial class MailListPageViewModel : MailBaseViewModel,
 
             var isDoingSearch = context.IsSearchMode &&
                                 (!string.IsNullOrWhiteSpace(context.Query) || context.SearchCriteria.HasFilters);
+            var isDoingSmartSearch = isDoingSearch && context.SearchCriteria.ExecutionMode == SearchMode.Smart;
+
             // A virtual folder searches only the mail on this device.
-            var supportsOnlineSearch = context.Folder is not VirtualFolderMenuItem;
+            var supportsOnlineSearch = context.Folder is not VirtualFolderMenuItem && !isDoingSmartSearch;
             if (isDoingSearch && supportsOnlineSearch)
             {
                 foreach (var accountId in context.HandlingFolders.Select(folder => folder.MailAccountId).Distinct())
@@ -3647,14 +3680,24 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 }
             }
 
-            var rankedMails = isDoingSearch && !isDoingOnlineSearch
+            var smartMails = isDoingSmartSearch ? await RunSmartSearchAsync(context).ConfigureAwait(false) : null;
+            var rankedMails = isDoingSearch && !isDoingOnlineSearch && !isDoingSmartSearch
                 ? await RunAdvancedSearchAsync(context).ConfigureAwait(false)
                 : null;
             var isRankedSearch = false;
 
             context.Trace?.Mark(MailListLoadStage.QueryStarted);
             MailFetchPage page;
-            if (rankedMails is { Count: > 0 })
+            if (smartMails is not null)
+            {
+                page = smartMails.Count == 0
+                    ? EmptyMailFetchPage
+                    : await _mailService
+                        .FetchMailPageAsync(CreateSmartSearchOptions(context, smartMails), cancellationToken: context.CancellationToken)
+                        .ConfigureAwait(false);
+                isRankedSearch = true;
+            }
+            else if (rankedMails is { Count: > 0 })
             {
                 (page, var rankedCount) = await FetchRankedSearchPageAsync(context, rankedMails).ConfigureAwait(false);
 
@@ -3709,6 +3752,11 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 }
 
                 IsRankedSearch = isRankedSearch;
+                if (_isSmartListProjection != isDoingSmartSearch)
+                {
+                    _isSmartListProjection = isDoingSmartSearch;
+                    RefreshMailListOptions();
+                }
             });
 
             context.Trace?.Mark(MailListLoadStage.StorePublishStarted);
@@ -3856,6 +3904,7 @@ public partial class MailListPageViewModel : MailBaseViewModel,
                 AreSearchResultsOnline = false;
                 HasNoOnlineSearchResult = false;
                 OnPropertyChanged(nameof(HasNoOnlineSearchResult));
+                ResetSmartSearch();
             });
 
             await ResolveVirtualFolderAsync(message.BaseFolderMenuItem);
@@ -4249,12 +4298,23 @@ public partial class MailListPageViewModel : MailBaseViewModel,
         });
     }
 
+    /// <summary>Another surface replaced the search: the search box shows <see cref="SearchQuery"/> and <see cref="CurrentSearchReach"/>.</summary>
+    public event EventHandler SearchReplaced;
+
     /// <summary>Runs a search another surface asked for (voice control), the same way the search box does.</summary>
     public void Receive(MailSearchRequested message)
     {
         _ = ExecuteUIThread(() =>
         {
+            if (message.Criteria.ExecutionMode == SearchMode.Smart)
+            {
+                // The page may still be reading whether Smart Search is available; the sender already knows that it is.
+                IsSmartSearchAvailable = true;
+                SearchFilters = MailSearchFilters.Empty;
+            }
+
             SetSearchCriteria(message.Criteria, message.Folders);
+            SearchReplaced?.Invoke(this, EventArgs.Empty);
             if (PerformSearchCommand.CanExecute(null))
                 PerformSearchCommand.Execute(null);
         });

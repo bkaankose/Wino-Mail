@@ -1,10 +1,51 @@
 using AppKit;
+using Wino.Core.Domain;
+using Wino.Core.Domain.Models.MailItem;
 using Wino.Mail.MacOS.Infrastructure;
+using Wino.Mail.ViewModels;
 
 namespace Wino.Mail.MacOS.Views.Mail;
 
 public sealed partial class MailListPageViewController
 {
+#if DEBUG
+    private static readonly string[] SampleReasons =
+    [
+        "Invoice of 3 March: car insurance 2026, 1,240.00 PLN, paid by card.",
+        "Confirms that the policy was renewed for one year.",
+        "Reminder that the second part, 310.00 PLN, is due on 1 September.",
+        "Says that the price does not change after the move.",
+        "Receipt for the second part."
+    ];
+
+    /// <summary>Shows the sample answer with a sample list of people: "ask", "one" or "both".</summary>
+    private static void ShowSamplePeople(MailListPageViewModel viewModel, string choice)
+    {
+        List<Wino.Core.Domain.Models.SmartSearch.SmartSearchPerson> people =
+            [new("Anna Kowalska", ["anna.kowalska@contoso.com", "anna@example.com"]), new("Anna Berg", ["anna.berg@fabrikam.com"])];
+        Wino.Core.Domain.Models.SmartSearch.SmartSearchPeopleChoice? picked = choice switch { "one" => new(people[0]), "both" => new(null), _ => null };
+        typeof(MailListPageViewModel).GetMethod("ShowSmartSearchPeople", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .Invoke(viewModel, [new Wino.Core.Domain.Models.SmartSearch.SmartSearchPeople("Anna", people, picked)]);
+    }
+
+    private void ShowSampleCard(SmartSearchCardState state)
+    {
+        (ViewModel.SmartSearchTitle, ViewModel.SmartSearchMessage, ViewModel.SmartSearchNote) = state switch
+        {
+            SmartSearchCardState.Searching => (Translator.SmartSearch_Searching, string.Empty, string.Empty),
+            SmartSearchCardState.Answered => (Translator.SmartSearch_AnswerTitle,
+                "You paid 1,550.00 PLN for the car insurance this year: 1,240.00 PLN on 3 March and 310.00 PLN on 1 September.",
+                $"{Translator.SmartSearch_CheckAnswer} {Translator.SmartSearch_MailMissing}"),
+            SmartSearchCardState.NotFound => (Translator.SmartSearch_NotFoundTitle, Translator.SmartSearch_NotFoundMessage, string.Empty),
+            SmartSearchCardState.TurnedOff => (Translator.SmartSearch_NotAllowedTitle, Translator.SmartSearch_NotAllowedMessage, string.Empty),
+            SmartSearchCardState.NotReady => (Translator.SmartSearch_NotReadyTitle, Translator.SmartSearch_NotReadyMessage, string.Empty),
+            SmartSearchCardState.Failed => (Translator.SmartSearch_FailedTitle, WinoAccountApiErrorTranslator.Translate(null), string.Empty),
+            _ => (string.Empty, string.Empty, string.Empty)
+        };
+        ViewModel.SmartSearchState = state;
+    }
+#endif
+
     /// <summary>
     /// Debug-bridge commands for the mail list parity surfaces (DEBUG builds only):
     /// <c>mail-actionbar</c> (visibility and buttons), <c>mail-undo [run]</c> (undo pack, bar and Cmd+Z state;
@@ -49,6 +90,32 @@ public sealed partial class MailListPageViewController
             // "mail-searchfilters file TEXT" types TEXT into the File name field, as typing does.
             if (args.Length > 1 && args[0] == "file") _filterPopover?.DebugTypeFileName(string.Join(' ', args[1..]));
             return Task.FromResult(_filterPopover?.Dump() ?? "closed");
+        });
+        // "smart available on|off" shows or hides the Smart pill; "smart card STATE" shows one state of the answer card
+        // (searching, answered, notfound, turnedoff, notready, failed, none) with sample text; "smart reasons [off]" gives the
+        // first five mails a sample reason; "smart" alone prints the state.
+        MacDebugBridge.Register("smart", args =>
+        {
+            if (_released) return Task.FromResult("released");
+            switch (args.FirstOrDefault())
+            {
+                case "available": ViewModel.IsSmartSearchAvailable = args[1] == "on"; break;
+                case "card": ShowSampleCard(Enum.Parse<SmartSearchCardState>(args[1], true)); break;
+                case "people": ShowSampleCard(SmartSearchCardState.Answered); ShowSamplePeople(ViewModel, args[1]); break;
+                case "reasons":
+                    foreach (var (item, index) in _entries.Select(static entry => entry.Row).OfType<Wino.Mail.Controls.Core.MailListRow>().Take(5).Select((row, index) => (Leaves(row).First(), index)))
+                        item.SearchReason = args.Length > 1 ? string.Empty : SampleReasons[index];
+                    ReloadNow();
+                    break;
+            }
+            return Task.FromResult($"available={ViewModel.IsSmartSearchAvailable} reach={_reach} state={ViewModel.SmartSearchState} searchMode={ViewModel.IsInSearchMode} cardHidden={_smartCard.Hidden} emptyHidden={_emptyState.Hidden} density={Density}");
+        });
+        // "mail-sampletags" searches with sample filters, so the tags of the scope bar show.
+        MacDebugBridge.Register("mail-sampletags", async _ =>
+        {
+            ViewModel.SearchFilters = MailSearchFilters.Empty with { Sender = "anna", IsFlagged = true, HasAttachments = true, ReadStatus = MailReadStatusFilter.Unread };
+            await RerunSearchAsync();
+            return $"filters={ViewModel.ActiveSearchFilterCount}";
         });
         MacDebugBridge.Register("mail-multiselect-pane", _ => Task.FromResult(_released ? "released" : _multiSelectionView.Dump()));
         // "mail-serverscheduled ROW [HOURS]" stores mail row ROW as held by the server until HOURS (default 3) from now, as an

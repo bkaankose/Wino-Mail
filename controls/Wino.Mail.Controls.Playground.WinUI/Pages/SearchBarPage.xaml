@@ -52,7 +52,7 @@
                 <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Wino Search Bar" />
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="Recent searches, suggestion templates, Local/Online reach, and the page-owned scope and filter buttons inside the field."
+                    Text="Suggestion templates, the Local, Online and Smart pills, and the page-owned scope and filter buttons inside the field."
                     TextWrapping="Wrap" />
             </StackPanel>
 
@@ -71,11 +71,17 @@
                     AutomationProperties.AutomationId="SearchBarPlaygroundControl"
                     AutomationProperties.Name="Playground search"
                     ClearSearchHistoryRequested="SearchBarClearHistoryRequested"
+                    IsSmartSearchAvailable="True"
                     ItemTemplate="{StaticResource SearchSuggestionTemplate}"
+                    LocalText="Local: search mail on this PC"
+                    OnlinePlaceholderText="Search on the mail server"
+                    OnlineText="Online: search on the mail server"
                     SearchDismissed="SearchBarDismissed"
                     SearchSubmitted="SearchBarSubmitted"
                     SearchTextChanged="SearchBarTextChanged"
-                    SelectedHeaderButtonTitle="Current folder">
+                    SelectedHeaderButtonTitle="Current folder"
+                    SmartPlaceholderText="Ask about your mail"
+                    SmartText="Smart: ask about your mail">
                     <search:WinoSearchBar.HeaderFlyout>
                         <MenuFlyout>
                             <RadioMenuFlyoutItem
@@ -128,7 +134,7 @@
                             x:Name="ResultSummary"
                             AutomationProperties.AutomationId="SearchBarResultSummary"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="Focus the empty search bar to view recent searches."
+                            Text="Submit a query to preview page-level results."
                             TextWrapping="Wrap" />
                         <TextBlock
                             x:Name="LastEventText"
@@ -178,6 +184,17 @@
                     Header="Page scope and filter buttons"
                     IsOn="True"
                     Toggled="PageButtonsToggled" />
+                <ToggleSwitch
+                    x:Name="IntelligenceToggle"
+                    AutomationProperties.AutomationId="SearchBarIntelligenceToggle"
+                    Header="Wino Intelligence (Smart pill)"
+                    IsOn="True"
+                    Toggled="IntelligenceToggled" />
+                <ToggleSwitch
+                    x:Name="SearchingToggle"
+                    AutomationProperties.AutomationId="SearchBarSearchingToggle"
+                    Header="Searching"
+                    Toggled="SearchingToggled" />
                 <ToggleSwitch
                     x:Name="LightThemeToggle"
                     AutomationProperties.AutomationId="SearchBarLightThemeToggle"

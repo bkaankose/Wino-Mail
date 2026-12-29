@@ -5,7 +5,7 @@ using Wino.Core.Domain.Enums;
 namespace Wino.Presentation.Linux.Style;
 
 /// <summary>The Wino stylesheet for GTK: token variables from <see cref="WinoTokens"/>, the avatar palette and the static rules in <c>wino.css</c>.</summary>
-public static class WinoStyle
+public static partial class WinoStyle
 {
     public const uint ApplicationPriority = 600;
     public const uint ThemePriority = 601;
@@ -27,6 +27,7 @@ public static class WinoStyle
         provider.LoadFromString(Css);
         Gtk.StyleContext.AddProviderForDisplay(display, provider, ApplicationPriority);
         _provider = provider;
+        InstallSmart(display);
         return true;
     }
 

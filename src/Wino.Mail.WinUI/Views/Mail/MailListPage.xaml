@@ -33,6 +33,8 @@
     xmlns:winuiMenuFlyouts="using:Wino.Mail.WinUI.MenuFlyouts"
     xmlns:xamlData="using:Microsoft.UI.Xaml.Data"
     x:Name="root"
+    IsSmartSearchAvailable="{x:Bind ViewModel.IsSmartSearchAvailable, Mode=OneWay}"
+    IsSmartSearching="{x:Bind ViewModel.IsSmartSearching, Mode=OneWay}"
     KeyboardAcceleratorPlacementMode="Hidden"
     Loaded="MailListPageLoaded"
     ProcessKeyboardAccelerators="WinoListViewProcessKeyboardAccelerators"
@@ -862,6 +864,7 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
                     <!--  Select All Checkbox  -->
@@ -881,6 +884,7 @@
                     <!--  Folders  -->
                     <Grid Grid.Row="1" Grid.Column="1">
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
@@ -912,6 +916,23 @@
                                 Icon="GlobeSearch"
                                 Visibility="{x:Bind ViewModel.AreSearchResultsOnline, Mode=OneWay}" />
                         </Viewbox>
+                        <Button
+                            x:Name="CloseSearchButton"
+                            Grid.Column="2"
+                            Width="32"
+                            Height="32"
+                            Margin="4,0,0,0"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="CloseSearchButton"
+                            AutomationProperties.Name="{x:Bind domain:Translator.SearchBar_Close}"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Click="CloseSearchClicked"
+                            ToolTipService.ToolTip="{x:Bind domain:Translator.SearchBar_Close}"
+                            Visibility="{x:Bind ViewModel.IsInSearchMode, Mode=OneWay}">
+                            <coreControls:WinoFontIcon FontSize="12" Icon="Dismiss" />
+                        </Button>
                     </Grid>
 
                     <!--  Sync + Multi Select + Filtering  -->
@@ -1059,19 +1080,17 @@
                             ItemsSource="{x:Bind ViewModel.SearchFilterChips, Mode=OneTime}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <primitives:WinoWrapPanel HorizontalSpacing="6" VerticalSpacing="6" />
+                                    <primitives:WinoWrapPanel HorizontalSpacing="4" VerticalSpacing="4" />
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="search:MailSearchFilterChip">
                                     <Border
-                                        Height="26"
-                                        Padding="10,0,2,0"
+                                        Height="24"
+                                        Padding="8,0,0,0"
                                         Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                        BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
-                                        BorderThickness="1"
-                                        CornerRadius="13">
-                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                        CornerRadius="4">
+                                        <StackPanel Orientation="Horizontal" Spacing="2">
                                             <TextBlock
                                                 MaxWidth="220"
                                                 VerticalAlignment="Center"
@@ -1079,8 +1098,8 @@
                                                 Text="{x:Bind Text}"
                                                 TextTrimming="CharacterEllipsis" />
                                             <Button
-                                                Width="22"
-                                                Height="22"
+                                                Width="24"
+                                                Height="24"
                                                 Padding="0"
                                                 VerticalAlignment="Center"
                                                 AutomationProperties.AutomationId="MailSearchFilterChipRemove"
@@ -1088,7 +1107,7 @@
                                                 Background="Transparent"
                                                 BorderThickness="0"
                                                 Click="SearchFilterChipRemoveClicked"
-                                                CornerRadius="11"
+                                                CornerRadius="0,4,4,0"
                                                 Tag="{x:Bind}"
                                                 ToolTipService.ToolTip="{x:Bind RemoveText}">
                                                 <coreControls:WinoFontIcon
@@ -1103,8 +1122,8 @@
                         </ItemsControl>
                         <HyperlinkButton
                             Grid.Column="1"
-                            Height="26"
-                            Padding="6,0"
+                            Height="24"
+                            Padding="8,0"
                             VerticalAlignment="Top"
                             AutomationProperties.AutomationId="MailSearchFilterClearAll"
                             Click="SearchFilterClearAllClicked"
@@ -1125,19 +1144,17 @@
                         ItemsSource="{x:Bind ViewModel.AdvancedSearchChips, Mode=OneTime}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <primitives:WinoWrapPanel HorizontalSpacing="6" VerticalSpacing="6" />
+                                <primitives:WinoWrapPanel HorizontalSpacing="4" VerticalSpacing="4" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="advancedSearch:AdvancedSearchChip">
                                 <Border
-                                    Height="26"
-                                    Padding="10,0,2,0"
+                                    Height="24"
+                                    Padding="8,0,0,0"
                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"
-                                    BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="13">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                    CornerRadius="4">
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
                                         <TextBlock
                                             MaxWidth="220"
                                             VerticalAlignment="Center"
@@ -1145,8 +1162,8 @@
                                             Text="{x:Bind Label}"
                                             TextTrimming="CharacterEllipsis" />
                                         <Button
-                                            Width="22"
-                                            Height="22"
+                                            Width="24"
+                                            Height="24"
                                             Padding="0"
                                             VerticalAlignment="Center"
                                             AutomationProperties.AutomationId="AdvancedSearchChipRemove"
@@ -1154,7 +1171,7 @@
                                             Background="Transparent"
                                             BorderThickness="0"
                                             Click="AdvancedSearchChipRemoveClicked"
-                                            CornerRadius="11"
+                                            CornerRadius="0,4,4,0"
                                             Tag="{x:Bind}"
                                             ToolTipService.ToolTip="{x:Bind mailViews:MailListPage.GetAdvancedSearchChipRemoveText(Label)}">
                                             <coreControls:WinoFontIcon
@@ -1167,6 +1184,182 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <!--  Smart Search: the answer, or why there is none, above the mails it comes from.  -->
+                    <Border
+                        x:Name="SmartSearchCard"
+                        Grid.Row="5"
+                        Grid.ColumnSpan="3"
+                        Margin="4,6,4,2"
+                        Padding="12,10"
+                        x:Load="{x:Bind ViewModel.IsSmartSearchCardVisible, Mode=OneWay}"
+                        Background="{ThemeResource ControlFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="4">
+                        <StackPanel Spacing="4">
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <coreControls:WinoFontIcon
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.AccessibilityView="Raw"
+                                    FontFamily="{ThemeResource WinoIconFontFamily}"
+                                    FontSize="14"
+                                    Foreground="{ThemeResource SmartSearchTextBrush}"
+                                    Icon="WinoIntelligence" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    AutomationProperties.AutomationId="SmartSearchCardTitle"
+                                    FontWeight="SemiBold"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.SmartSearchTitle, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                            <Button
+                                Height="28"
+                                Margin="0,2,0,0"
+                                Padding="8,0"
+                                AutomationProperties.AutomationId="SmartSearchPerson"
+                                AutomationProperties.Name="{x:Bind ViewModel.SmartSearchPersonText, Mode=OneWay}"
+                                Command="{x:Bind ViewModel.ToggleSmartSearchPickerCommand}"
+                                CornerRadius="4"
+                                Visibility="{x:Bind ViewModel.HasSmartSearchPerson, Mode=OneWay}">
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <coreControls:WinoFontIcon
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="14"
+                                        Icon="People"
+                                        Visibility="{x:Bind ViewModel.IsSmartSearchPersonEverybody, Mode=OneWay}" />
+                                    <coreControls:WinoFontIcon
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="14"
+                                        Icon="Person"
+                                        Visibility="{x:Bind winuiHelpers:XamlHelpers.ReverseBoolToVisibilityConverter(ViewModel.IsSmartSearchPersonEverybody), Mode=OneWay}" />
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        VerticalAlignment="Center"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="{x:Bind ViewModel.SmartSearchPersonText, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap" />
+                                    <coreControls:WinoFontIcon
+                                        Grid.Column="2"
+                                        FontFamily="{ThemeResource WinoIconFontFamily}"
+                                        FontSize="10"
+                                        Icon="ChevronDown" />
+                                </Grid>
+                            </Button>
+                            <ScrollViewer
+                                MaxHeight="220"
+                                VerticalScrollBarVisibility="Auto"
+                                Visibility="{x:Bind ViewModel.HasSmartSearchMessage, Mode=OneWay}">
+                                <TextBlock
+                                    AutomationProperties.AutomationId="SmartSearchCardMessage"
+                                    IsTextSelectionEnabled="True"
+                                    Text="{x:Bind ViewModel.SmartSearchMessage, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                            </ScrollViewer>
+                            <StackPanel
+                                Margin="0,6,0,4"
+                                Spacing="2"
+                                Visibility="{x:Bind ViewModel.IsSmartSearchPickerVisible, Mode=OneWay}">
+                                <TextBlock
+                                    AutomationProperties.AutomationId="SmartSearchPickerTitle"
+                                    FontWeight="SemiBold"
+                                    Text="{x:Bind ViewModel.SmartSearchPickerTitle, Mode=OneWay}"
+                                    TextWrapping="Wrap" />
+                                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl
+                                        AutomationProperties.AutomationId="SmartSearchPeople"
+                                        AutomationProperties.Name="{x:Bind ViewModel.SmartSearchPickerTitle, Mode=OneWay}"
+                                        IsTabStop="False"
+                                        ItemsSource="{x:Bind ViewModel.SmartSearchPeople, Mode=OneTime}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="viewModelData:SmartSearchPersonItem">
+                                                <Button
+                                                    Margin="-8,0"
+                                                    Padding="8,6"
+                                                    HorizontalAlignment="Stretch"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    AutomationProperties.AutomationId="SmartSearchPersonRow"
+                                                    AutomationProperties.Name="{x:Bind AutomationName}"
+                                                    Command="{x:Bind ChooseCommand}"
+                                                    CommandParameter="{x:Bind}"
+                                                    Style="{ThemeResource SubtleButtonStyle}">
+                                                    <Grid ColumnSpacing="10">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="28" />
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <mailControls:WinoContactPicture
+                                                            Width="28"
+                                                            Height="28"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            ContactPicture="{x:Bind winuiHelpers:XamlHelpers.GetContactPicture(x:Null, Name, Address), Mode=OneTime}"
+                                                            IsFaviconEnabled="{x:Bind winuiHelpers:XamlHelpers.GetFaviconEnabled(), Mode=OneTime}"
+                                                            IsGravatarEnabled="{x:Bind winuiHelpers:XamlHelpers.GetGravatarEnabled(), Mode=OneTime}"
+                                                            Visibility="{x:Bind IsPerson}" />
+                                                        <coreControls:WinoFontIcon
+                                                            HorizontalAlignment="Center"
+                                                            VerticalAlignment="Center"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                            FontSize="18"
+                                                            Icon="People"
+                                                            Visibility="{x:Bind IsEverybody}" />
+                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock
+                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                                Style="{StaticResource CaptionTextBlockStyle}"
+                                                                Text="{x:Bind Detail}"
+                                                                TextTrimming="CharacterEllipsis"
+                                                                TextWrapping="NoWrap" />
+                                                        </StackPanel>
+                                                        <coreControls:WinoFontIcon
+                                                            Grid.Column="2"
+                                                            VerticalAlignment="Center"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            FontFamily="{ThemeResource WinoIconFontFamily}"
+                                                            FontSize="14"
+                                                            Icon="Checkmark"
+                                                            Visibility="{x:Bind IsChosen}" />
+                                                    </Grid>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind domain:Translator.SmartSearch_Person_Remembered, Mode=OneTime}"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <TextBlock
+                                AutomationProperties.AutomationId="SmartSearchCardNote"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.SmartSearchNote, Mode=OneWay}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.HasSmartSearchNote, Mode=OneWay}" />
+                            <Button
+                                Margin="0,4,0,0"
+                                AutomationProperties.AutomationId="SmartSearchCardAction"
+                                Command="{x:Bind ViewModel.OpenSmartSearchSettingsCommand}"
+                                Content="{x:Bind ViewModel.SmartSearchActionText, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.HasSmartSearchAction, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
                 </Grid>
 
                 <!--  No items createria  -->

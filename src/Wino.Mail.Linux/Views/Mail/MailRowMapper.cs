@@ -6,6 +6,7 @@ using Wino.Mail.Controls.Linux.MailList;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels.Collections;
 using Wino.Mail.ViewModels.Data;
+using Wino.Presentation.Linux.Style;
 
 namespace Wino.Mail.Linux.Views.Mail;
 
@@ -22,13 +23,15 @@ internal static class MailRowMapper
         return new WinoMailRowModel
         {
             Kind = content.Kind,
-            Density = densityOverride ?? Density(preferences),
+            // Compact rows have no text line; the reason of a Smart Search result needs one.
+            Density = densityOverride ?? (content.IsSearchReason && preferences.MailItemDisplayMode == MailListDisplayMode.Compact ? WinoMailRowDensity.Medium : Density(preferences)),
             SingleLine = densityOverride is null && preferences.MailItemDisplayMode == MailListDisplayMode.SingleLine,
             Sender = content.Sender,
             SenderAddress = content.SenderAddress,
             SenderAddressSuffix = content.SenderAddressSuffix,
             Subject = content.Subject,
             Preview = content.Preview,
+            ReasonColorHex = content.IsSearchReason ? WinoStyle.SmartColorHex : null,
             DateText = content.DateText,
             // In a virtual folder over several folders the account chip names each row's real folder ("Account · Folder"),
             // so the folder is not repeated beside the date. Without a chip (one account) the folder stays beside the date.

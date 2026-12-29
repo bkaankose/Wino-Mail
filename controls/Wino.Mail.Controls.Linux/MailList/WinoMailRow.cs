@@ -331,11 +331,11 @@ public sealed class WinoMailRow : IDisposable
         }
 
         if (all || previous.Subject != model.Subject || previous.SingleLine != model.SingleLine
-            || previous.ShowPreview != model.ShowPreview || previous.Preview != model.Preview)
+            || previous.ShowPreview != model.ShowPreview || previous.Preview != model.Preview || previous.ReasonColorHex != model.ReasonColorHex)
         {
-            if (model.SingleLine && model.ShowPreview && !Blank(model.Preview))
+            if (model.SingleLine && ShowsPreview(model))
                 _subject.SetMarkup(GLib.Functions.MarkupEscapeText(model.Subject, -1)
-                    + "  <span weight=\"normal\" alpha=\"60%\">" + GLib.Functions.MarkupEscapeText(Collapse(model.Preview), -1) + "</span>");
+                    + (model.ReasonColorHex is { } reason ? $"  <span weight=\"normal\" foreground=\"{reason}\">" : "  <span weight=\"normal\" alpha=\"60%\">") + GLib.Functions.MarkupEscapeText(Collapse(model.Preview), -1) + "</span>");
             else _subject.SetText(model.Subject);
         }
         if (all || previous.ConversationFolderText != model.ConversationFolderText)
@@ -352,9 +352,14 @@ public sealed class WinoMailRow : IDisposable
             _unreadDot.SetOpacity(model.IsUnread ? 1 : 0);
         }
 
-        var showPreview = model.Density != WinoMailRowDensity.Compact && model.ShowPreview && !Blank(model.Preview);
+        var showPreview = model.Density != WinoMailRowDensity.Compact && ShowsPreview(model);
         if (all || previous.Preview != model.Preview) _preview.SetText(OneLine(model.Preview));
         _preview.SetVisible(showPreview);
+        if (all || (previous.ReasonColorHex is null) != (model.ReasonColorHex is null))
+        {
+            Toggle(_preview, "dim-label", model.ReasonColorHex is null);
+            Toggle(_preview, WinoCssClass.MailReason, model.ReasonColorHex is not null);
+        }
 
         if (model.Tiles.Length > 0 || _tiles is not null)
             (_tiles ??= new WinoTileLine(TileSlot, CompactTileSlot)).Apply(model.Tiles, model.Density);
@@ -451,6 +456,9 @@ public sealed class WinoMailRow : IDisposable
         => text.Contains('\n') || text.Contains('\r') ? text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ') : text;
 
     private static bool Blank(string? text) => string.IsNullOrWhiteSpace(text);
+
+    /// <summary>The reason of a Smart Search result shows even while the preview line is switched off.</summary>
+    private static bool ShowsPreview(WinoMailRowModel model) => (model.ShowPreview || model.ReasonColorHex is not null) && !Blank(model.Preview);
 
     private static void Toggle(Gtk.Widget widget, string cssClass, bool on)
     {

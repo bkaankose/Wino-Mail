@@ -715,6 +715,16 @@ public static class XamlHelpers
             isDayInGroupHeader,
             CurrentMailTimeFormatPreference);
 
+    /// <summary>The preview line, unless the reason of a Smart Search answer takes its place.</summary>
+    public static Visibility GetMailItemPreviewTextVisibility(string text, bool hasSearchReason)
+        => hasSearchReason ? Visibility.Collapsed : GetMailItemPreviewTextVisibility(text);
+
+    public static string GetSingleLineMailPreviewText(string text, bool hasSearchReason)
+        => hasSearchReason ? string.Empty : GetSingleLineMailPreviewText(text);
+
+    public static string GetSingleLineSearchReason(string? reason)
+        => string.IsNullOrEmpty(reason) ? string.Empty : "  " + reason;
+
     public static Visibility GetMailItemPreviewTextVisibility(string text)
         => (PreferencesService?.IsShowPreviewEnabled ?? true) && ShouldDisplayPreview(text) ? Visibility.Visible : Visibility.Collapsed;
 

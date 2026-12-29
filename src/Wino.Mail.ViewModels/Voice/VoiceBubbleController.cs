@@ -97,6 +97,8 @@ public sealed partial class VoiceBubbleController : IDisposable
     // The items a context-aware request was opened for. They stay on the device; the server only gets their kind,
     // count and flags.
     private VoiceLocalSelection? _selection;
+    private readonly ISmartSearchService? _smartSearch;
+    private bool _offersSmartSearch;
     private AgentSelection? _agentSelection;
 
     // Typed text a voice request continues from (the user typed, then pressed the microphone), and the text of the
@@ -130,6 +132,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         _pictureStorage = services.GetRequiredService<IPictureStorageService>();
         _accountService = services.GetRequiredService<IAccountService>();
         _calendarService = services.GetRequiredService<ICalendarService>();
+        _smartSearch = services.GetService<ISmartSearchService>();
         _appLock = services.GetService<IAppLockService>();
         if (planHost is not null)
             _executor.Host = planHost;
@@ -533,11 +536,12 @@ public sealed partial class VoiceBubbleController : IDisposable
         {
             var session = await GetSessionAsync(token);
             var selection = await GetAgentSelectionAsync(token);
+            _offersSmartSearch = selection is null && _smartSearch is not null && await _smartSearch.IsAvailableAsync(token);
             if (IsStale(cancellation))
                 return;
 
             _requestText = text;
-            var turn = await session.HandleAsync(new AgentRequest(text, AgentInputKind.Typed, selection, selection?.AccountId), token);
+            var turn = await session.HandleAsync(new AgentRequest(text, AgentInputKind.Typed, selection, selection?.AccountId, SmartSearch: _offersSmartSearch), token);
             if (_reader.LastMetrics?.VoiceRemaining is int voiceRemaining)
                 _voiceExhausted = voiceRemaining <= 0;
 
@@ -606,7 +610,8 @@ public sealed partial class VoiceBubbleController : IDisposable
                 token);
             var agentSession = await GetSessionAsync(token);
             var selection = await GetAgentSelectionAsync(token);
-            var readRequest = agentSession.CreateReadRequest(new AgentRequest(_typedPrefix, AgentInputKind.Spoken, selection, selection?.AccountId));
+            _offersSmartSearch = selection is null && _smartSearch is not null && await _smartSearch.IsAvailableAsync(token);
+            var readRequest = agentSession.CreateReadRequest(new AgentRequest(_typedPrefix, AgentInputKind.Spoken, selection, selection?.AccountId, SmartSearch: _offersSmartSearch));
             var sessionTask = _commands.StartAsync(readRequest, token);
 
             var capture = await captureTask;
@@ -733,7 +738,7 @@ public sealed partial class VoiceBubbleController : IDisposable
                 EndSession();
                 var text = bubble.Transcript ?? JoinTyped(_typedPrefix, _heard);
                 _requestText = text;
-                var turn = await agentSession.HandleAsync(new AgentRequest(text, AgentInputKind.Spoken, selection, selection?.AccountId, reading), cancellation.Token);
+                var turn = await agentSession.HandleAsync(new AgentRequest(text, AgentInputKind.Spoken, selection, selection?.AccountId, reading, _offersSmartSearch), cancellation.Token);
                 await ShowTurnAsync(turn, cancellation);
                 break;
             case AssistantFrameTypes.Error:
@@ -1078,7 +1083,9 @@ public sealed partial class VoiceBubbleController : IDisposable
         _bubbleGroups = groups.Select((g, index) => ToBubbleGroup(g.Key is { } id ? accounts.FirstOrDefault(a => a.Id == id) : null, g.ToList(),
             index == 0 && plan.MayHaveMisunderstood ? (string[])[Translator.AssistantPlan_Misunderstood] : (string[])[])).ToArray();
 
-        if ((_preferences.IsVoiceAutoConfirmEnabled || _selection is not null) && !plan.NeedsConfirmation && !plan.MayHaveMisunderstood)
+        // A question changes nothing: it goes to the search box without a "Yes" first.
+        var isQuestion = plan.Steps.All(static step => step.Args is StepArgs.MailQuestionArgs);
+        if ((_preferences.IsVoiceAutoConfirmEnabled || _selection is not null || isQuestion) && !plan.NeedsConfirmation && !plan.MayHaveMisunderstood)
         {
             _ = RunPlanAsync(plan.Steps.Select(static step => step.N).ToList());
             return;
@@ -1192,7 +1199,7 @@ public sealed partial class VoiceBubbleController : IDisposable
         try
         {
             var selection = await GetAgentSelectionAsync(cancellation.Token);
-            var turn = await session.HandleAsync(new AgentRequest(_requestText, AgentInputKind.Typed, selection, selection?.AccountId, reading), cancellation.Token);
+            var turn = await session.HandleAsync(new AgentRequest(_requestText, AgentInputKind.Typed, selection, selection?.AccountId, reading, _offersSmartSearch), cancellation.Token);
             await ShowTurnAsync(turn, cancellation);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)

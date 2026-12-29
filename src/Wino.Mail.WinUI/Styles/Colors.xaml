@@ -27,6 +27,7 @@
             <SolidColorBrush x:Key="DeleteButtonForegroundBrush">White</SolidColorBrush>
             <SolidColorBrush x:Key="WinoAccentIndicatorBrush" Color="{ThemeResource SystemAccentColor}" />
             <SolidColorBrush x:Key="MailListUnreadSubjectBrush" Color="{ThemeResource SystemAccentColor}" />
+            <SolidColorBrush x:Key="SmartSearchTextBrush" Color="#7A46D8" />
             <LinearGradientBrush x:Key="WinoAccountHeroBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Offset="0" Color="#1A6EE7B7" />
                 <GradientStop Offset="0.5" Color="#2038BDF8" />
@@ -62,6 +63,7 @@
             <SolidColorBrush x:Key="DeleteButtonForegroundBrush">White</SolidColorBrush>
             <SolidColorBrush x:Key="WinoAccentIndicatorBrush" Color="{ThemeResource SystemAccentColor}" />
             <SolidColorBrush x:Key="MailListUnreadSubjectBrush" Color="{ThemeResource SystemAccentColor}" />
+            <SolidColorBrush x:Key="SmartSearchTextBrush" Color="#B28DFF" />
             <LinearGradientBrush x:Key="WinoAccountHeroBackgroundBrush" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Offset="0" Color="#1A6EE7B7" />
                 <GradientStop Offset="0.5" Color="#2038BDF8" />
@@ -93,6 +95,7 @@
             <StaticResource x:Key="DeleteButtonForegroundBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="WinoAccentIndicatorBrush" ResourceKey="SystemColorHighlightColorBrush" />
             <StaticResource x:Key="MailListUnreadSubjectBrush" ResourceKey="SystemColorWindowTextColorBrush" />
+            <StaticResource x:Key="SmartSearchTextBrush" ResourceKey="SystemColorWindowTextColorBrush" />
             <StaticResource x:Key="WinoAccountHeroBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="ReplyBubbleBackgroundBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
             <StaticResource x:Key="ReplyBubbleBackgroundPointerOverBrush" ResourceKey="SystemColorButtonFaceColorBrush" />

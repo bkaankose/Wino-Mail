@@ -50,6 +50,8 @@ public interface IWinoAccountProfileService
     Task<WinoAccount?> GetAuthenticatedAccountAsync(CancellationToken cancellationToken = default);
     Task<bool> HasActiveAccountAsync();
     Task<ApiEnvelope<AuthUserDto>> GetCurrentUserAsync(CancellationToken cancellationToken = default);
+    Task<ApiEnvelope<SmartSearchPlanDto>> PlanSmartSearchAsync(SmartSearchPlanRequest request, CancellationToken cancellationToken = default);
+    Task<ApiEnvelope<SmartSearchAnswerDto>> AnswerSmartSearchAsync(SmartSearchAnswerRequest request, CancellationToken cancellationToken = default);
     Task<ApiEnvelope<AiSummaryResultDto>> SummarizeAsync(IReadOnlyList<MailContentSegment> segments, string targetLanguage, CancellationToken cancellationToken = default);
     Task<ApiEnvelope<AiTranslationResultDto>> TranslateAsync(IReadOnlyList<MailContentSegment> segments, string? sourceLanguage, string targetLanguage, CancellationToken cancellationToken = default);
     /// <param name="context">A <see cref="RewriteContexts"/> value: reading a received message or composing a draft.</param>

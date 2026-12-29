@@ -29,7 +29,7 @@ internal sealed class LinuxVoicePlanHost(IServiceProvider services, IDispatcher 
         await ShowAsync(WinoApplicationMode.Mail);
         var shell = services.GetRequiredService<MailAppShellViewModel>();
         Task? navigated = null;
-        await dispatcher.ExecuteOnUIThread(() => navigated = NavigateSearchFolderAsync(shell, account, folders));
+        await dispatcher.ExecuteOnUIThread(() => navigated = NavigateSearchFolderAsync(shell, account, folders, criteria));
         if (navigated is not null) await navigated;
 
         WeakReferenceMessenger.Default.Send(new MailSearchRequested(criteria, folders));
@@ -85,8 +85,11 @@ internal sealed class LinuxVoicePlanHost(IServiceProvider services, IDispatcher 
     }
 
     /// <summary>The list loads the folder before it can search it; a search sent earlier would be replaced by the load.</summary>
-    private static async Task NavigateSearchFolderAsync(MailAppShellViewModel shell, MailAccount account, IReadOnlyList<IMailItemFolder> folders)
+    private static async Task NavigateSearchFolderAsync(MailAppShellViewModel shell, MailAccount account, IReadOnlyList<IMailItemFolder> folders, MailSearchCriteria criteria)
     {
+        // A question covers every account, so the folder on screen stays.
+        if (criteria.ExecutionMode == SearchMode.Smart && shell.SelectedMenuItem is IBaseFolderMenuItem) return;
+
         if (shell.MenuItems.TryGetAccountMenuItem(account.Id, out IAccountMenuItem accountMenuItem))
             await shell.ChangeLoadedAccountAsync(accountMenuItem, navigateInbox: false);
 

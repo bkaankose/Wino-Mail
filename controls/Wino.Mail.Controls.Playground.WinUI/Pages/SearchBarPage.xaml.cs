@@ -95,7 +95,7 @@ public sealed partial class SearchBarPage : Page, IDisposable
     {
         SearchBar.IsCompact = isCompact;
         SearchBar.MinWidth = isCompact ? 0 : 280;
-        SearchBar.MaxWidth = isCompact ? double.PositiveInfinity : 360;
+        SearchBar.MaxWidth = isCompact ? double.PositiveInfinity : 420;
         SearchBar.HorizontalAlignment = isCompact ? HorizontalAlignment.Left : HorizontalAlignment.Stretch;
     }
 
@@ -107,6 +107,20 @@ public sealed partial class SearchBarPage : Page, IDisposable
         SearchBar.HeaderFlyout = PageButtonsToggle.IsOn ? _headerFlyout : null;
         SearchBar.FilterFlyout = PageButtonsToggle.IsOn ? _filterFlyout : null;
         AddTrace($"Page buttons: {PageButtonsToggle.IsOn}");
+    }
+
+    private void IntelligenceToggled(object sender, RoutedEventArgs e)
+    {
+        if (SearchBar is null) return;
+        SearchBar.IsSmartSearchAvailable = IntelligenceToggle.IsOn;
+        AddTrace($"Wino Intelligence: {IntelligenceToggle.IsOn}");
+    }
+
+    private void SearchingToggled(object sender, RoutedEventArgs e)
+    {
+        if (SearchBar is null) return;
+        SearchBar.IsSearching = SearchingToggle.IsOn;
+        AddTrace($"Searching: {SearchingToggle.IsOn}");
     }
 
     private void LightThemeToggled(object sender, RoutedEventArgs e)
@@ -144,8 +158,17 @@ public sealed partial class SearchBarPage : Page, IDisposable
         }
     }
 
-    private void SearchBarSubmitted(object? sender, SearchBarSubmittedEventArgs e)
+    private async void SearchBarSubmitted(object? sender, SearchBarSubmittedEventArgs e)
     {
+        if (e.Reach == SearchBarReach.Smart)
+        {
+            AddTrace($"Smart question: {e.QueryText}");
+            SearchingToggle.IsOn = true;
+            await Task.Delay(TimeSpan.FromSeconds(4));
+            if (_disposed) return;
+            SearchingToggle.IsOn = false;
+        }
+
         if (e.Mode != SearchBarMode.Settings)
         {
             var history = _historyByMode[e.Mode];
@@ -192,7 +215,7 @@ public sealed partial class SearchBarPage : Page, IDisposable
         ApplyCompactLayout(CompactLayoutToggle?.IsOn == true);
         SearchBar.PlaceholderText = mode switch
         {
-            SearchBarMode.Mail => "Search mail",
+            SearchBarMode.Mail => "Search mail on this PC",
             SearchBarMode.Contacts => "Search contacts",
             SearchBarMode.Calendar => "Search events",
             SearchBarMode.Settings => "Search settings",
@@ -234,6 +257,8 @@ public sealed partial class SearchBarPage : Page, IDisposable
         PageButtonsToggle.Toggled -= PageButtonsToggled;
         EnabledToggle.Toggled -= EnabledToggled;
         LightThemeToggle.Toggled -= LightThemeToggled;
+        IntelligenceToggle.Toggled -= IntelligenceToggled;
+        SearchingToggle.Toggled -= SearchingToggled;
         Bindings.StopTracking();
         SearchBar.Dispose();
         ResultsList.ItemsSource = null;

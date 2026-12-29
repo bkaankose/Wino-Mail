@@ -31,6 +31,7 @@ Mail is read, printed and composed with the native mail renderer (`Wino.Tuval`),
 - Links, remote content, tracking parameters, find, zoom, the caret, IME and spelling are the engine's. Keep this head to wiring and AppKit chrome; an engine fault is fixed in the renderer repository.
 - A closing window clears its content controller with `ClearContentViewController()` (the binding refuses null) before the page is disposed; otherwise the page and the engine view stay alive.
 - MCP Server: `MacMcpApprovalService` (`Infrastructure/Mcp`) owns the approval window, a non-activating panel that is not a Wino window: skip `McpApprovalPanel` wherever visible titled windows are counted or closed. macOS has no app lock, so its PIN step cannot appear. Debug bridge: `mcp [accept|decline|close|edit|separate|attach|attach-file NAME|cancel-sheet|pin|snap NAME]` and `mcp-key` (writes a new app key to the bridge folder).
+- Search debug commands: `searchbar pill|focus|text|key|submit|clear|filters|list` press the parts of the toolbar field, `smart available|card|reasons` shows the Smart pill and each state of the answer card with sample text, `mail-sampletags` shows the filter tags. They need no signed-in account.
 - Debug bridge: `compose-type`, `compose-key`, `compose-ime`, `compose-body`, `compose-mentions`, `compose-discard`, `reader-pointer X Y [click]`, `reader-print`, `reader-pdf`, `eml-open`, `eml-close`, `gc` and `live` drive and measure the renderer in the running app.
 
 ## How a view consumes a ViewModel

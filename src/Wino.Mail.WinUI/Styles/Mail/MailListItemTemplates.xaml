@@ -449,7 +449,8 @@
                     MaxLines="1"
                     TextTrimming="CharacterEllipsis">
                     <Run Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSubjectForListing(Subject), Mode=OneWay}" />
-                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineMailPreviewText(PreviewText), Mode=OneWay}" />
+                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineMailPreviewText(PreviewText, HasSearchReason), Mode=OneWay}" />
+                    <Run Foreground="{ThemeResource SmartSearchTextBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineSearchReason(SearchReason), Mode=OneWay}" />
                 </TextBlock>
                 <TextBlock
                     x:Name="UnreadSubjectTextBlock"
@@ -460,7 +461,8 @@
                         FontWeight="SemiBold"
                         Foreground="{ThemeResource MailListUnreadSubjectBrush}"
                         Text="{x:Bind winuiHelpers:XamlHelpers.GetMailItemSubjectForListing(Subject), Mode=OneWay}" />
-                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineMailPreviewText(PreviewText), Mode=OneWay}" />
+                    <Run Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineMailPreviewText(PreviewText, HasSearchReason), Mode=OneWay}" />
+                    <Run Foreground="{ThemeResource SmartSearchTextBrush}" Text="{x:Bind winuiHelpers:XamlHelpers.GetSingleLineSearchReason(SearchReason), Mode=OneWay}" />
                 </TextBlock>
             </Grid>
             <StackPanel
@@ -801,7 +803,16 @@
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind PreviewText, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.GetMailItemPreviewTextVisibility(PreviewText), Mode=OneWay}" />
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.GetMailItemPreviewTextVisibility(PreviewText, HasSearchReason), Mode=OneWay}" />
+                <TextBlock
+                    x:Name="SearchReasonTextBlock"
+                    Grid.Row="2"
+                    x:Load="{x:Bind HasSearchReason, Mode=OneWay}"
+                    Foreground="{ThemeResource SmartSearchTextBrush}"
+                    MaxLines="1"
+                    Style="{StaticResource CaptionTextBlockStyle}"
+                    Text="{x:Bind SearchReason, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
                 <ItemsControl
                     x:Name="CategoriesItemsControl"
                     Grid.Row="3"
@@ -1049,7 +1060,16 @@
                     Opacity="0.7"
                     Text="{x:Bind PreviewText, Mode=OneWay}"
                     TextTrimming="CharacterEllipsis"
-                    Visibility="{x:Bind winuiHelpers:XamlHelpers.GetMailItemPreviewTextVisibility(PreviewText), Mode=OneWay}" />
+                    Visibility="{x:Bind winuiHelpers:XamlHelpers.GetMailItemPreviewTextVisibility(PreviewText, HasSearchReason), Mode=OneWay}" />
+                <TextBlock
+                    x:Name="SearchReasonTextBlock"
+                    Grid.Row="2"
+                    Margin="0,2,0,0"
+                    x:Load="{x:Bind HasSearchReason, Mode=OneWay}"
+                    Foreground="{ThemeResource SmartSearchTextBrush}"
+                    MaxLines="1"
+                    Text="{x:Bind SearchReason, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
                 <ItemsControl
                     x:Name="CategoriesItemsControl"
                     Grid.Row="3"

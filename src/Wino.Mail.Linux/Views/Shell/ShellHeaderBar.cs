@@ -1,5 +1,6 @@
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.Core.SearchBar;
 using Wino.Mail.Controls.Linux.Shell;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Presentation.Controls;
@@ -17,7 +18,7 @@ internal sealed class ShellHeaderBar : IDisposable
 {
     private const int TitleMaxWidthChars = 36;
     private const int SearchMaximumWidth = 420;
-    private const int SearchTighteningThreshold = 240;
+    private const int SearchTighteningThreshold = SearchMaximumWidth;
     private const uint SearchDelay = 300;
 
     private readonly Action<Exception> _error;
@@ -29,9 +30,11 @@ internal sealed class ShellHeaderBar : IDisposable
     private readonly Gtk.Popover _modesPopover = Gtk.Popover.New();
     private readonly Gtk.Box _modesList = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     private readonly WinoSynchronizationButton _synchronize;
+    private readonly Gtk.Box _titleBox = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
     private readonly Gtk.Label _title = Gtk.Label.New(string.Empty);
     private readonly Gtk.Label _subtitle = Gtk.Label.New(string.Empty);
-    private readonly Gtk.SearchEntry _search = Gtk.SearchEntry.New();
+    private readonly WinoSearchField _searchField = new(Translator.SearchBar_SearchButton);
+    private readonly Gtk.SearchEntry _search;
     private readonly WinoModeSwitcherItem _briefing = new(WinoIconGlyph.WeatherSunny, Translator.DailyBriefing_Menu) { IsVisible = false };
     private readonly WinoModeSwitcherItem _agenda = new(WinoIconGlyph.CalendarAgenda, Translator.AgendaPane_Title) { IsVisible = false };
     private readonly WinoModeSwitcher _sidePanes;
@@ -53,6 +56,7 @@ internal sealed class ShellHeaderBar : IDisposable
     private bool _applyingSidebar;
     private string? _applyingSearchText;
     private bool _compact;
+    private ShellWidthClass _widthClass = ShellWidthClass.Wide;
     private bool _briefingVisible;
     private bool _agendaVisible;
     private bool _briefingOpen;
@@ -86,7 +90,7 @@ internal sealed class ShellHeaderBar : IDisposable
         _synchronize = new WinoSynchronizationButton(synchronizeLabel);
         _synchronize.SetState(false, false, false, null);
 
-        var titleBox = Gtk.Box.New(Gtk.Orientation.Vertical, 0);
+        var titleBox = _titleBox;
         titleBox.SetValign(Gtk.Align.Center);
         titleBox.SetMarginStart(6);
         foreach (var label in new[] { _title, _subtitle })
@@ -102,17 +106,20 @@ internal sealed class ShellHeaderBar : IDisposable
         _subtitle.AddCssClass("dim-label");
         _subtitle.SetVisible(false);
 
-        _search.SetHexpand(true);
+        _search = _searchField.Entry;
         _search.SetPlaceholderText(Translator.SearchBarPlaceholder);
         _search.SetSearchDelay(SearchDelay);
-        _search.SetWidthChars(18);
-        _search.SetSensitive(false);
+        _search.SetWidthChars(4);
+        // The clamp sets the natural width: the field keeps its size when a pill hides the filter button.
+        _search.SetMaxWidthChars(80);
+        _searchField.SetSensitive(false);
         WinoA11y.Label(_search, Translator.SearchBarPlaceholder);
+        ApplySearchLabels();
         var clamp = Adw.Clamp.New();
         clamp.SetMaximumSize(SearchMaximumWidth);
         clamp.SetTighteningThreshold(SearchTighteningThreshold);
         clamp.SetHexpand(true);
-        clamp.SetChild(_search);
+        clamp.SetChild(_searchField.Root);
 
         _menu.SetValign(Gtk.Align.Center);
         WinoA11y.LabelWithTooltip(_menu, Translator.More);
@@ -165,6 +172,9 @@ internal sealed class ShellHeaderBar : IDisposable
         _subscriptions.Add(GtkSignals.Connect<Gtk.EventControllerFocus>(h => searchFocus.OnLeave += h, h => searchFocus.OnLeave -= h,
             (_, _) => (_target as IShellSearchSuggestionTarget)?.SearchFocusLeft()));
         search.AddController(searchFocus);
+        _searchField.SearchClicked += SearchActivated;
+        _searchField.ReachRequested += SearchReachRequested;
+        _searchField.FiltersRequested += anchor => (_target as IShellSearchReachTarget)?.ShowSearchFilters(anchor);
 
         _subscriptions.Add(GtkSignals.OnClicked(_menu, () => ShowMenu(keyboard: false)));
         // F10 opens the primary menu, as Gtk.MenuButton's primary mode does.
@@ -246,7 +256,8 @@ internal sealed class ShellHeaderBar : IDisposable
         ApplyTooltips();
         WinoA11y.LabelWithTooltip(_sidebarToggle, LinuxKeymap.Tooltip(Translator.MacOSMenu_ToggleSidebar, LinuxKeymap.ToggleSidebar));
         WinoA11y.LabelWithTooltip(_modes, Translator.KeyboardShortcuts_Mode);
-        _search.SetPlaceholderText(_target?.SearchPlaceholder ?? Translator.SearchBarPlaceholder);
+        ApplySearchReach();
+        ApplySearchLabels();
         WinoA11y.Label(_search, Translator.SearchBarPlaceholder);
         WinoA11y.LabelWithTooltip(_menu, Translator.More);
         WinoA11y.LabelWithTooltip(_account, Translator.WinoAccount_Titlebar_SignedOutTitle);
@@ -271,11 +282,16 @@ internal sealed class ShellHeaderBar : IDisposable
         ApplySubtitleVisibility();
     }
 
-    /// <summary>Compact hides the subtitle and moves the trailing buttons into the primary menu; below Wide the search entry narrows so the title keeps room.</summary>
+    /// <summary>Compact hides the subtitle and moves the trailing buttons into the primary menu; below Wide the search field narrows and drops its filter button so the title keeps room.</summary>
     public void SetWidthClass(ShellWidthClass widthClass)
     {
-        var searchChars = widthClass switch { ShellWidthClass.Compact => 1, ShellWidthClass.Medium => 12, _ => 18 };
+        var searchChars = widthClass switch { ShellWidthClass.Wide => 4, _ => 1 };
         if (_search.GetWidthChars() != searchChars) _search.SetWidthChars(searchChars);
+        if (_widthClass != widthClass)
+        {
+            _widthClass = widthClass;
+            ApplySearchReach();
+        }
         var compact = widthClass == ShellWidthClass.Compact;
         if (_compact == compact) return;
         _compact = compact;
@@ -286,10 +302,12 @@ internal sealed class ShellHeaderBar : IDisposable
     public void SetSearchTarget(IShellSearchTarget? target)
     {
         (_target as IShellSearchSuggestionTarget)?.SetSearchAnchor(null);
+        if (_target is IShellSearchReachTarget previous) previous.SearchReachChanged -= ApplySearchReach;
         _target = target;
+        if (target is IShellSearchReachTarget reach) reach.SearchReachChanged += ApplySearchReach;
         (target as IShellSearchSuggestionTarget)?.SetSearchAnchor(_search);
-        _search.SetSensitive(target is not null);
-        _search.SetPlaceholderText(target?.SearchPlaceholder ?? Translator.SearchBarPlaceholder);
+        _searchField.SetSensitive(target is not null);
+        ApplySearchReach();
     }
 
     /// <summary>Closes an open suggestion list while its entry still has its target: a mode switch that drops the target under an open list made GTK warn about a missing focus-out.</summary>
@@ -297,7 +315,7 @@ internal sealed class ShellHeaderBar : IDisposable
 
     public void FocusSearch()
     {
-        if (_search.GetSensitive()) _search.GrabFocus();
+        if (_search.IsSensitive()) _search.GrabFocus();
     }
 
     /// <summary>Sets the entry's text without telling the target.</summary>
@@ -379,8 +397,8 @@ internal sealed class ShellHeaderBar : IDisposable
         AgendaRequested = null;
         WhatsNewRequested = null;
         AccountRequested = null;
-        (_target as IShellSearchSuggestionTarget)?.SetSearchAnchor(null);
-        _target = null;
+        SetSearchTarget(null);
+        _searchField.Dispose();
         _synchronize.Clicked -= OnSynchronizeClicked;
         _synchronize.Dispose();
         _sidePanes.ItemInvoked -= SidePaneInvoked;
@@ -409,7 +427,7 @@ internal sealed class ShellHeaderBar : IDisposable
         $"syncBusy={_synchronize.IsSynchronizing}",
         $"syncToolTip={_synchronize.ToolTip}",
         $"syncAttention={_synchronize.Attention ?? string.Empty}",
-        $"searchSensitive={_search.GetSensitive()}",
+        $"searchSensitive={_search.IsSensitive()}",
         $"searchText={_search.GetText()}",
         $"sidePanesVisible={_sidePanes.Root.GetVisible()}",
         $"briefingVisible={_sidePanes.Root.GetVisible() && _briefing.IsVisible}",
@@ -436,6 +454,12 @@ internal sealed class ShellHeaderBar : IDisposable
     }
 
     internal Gtk.Widget DebugSearchEntry => _search;
+
+    internal WinoSearchField DebugSearchField => _searchField;
+
+    internal void DebugPickReach(SearchBarReach reach) => SearchReachRequested(reach);
+
+    internal void DebugActivateSearch() => SearchActivated();
 #endif
 
     private void OnSynchronizeClicked() => SynchronizeRequested?.Invoke();
@@ -462,7 +486,7 @@ internal sealed class ShellHeaderBar : IDisposable
 
     private void ApplySubtitleVisibility()
     {
-        var visible = !_compact && _subtitleText.Length > 0;
+        var visible = !_compact && _subtitleText.Length > 0 && (_widthClass == ShellWidthClass.Wide || !_searchField.ArePillsVisible);
         if (_subtitle.GetVisible() != visible) _subtitle.SetVisible(visible);
     }
 
@@ -545,6 +569,11 @@ internal sealed class ShellHeaderBar : IDisposable
         if (_target is not { } target) return;
         if ((target as IShellSearchSuggestionTarget)?.TryChooseSearchSuggestion() == true) return;
         var text = _search.GetText();
+        if (_target is IShellSearchReachTarget { SearchReach: SearchBarReach.Smart } && string.IsNullOrWhiteSpace(text))
+        {
+            _search.GrabFocus();
+            return;
+        }
         Observe(text.Length == 0 ? target.SearchClearedAsync() : target.SearchSubmittedAsync(text));
     }
 
@@ -555,6 +584,35 @@ internal sealed class ShellHeaderBar : IDisposable
         if (_target is { } target) Observe(target.SearchClearedAsync());
         FocusContentRequested?.Invoke();
     }
+
+    private void SearchReachRequested(SearchBarReach reach)
+    {
+        if (_target is not IShellSearchReachTarget target) return;
+        Observe(target.SearchReachChosenAsync(reach));
+        // The arrow keys keep the focus on the pills; a click goes on in the text.
+        if (!_searchField.IsPillFocused) _search.GrabFocus();
+    }
+
+    /// <summary>The pills, the filter button and the placeholder follow the page. Only mail has a reach.</summary>
+    private void ApplySearchReach()
+    {
+        var target = _target as IShellSearchReachTarget;
+        _searchField.SetPills(target?.ShowsSearchReach == true, target?.IsSmartSearchAvailable == true);
+        _searchField.Reach = target?.SearchReach ?? SearchBarReach.DownloadedOnly;
+        _searchField.IsSearching = target?.IsSmartSearching == true;
+        // Without room, "Search filters…" stays in the list's filter menu.
+        _searchField.ShowsFilterButton = target is not null && _widthClass == ShellWidthClass.Wide;
+        // The list header names the folder too; at the narrowest width the room goes to the text beside the pills.
+        var tight = target?.ShowsSearchReach == true && _widthClass == ShellWidthClass.Compact;
+        _searchField.ShowsSearchButton = !tight;
+        _titleBox.SetVisible(!tight);
+        ApplySubtitleVisibility();
+        var placeholder = _target?.SearchPlaceholder ?? Translator.SearchBarPlaceholder;
+        if (_search.GetPlaceholderText() != placeholder) _search.SetPlaceholderText(placeholder);
+    }
+
+    private void ApplySearchLabels() => _searchField.SetLabels(Translator.SearchBar_SearchButton, Translator.SearchBar_Filters,
+        Translator.SearchBar_LocalTooltip, Translator.SearchBar_OnlineTooltip, Translator.SearchBar_SmartTooltip);
 
     private async void Observe(Task task)
     {

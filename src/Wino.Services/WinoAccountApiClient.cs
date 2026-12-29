@@ -239,6 +239,24 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
             WinoAccountApiJsonContext.Default.ApiEnvelopeAppPolicyAcceptanceDto,
             cancellationToken);
 
+    public Task<ApiEnvelope<SmartSearchPlanDto>> PlanSmartSearchAsync(SmartSearchPlanRequest request, CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync(
+            HttpMethod.Post,
+            "api/v2/ai/smart-search/plan",
+            request,
+            WinoAccountApiJsonContext.Default.SmartSearchPlanRequest,
+            WinoAccountApiJsonContext.Default.ApiEnvelopeSmartSearchPlanDto,
+            cancellationToken);
+
+    public Task<ApiEnvelope<SmartSearchAnswerDto>> AnswerSmartSearchAsync(SmartSearchAnswerRequest request, CancellationToken cancellationToken = default)
+        => SendAuthorizedRequestAsync(
+            HttpMethod.Post,
+            "api/v2/ai/smart-search/answer",
+            request,
+            WinoAccountApiJsonContext.Default.SmartSearchAnswerRequest,
+            WinoAccountApiJsonContext.Default.ApiEnvelopeSmartSearchAnswerDto,
+            cancellationToken);
+
     public Task<ApiEnvelope<AiSummaryResultDto>> SummarizeAsync(IReadOnlyList<MailContentSegment> segments, string targetLanguage, CancellationToken cancellationToken = default)
         => SendAuthorizedRequestAsync(
             HttpMethod.Post,
@@ -1473,6 +1491,10 @@ public sealed class WinoAccountApiClient : IWinoAccountApiClient, IDisposable
 [JsonSerializable(typeof(ResendEmailConfirmationRequest))]
 [JsonSerializable(typeof(ForgotPasswordRequest))]
 [JsonSerializable(typeof(SummarizeRequest))]
+[JsonSerializable(typeof(SmartSearchPlanRequest))]
+[JsonSerializable(typeof(SmartSearchAnswerRequest))]
+[JsonSerializable(typeof(ApiEnvelope<SmartSearchPlanDto>))]
+[JsonSerializable(typeof(ApiEnvelope<SmartSearchAnswerDto>))]
 [JsonSerializable(typeof(TranslateRequest))]
 [JsonSerializable(typeof(RewriteRequest))]
 [JsonSerializable(typeof(LocalizedRewriteRequest))]

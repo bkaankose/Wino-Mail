@@ -23,7 +23,7 @@ using Wino.Services.Assistant;
 namespace Wino.Mail.ViewModels.Common;
 
 /// <summary>
-/// Settings › Voice Control › What Wino remembers: the brain on this device (stated facts, answers to questions and
+/// Settings › Wino Intelligence › What Wino remembers: the brain on this device (stated facts, answers to questions and
 /// accepted proposals), grouped, each with a forget button, and a way to forget everything. Nothing here comes from
 /// the server: the brain lives on the device and, when brain sync is on, travels encrypted between the user's devices.
 /// </summary>
@@ -104,7 +104,7 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
     public partial bool CanSync { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsSyncOff), nameof(SyncDescription))]
+    [NotifyPropertyChangedFor(nameof(IsSyncOff), nameof(SyncTitle), nameof(SyncDescription), nameof(CanTurnOnNew))]
     [NotifyCanExecuteChangedFor(nameof(TurnOnSyncCommand), nameof(TurnOffSyncCommand), nameof(ChangeSyncPasswordCommand))]
     public partial bool IsSyncOn { get; set; }
 
@@ -114,10 +114,20 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
     [NotifyPropertyChangedFor(nameof(SyncDescription))]
     public partial string SyncStatusText { get; set; } = string.Empty;
 
+    public string SyncTitle => IsSyncOn ? Translator.VoiceBrain_Sync_On : Translator.VoiceBrain_Sync_Off;
+
+    /// <summary>Sync is off here, but the account has a backup: the user restores it, or starts a new one.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanTurnOnNew))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreBackupCommand), nameof(StartNewBackupCommand))]
+    public partial bool HasBackupToRestore { get; set; }
+
+    public bool CanTurnOnNew => IsSyncOff && !HasBackupToRestore;
+
     /// <summary>Off: what sync is, with the sign-in hint when it cannot be turned on. On: where it stands.</summary>
     public string SyncDescription => IsSyncOn
         ? SyncStatusText
-        : CanSync ? Translator.VoiceBrain_Sync_Description : Translator.VoiceBrain_Sync_Description + Environment.NewLine + SyncStatusText;
+        : CanSync ? Translator.VoiceBrain_Backup_OffDescription : Translator.VoiceBrain_Backup_OffDescription + Environment.NewLine + SyncStatusText;
 
     /// <summary>The server copy was made with another password: the user enters it, or replaces the copy.</summary>
     [ObservableProperty]
@@ -128,7 +138,7 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
     public partial bool IsSyncFailed { get; set; }
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(TurnOnSyncCommand), nameof(TurnOffSyncCommand), nameof(ChangeSyncPasswordCommand), nameof(EnterSyncPasswordCommand), nameof(ReplaceServerCopyCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TurnOnSyncCommand), nameof(TurnOffSyncCommand), nameof(ChangeSyncPasswordCommand), nameof(EnterSyncPasswordCommand), nameof(ReplaceServerCopyCommand), nameof(RestoreBackupCommand), nameof(StartNewBackupCommand))]
     public partial bool IsSyncBusy { get; set; }
 
     private void SyncStatusChanged(object? sender, EventArgs e) => _ = ExecuteUIThread(ApplySyncStatus);
@@ -152,12 +162,27 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
             CanSync = signedIn;
             ApplySyncStatus();
         });
+
+        if (!signedIn || _runtime.Sync.IsEnabled)
+            return;
+
+        try
+        {
+            var hasBackup = await _runtime.Sync.HasServerCopyAsync(CancellationToken.None).ConfigureAwait(false);
+            await ExecuteUIThread(() => HasBackupToRestore = hasBackup && IsSyncOff);
+        }
+        catch (Exception ex)
+        {
+            Log.Information(ex, "Could not ask whether the account has a memory backup.");
+        }
     }
 
     private void ApplySyncStatus()
     {
         var status = _runtime.Sync.Status;
         IsSyncOn = status.IsEnabled;
+        if (IsSyncOn)
+            HasBackupToRestore = false;
         IsSyncPasswordMismatch = status.IsEnabled && status.Problem == BrainSyncProblem.WrongPassword;
         SyncStatusText = !CanSync && !status.IsEnabled
             ? Translator.VoiceBrain_Sync_NeedsAccount
@@ -165,18 +190,41 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
                 ? Translator.VoiceBrain_Sync_Off
                 : status.Problem switch
                 {
-                    BrainSyncProblem.WrongPassword => Translator.VoiceBrain_Sync_WrongPassword,
-                    BrainSyncProblem.Offline => Translator.VoiceBrain_Sync_Offline,
+                    BrainSyncProblem.WrongPassword => Translator.VoiceBrain_Backup_WrongPassword_Title,
+                    BrainSyncProblem.Offline => Translator.VoiceBrain_Backup_Waiting,
                     BrainSyncProblem.InvalidServerCopy => Translator.VoiceBrain_Sync_InvalidServerCopy,
                     BrainSyncProblem.TooLarge => Translator.VoiceBrain_Sync_TooLarge,
-                    _ when status.LastSyncedUtc is { } synced => string.Format(CultureInfo.CurrentCulture, Translator.VoiceBrain_Sync_OnSince, synced.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
-                    _ => Translator.VoiceBrain_Sync_On,
+                    _ when status.LastSyncedUtc is { } synced => string.Format(CultureInfo.CurrentCulture, Translator.VoiceBrain_Backup_LastBackup, synced.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
+                    _ => Translator.VoiceBrain_Backup_Waiting,
                 };
     }
 
     private bool CanTurnOnSync() => CanSync && !IsSyncOn && !IsSyncBusy;
     private bool CanChangeSync() => IsSyncOn && !IsSyncBusy;
     private bool CanAnswerMismatch() => IsSyncPasswordMismatch && !IsSyncBusy;
+
+    private bool CanRestoreBackup() => HasBackupToRestore && !IsSyncBusy;
+
+    /// <summary>A wrong password leaves sync on and asks for the right one, like any other backup this device cannot open.</summary>
+    [RelayCommand(CanExecute = nameof(CanRestoreBackup))]
+    private async Task RestoreBackupAsync()
+    {
+        var password = await AskSyncPasswordAsync(isNew: false, wasRejected: false).ConfigureAwait(false);
+        if (password is null)
+            return;
+
+        await RunSyncAsync(ct => _runtime.Sync.EnableAsync(password, ct)).ConfigureAwait(false);
+    }
+
+    [RelayCommand(CanExecute = nameof(CanRestoreBackup))]
+    private async Task StartNewBackupAsync()
+    {
+        if (!await ConfirmReplaceAsync().ConfigureAwait(false) ||
+            await AskSyncPasswordAsync(isNew: true, wasRejected: false).ConfigureAwait(false) is not { } password)
+            return;
+
+        await RunSyncAsync(ct => _runtime.Sync.EnableAsync(password, ct, replaceServerCopy: true)).ConfigureAwait(false);
+    }
 
     [RelayCommand(CanExecute = nameof(CanTurnOnSync))]
     private async Task TurnOnSyncAsync()
@@ -202,8 +250,8 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
     private async Task TurnOffSyncAsync()
     {
         var confirmed = await _dialogService.ShowConfirmationDialogAsync(
-            Translator.VoiceBrain_Sync_TurnOff_DialogMessage,
-            Translator.VoiceBrain_Sync_TurnOff_DialogTitle,
+            Translator.VoiceBrain_Backup_TurnOff_DialogMessage,
+            Translator.VoiceBrain_Backup_TurnOff_DialogTitle,
             Translator.VoiceBrain_Sync_TurnOff_Button).ConfigureAwait(false);
         if (!confirmed)
             return;
@@ -233,15 +281,15 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
     [RelayCommand(CanExecute = nameof(CanAnswerMismatch))]
     private async Task ReplaceServerCopyAsync()
     {
-        var confirmed = await _dialogService.ShowConfirmationDialogAsync(
-            Translator.VoiceBrain_Sync_Replace_DialogMessage,
-            Translator.VoiceBrain_Sync_Replace_DialogTitle,
-            Translator.VoiceBrain_Sync_Replace_Button).ConfigureAwait(false);
-        if (!confirmed)
-            return;
-
-        await RunSyncAsync(ct => _runtime.Sync.ReplaceServerCopyAsync(ct)).ConfigureAwait(false);
+        if (await ConfirmReplaceAsync().ConfigureAwait(false))
+            await RunSyncAsync(ct => _runtime.Sync.ReplaceServerCopyAsync(ct)).ConfigureAwait(false);
     }
+
+    private Task<bool> ConfirmReplaceAsync()
+        => _dialogService.ShowConfirmationDialogAsync(
+            Translator.VoiceBrain_Backup_Replace_DialogMessage,
+            Translator.VoiceBrain_Backup_Replace_DialogTitle,
+            Translator.VoiceBrain_Backup_Replace);
 
     /// <summary>The password goes from the dialog to the sync and nowhere else: never logged or kept here.</summary>
     private Task<string?> AskSyncPasswordAsync(bool isNew, bool wasRejected)
@@ -250,7 +298,7 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
             WasRejected: wasRejected,
             IsNewBackup: isNew,
             Title: isNew ? Translator.VoiceBrain_Sync_NewPassword_Title : Translator.VoiceBrain_Sync_Password_Title,
-            Description: isNew ? Translator.VoiceBrain_Sync_NewPassword_Description : Translator.VoiceBrain_Sync_Password_Description,
+            Description: isNew ? Translator.VoiceBrain_Backup_NewPassword_Description : Translator.VoiceBrain_Sync_Password_Description,
             FieldLabel: Translator.VoiceBrain_Sync_PasswordLabel,
             ConfirmLabel: Translator.VoiceBrain_Sync_ConfirmPasswordLabel));
 
@@ -380,9 +428,11 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
             switch (entry.Kind)
             {
                 case BrainEntryKind.PersonRelation or BrainEntryKind.PersonAlias or BrainEntryKind.SenderLabel or BrainEntryKind.Group:
+                case BrainEntryKind.Pick when ItemRef.Parse(entry.Value) is { Kind: ItemKind.Contact }:
                     People.Add(item);
                     break;
                 case BrainEntryKind.AccountNickname:
+                case BrainEntryKind.Pick when ItemRef.Parse(entry.Value) is { Kind: ItemKind.Account }:
                     Accounts.Add(item);
                     break;
                 case BrainEntryKind.ContainerSynonym:
@@ -432,13 +482,14 @@ public partial class VoiceBrainPageViewModel : CoreBaseViewModel
                 defaultTarget?.Kind == ItemKind.Account ? accountTitle ?? target : Join(target ?? said, accountTitle)),
             BrainEntryKind.Default => (Translator.VoiceBrain_DefaultMailAccount, accountTitle ?? target),
             BrainEntryKind.AccountNickname => (said ?? entry.Value, accountTitle ?? target),
-            BrainEntryKind.Pick => (said ?? subject.Text ?? entry.Value, Join(target, accountTitle)),
+            BrainEntryKind.Pick => (said ?? subject.Text ?? entry.Value,
+                ItemRef.Parse(entry.Value) is { Kind: ItemKind.Contact } person ? Join(subject.Name, person.Id) : Join(target, accountTitle)),
             _ => (said is null || string.Equals(said, entry.Value, StringComparison.OrdinalIgnoreCase) ? Capitalized(entry.Value) : $"{Capitalized(entry.Value)} ({said})", Join(target, accountTitle)),
         };
 
         return new VoiceBrainFactItem(
             entry.Id,
-            title,
+            entry.Kind == BrainEntryKind.Default ? title : string.Format(CultureInfo.CurrentCulture, Translator.VoiceBrain_Said, title),
             detail,
             string.Format(CultureInfo.CurrentCulture, Translator.VoiceBrain_DeleteFact, title),
             DeleteFactAsync);

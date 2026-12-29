@@ -275,6 +275,9 @@ public sealed partial class WinoIntelligenceCoordinator : IWinoIntelligenceCoord
         return access.HasAiPack && access.HasIntelligenceConsent;
     }
 
+    public async Task<bool> HasIntelligenceAsync(CancellationToken cancellationToken = default)
+        => (await GetAccessAsync(Guid.Empty, cancellationToken).ConfigureAwait(false)).HasAiPack;
+
     public Task<WinoIntelligenceOperationResult<string>> RewriteDraftAsync(
         Guid localAccountId,
         Guid requestId,

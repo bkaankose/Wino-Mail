@@ -20,6 +20,7 @@ public enum SearchBarReach
 {
     DownloadedOnly,
     IncludeServer,
+    Smart,
 }
 
 public enum SearchBarDateRange

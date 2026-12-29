@@ -245,6 +245,9 @@ public sealed class WinoIntelligencePageViewController(WinoAccountManagementPage
         Bind.Bind(vm, nameof(vm.AssistantHomeDescription), s => s.AssistantHomeDescription, text => assistant.Description = text);
         AddTo(panel, Bind.Visible(assistant, vm, nameof(vm.ShowVoiceCommandsCard), s => s.ShowVoiceCommandsCard));
         AddTo(panel, CommandCard(Translator.WinoIntelligence_Feature_Labels_Title, Translator.WinoIntelligence_Feature_Labels_Description, WinoIconGlyph.Tag, vm.OpenMailClassificationCommand));
+        var memory = CommandCard(Translator.VoiceBrain_Title, vm.MemoryDescription, WinoIconGlyph.Lightbulb, vm.OpenVoiceBrainCommand);
+        Bind.Bind(vm, nameof(vm.MemoryDescription), s => s.MemoryDescription, text => memory.Description = text);
+        AddTo(panel, Bind.Visible(memory, vm, nameof(vm.ShowVoiceCommandsCard), s => s.ShowVoiceCommandsCard));
         AddTo(panel, LanguagesExpander());
 
         AddSection(panel, Translator.WinoIntelligence_Privacy_Header);

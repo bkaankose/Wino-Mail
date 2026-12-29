@@ -24,7 +24,7 @@ public static class MailSearchCriteriaFactory
 
         return new MailSearchCriteria(
             (query ?? string.Empty).Trim(),
-            online ? SearchMode.Online : SearchMode.Local,
+            reach == SearchBarReach.Smart ? SearchMode.Smart : online ? SearchMode.Online : SearchMode.Local,
             scope,
             online ? MailSearchReach.IncludeServer : MailSearchReach.DownloadedOnly,
             filters.Sender.Trim(),

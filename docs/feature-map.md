@@ -67,6 +67,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Focused Inbox](feature-guide.md#focused-inbox) | Split the Outlook Inbox into Focused and Other. | yes | yes | yes | yes | yes | yes |
 | [Search](feature-guide.md#search) | Local and online mail search with scope and filters. | yes | yes | yes | yes | yes | yes |
 | [Full-content search](feature-guide.md#full-content-search) | Automatic, with no setting: downloads synchronized mail in the background and searches its full content on the device, with people matched across their addresses and `from:`, `to:`, `cc:`, `bcc:`, `has:attachment` and `filename:` operators. | yes | yes | no | no | no | yes |
+| [Smart Search](feature-guide.md#smart-search) | Ask a question about your mail in the search box and get an answer with the mails it comes from. Needs Wino Intelligence. | yes | yes | no | no | no | yes |
 | [Reading pane and reader](feature-guide.md#reading-pane-and-reader) | Shows the open message, attachments and unsubscribe. | yes | yes | partial | ? | partial | yes |
 | [Copy attachment](feature-guide.md#reading-pane-and-reader) | Copy a received attachment as a file and paste it into a folder or another app. | yes | yes | yes | yes | yes | yes |
 | [Attachment save folder](feature-guide.md#rendering-settings) | Save attachments straight into a chosen folder instead of asking each time. | yes | yes | no | no | no | yes |
@@ -164,8 +165,8 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Daily briefing](feature-guide.md#daily-briefing) | Daily summary of the messages that matter. | yes | yes | yes | yes | yes | yes |
 | [Summaries and translations](feature-guide.md#summaries-and-translations) | Summarize or translate the open message. | yes | yes | yes | yes | yes | yes |
 | [Rewrite](feature-guide.md#rewrite) | Rewrite a draft for tone and clarity. | yes | yes | yes | yes | ? | yes |
-| [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out. | yes | yes | no | no | no | partial |
-| [What Wino remembers](feature-guide.md#what-wino-remembers) | Review and forget what the assistant remembers. | yes | yes | no | no | no | yes |
+| [Wino Assistant](feature-guide.md#wino-assistant) | Type or speak requests that Wino carries out, and questions that Smart Search answers. | yes | yes | no | no | no | partial |
+| [What Wino remembers](feature-guide.md#what-wino-remembers) | Review, forget and back up what Smart Search and Wino Assistant remember about people, accounts and folders. | yes | yes | no | no | no | yes |
 | [MCP Server](feature-guide.md#mcp-server) | Let AI apps on this computer, such as Claude, read and change mail, calendar and tasks. | yes | yes | no | no | no | yes |
 
 ## Local AI

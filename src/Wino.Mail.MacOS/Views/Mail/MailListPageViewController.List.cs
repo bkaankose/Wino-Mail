@@ -207,7 +207,7 @@ public sealed partial class MailListPageViewController
             Distribution = NSStackViewDistribution.Fill,
             TranslatesAutoresizingMaskIntoConstraints = false
         };
-        foreach (var view in new NSView[] { BuildActionBar(), header, BuildMissingSourceBar(), BuildAutomaticRepliesBar(), BuildSyncBar(), BuildOtherInboxLink(), BuildScopeBar(), listHost, _onlineSearchPanel })
+        foreach (var view in new NSView[] { BuildActionBar(), header, BuildMissingSourceBar(), BuildAutomaticRepliesBar(), BuildSyncBar(), BuildOtherInboxLink(), BuildScopeBar(), BuildSmartSearchCard(), listHost, _onlineSearchPanel })
         {
             stack.AddArrangedSubview(view);
             view.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor).Active = true;
@@ -451,7 +451,9 @@ public sealed partial class MailListPageViewController
     private void UpdateOverlays()
     {
         bool empty = _entries.Count == 0;
-        bool loading = ViewModel.IsInitializingFolder && empty;
+        // The Smart Search card says what happens; a spinner or "no results" under it would say it twice.
+        bool card = ViewModel.IsSmartSearchCardVisible;
+        bool loading = ViewModel.IsInitializingFolder && empty && !card;
         _listProgress.Hidden = !loading;
         if (loading) _listProgress.StartAnimation(null);
         else _listProgress.StopAnimation(null);
@@ -464,7 +466,7 @@ public sealed partial class MailListPageViewController
             : Translator.MailSnooze_EmptyDescription;
         _emptyDescription.Hidden = searching || !(ViewModel.IsSnoozedView || virtualEmpty);
         if (_virtualEmptyButtons is not null) _virtualEmptyButtons.Hidden = !virtualEmpty;
-        _emptyState.Hidden = !(empty && !ViewModel.IsInitializingFolder);
+        _emptyState.Hidden = card || !(empty && !ViewModel.IsInitializingFolder);
     }
 
     private void ApplySelectionMode(bool enabled)
@@ -766,9 +768,13 @@ public sealed partial class MailListPageViewController
 
     // ---- Cells ----
 
-    private WinoMailRowDensity Density => _densityOverride ?? MailRowMapper.Density(_preferences);
+    private WinoMailRowDensity Density => RowDensityOverride ?? MailRowMapper.Density(_preferences);
 
-    private bool IsSingleLine => _singleLineOverride ?? (_densityOverride is null && MailRowMapper.IsSingleLine(_preferences));
+    /// <summary>Compact and single-line rows have no preview line, so an answer lists its mails with medium rows that show the reason.</summary>
+    private WinoMailRowDensity? RowDensityOverride => _densityOverride
+        ?? (ViewModel.IsSmartSearchAnswer && MailRowMapper.Density(_preferences) == WinoMailRowDensity.Compact ? WinoMailRowDensity.Medium : null);
+
+    private bool IsSingleLine => _singleLineOverride ?? (RowDensityOverride is null && MailRowMapper.IsSingleLine(_preferences));
 
     private nfloat RowHeight(nint index)
     {
@@ -827,7 +833,7 @@ public sealed partial class MailListPageViewController
     /// <summary>The row snapshot with the sender's Gravatar or favicon when one is cached.</summary>
     private WinoMailRowModel MapRow(MailListRow row)
     {
-        var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, _densityOverride, ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true }, _singleLineOverride);
+        var model = MailRowMapper.Map(row, _preferences, ViewModel.IsMergedAccountView, RowDensityOverride, ViewModel.ActiveFolder is Wino.Mail.ViewModels.MenuItems.VirtualFolderMenuItem { SpansSeveralFolders: true }, _singleLineOverride);
         return model.ShowPicture ? model with { Picture = _pictures.Get(model.SenderAddress, Wino.Mail.ViewModels.Data.SenderPictureMessages.For(row.SourceItem, model.SenderAddress)) } : model;
     }
 

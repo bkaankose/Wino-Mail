@@ -22,6 +22,8 @@ internal sealed class VoiceBrainPage(VoiceBrainPageViewModel viewModel, WinoView
     {
         var vm = ViewModel;
 
+        AddGroup(null, WinoSettingsRows.Custom(WinoSettingsRows.Caption(Translator.VoiceBrain_Intro)));
+
         var status = Page.AddGroup();
         status.HidesWhenEmpty = false;
         var stack = Gtk.Box.New(Gtk.Orientation.Vertical, 8);
@@ -45,7 +47,9 @@ internal sealed class VoiceBrainPage(VoiceBrainPageViewModel viewModel, WinoView
         stack.Append(failed.Root);
         status.Root.Add(stack);
 
-        var empty = AddGroup(null, WinoSettingsRows.Action(Translator.VoiceBrain_Empty_Title, Translator.VoiceBrain_Empty_Description, WinoIconGlyph.Lightbulb));
+        AddSyncGroup();
+
+        var empty = AddGroup(null, WinoSettingsRows.Action(Translator.VoiceBrain_Empty_Title, Translator.VoiceBrain_Empty_SharedDescription, WinoIconGlyph.Lightbulb));
         void UpdateEmpty() => empty.Root.SetVisible(vm.IsEmpty);
         Settings.Bind(vm, nameof(vm.IsEmpty), static s => s.IsEmpty, _ => UpdateEmpty());
         Settings.Bind(vm, nameof(vm.HasContent), static s => s.HasContent, _ => UpdateEmpty());
@@ -64,11 +68,9 @@ internal sealed class VoiceBrainPage(VoiceBrainPageViewModel viewModel, WinoView
             UpdateEmpty();
         });
 
-        AddSyncGroup();
-
         var deleteAll = Settings.Button(Translator.VoiceBrain_DeleteAll_Button, vm.DeleteEverythingCommand, destructive: true);
         WinoA11y.Label(deleteAll, Translator.VoiceBrain_DeleteAll_Title);
-        var deleteRow = WinoSettingsRows.Action(Translator.VoiceBrain_DeleteAll_Title, Translator.VoiceBrain_DeleteAll_Description, WinoIconGlyph.Delete);
+        var deleteRow = WinoSettingsRows.Action(Translator.VoiceBrain_DeleteAll_Title, Translator.VoiceBrain_DeleteAll_BackupDescription, WinoIconGlyph.Delete);
         WinoSettingsRows.Suffix(deleteRow, deleteAll);
         Settings.Visible(AddGroup(Translator.VoiceBrain_Group_Forget, deleteRow).Root, vm, nameof(vm.HasLoaded), static s => s.HasLoaded);
     }
@@ -77,22 +79,36 @@ internal sealed class VoiceBrainPage(VoiceBrainPageViewModel viewModel, WinoView
     private void AddSyncGroup()
     {
         var vm = ViewModel;
-        var row = WinoSettingsRows.Action(Translator.VoiceBrain_Sync_Title, vm.SyncDescription, WinoIconGlyph.Key);
+        var row = WinoSettingsRows.Action(vm.SyncTitle, vm.SyncDescription, WinoIconGlyph.Cloud);
+        Settings.Bind(vm, nameof(vm.SyncTitle), static s => s.SyncTitle, title => row.SetTitle(title));
         Settings.Subtitle(row, vm, nameof(vm.SyncDescription), static s => s.SyncDescription);
 
         var spinner = Adw.Spinner.New();
         spinner.SetSizeRequest(16, 16);
-        WinoA11y.Label(spinner, Translator.VoiceBrain_Sync_Title);
+        WinoA11y.Label(spinner, Translator.VoiceBrain_Backup_Header);
         WinoSettingsRows.Suffix(row, Settings.Visible(spinner, vm, nameof(vm.IsSyncBusy), static s => s.IsSyncBusy));
         WinoSettingsRows.Suffix(row, Settings.Visible(Settings.Button(Translator.VoiceBrain_Sync_TurnOn_Button, vm.TurnOnSyncCommand, suggested: true),
-            vm, nameof(vm.IsSyncOff), static s => s.IsSyncOff));
+            vm, nameof(vm.CanTurnOnNew), static s => s.CanTurnOnNew));
         WinoSettingsRows.Suffix(row, Settings.Visible(Settings.Button(Translator.VoiceBrain_Sync_ChangePassword_Button, vm.ChangeSyncPasswordCommand),
             vm, nameof(vm.IsSyncOn), static s => s.IsSyncOn));
         WinoSettingsRows.Suffix(row, Settings.Visible(Settings.Button(Translator.VoiceBrain_Sync_TurnOff_Button, vm.TurnOffSyncCommand),
             vm, nameof(vm.IsSyncOn), static s => s.IsSyncOn));
 
         var stack = Gtk.Box.New(Gtk.Orientation.Vertical, 8);
-        var mismatch = new WinoInfoBar(WinoInfoBarSeverity.Warning, null, Translator.VoiceBrain_Sync_WrongPassword)
+        var found = new WinoInfoBar(WinoInfoBarSeverity.Informational, Translator.VoiceBrain_Backup_Found_Title, Translator.VoiceBrain_Backup_Found_Message)
+        {
+            IsClosable = false,
+            ActionTitle = Translator.VoiceBrain_Backup_Restore
+        };
+        Settings.Own(found);
+        found.ActionInvoked += _ => Execute(vm.RestoreBackupCommand);
+        Settings.Bind(vm, nameof(vm.HasBackupToRestore), static s => s.HasBackupToRestore, on => found.IsOpen = on);
+        stack.Append(found.Root);
+        var startNew = Settings.Button(Translator.VoiceBrain_Backup_StartNew, vm.StartNewBackupCommand);
+        startNew.SetHalign(Gtk.Align.Start);
+        stack.Append(Settings.Visible(startNew, vm, nameof(vm.HasBackupToRestore), static s => s.HasBackupToRestore));
+
+        var mismatch = new WinoInfoBar(WinoInfoBarSeverity.Warning, Translator.VoiceBrain_Backup_WrongPassword_Title, Translator.VoiceBrain_Backup_WrongPassword_Message)
         {
             IsClosable = false,
             ActionTitle = Translator.VoiceBrain_Sync_EnterPassword_Button
@@ -101,7 +117,7 @@ internal sealed class VoiceBrainPage(VoiceBrainPageViewModel viewModel, WinoView
         mismatch.ActionInvoked += _ => Execute(vm.EnterSyncPasswordCommand);
         Settings.Bind(vm, nameof(vm.IsSyncPasswordMismatch), static s => s.IsSyncPasswordMismatch, on => mismatch.IsOpen = on);
         stack.Append(mismatch.Root);
-        var replace = Settings.Button(Translator.VoiceBrain_Sync_Replace_Button, vm.ReplaceServerCopyCommand);
+        var replace = Settings.Button(Translator.VoiceBrain_Backup_Replace, vm.ReplaceServerCopyCommand);
         replace.SetHalign(Gtk.Align.Start);
         stack.Append(Settings.Visible(replace, vm, nameof(vm.IsSyncPasswordMismatch), static s => s.IsSyncPasswordMismatch));
 
@@ -111,11 +127,12 @@ internal sealed class VoiceBrainPage(VoiceBrainPageViewModel viewModel, WinoView
         stack.Append(failed.Root);
 
         var bars = WinoSettingsRows.Custom(stack);
-        void UpdateBars() => bars.SetVisible(vm.IsSyncPasswordMismatch || vm.IsSyncFailed);
+        void UpdateBars() => bars.SetVisible(vm.HasBackupToRestore || vm.IsSyncPasswordMismatch || vm.IsSyncFailed);
         Settings.Bind(vm, nameof(vm.IsSyncPasswordMismatch), static s => s.IsSyncPasswordMismatch, _ => UpdateBars());
         Settings.Bind(vm, nameof(vm.IsSyncFailed), static s => s.IsSyncFailed, _ => UpdateBars());
+        Settings.Bind(vm, nameof(vm.HasBackupToRestore), static s => s.HasBackupToRestore, _ => UpdateBars());
 
-        AddGroup(Translator.VoiceBrain_Group_Sync, row, bars);
+        AddGroup(Translator.VoiceBrain_Backup_Header, row, bars);
     }
 
     /// <summary>One group of learned facts; each row forgets its fact.</summary>

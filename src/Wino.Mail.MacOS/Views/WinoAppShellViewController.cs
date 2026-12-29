@@ -326,6 +326,7 @@ public sealed partial class WinoAppShellViewController : WinoViewController<Wino
         await Dispatcher.ExecuteOnUIThread(() =>
         {
             DetachCommandTarget();
+            _toolbar?.DetachSearchTarget();
             _child?.View.RemoveFromSuperview();
             _child?.RemoveFromParentViewController();
             _child?.Dispose();
@@ -348,6 +349,7 @@ public sealed partial class WinoAppShellViewController : WinoViewController<Wino
         await Dispatcher.ExecuteOnUIThread(() =>
         {
             DetachCommandTarget();
+            _toolbar?.DetachSearchTarget();
             _child?.View.RemoveFromSuperview();
             _child?.RemoveFromParentViewController();
             _child?.Dispose();

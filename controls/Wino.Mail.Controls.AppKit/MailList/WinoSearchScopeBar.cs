@@ -1,38 +1,25 @@
 using AppKit;
-using Wino.Mail.Controls.Core;
+using Wino.Core.Domain;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.Controls.AppKit.MailList;
 
-/// <summary>A filter token in the scope bar. Active tokens are tinted; removable tokens show an x.</summary>
-public sealed record WinoSearchChip(object Tag, string Text, string? Prefix = null, bool IsActive = false, bool IsRemovable = false);
+/// <summary>An active filter of the search on screen; <paramref name="RemoveLabel"/> names its remove button.</summary>
+public sealed record WinoSearchTag(object Tag, string Text, string RemoveLabel);
 
 /// <summary>
-/// Search scope bar shown above the mail list while a search is active (design board "Search"):
-/// a Local/Online segmented control, a folder scope pull-down, a status line and Done on the
-/// first line; wrapping filter tokens below. Value tokens carry a bold prefix, boolean filters toggle.
+/// The bar above the mail list while a search is active: the folder scope pop-up, a status line and Done, and below
+/// them the active filters as flat tags with "Clear all". The search field in the toolbar has the search mode.
 /// </summary>
 public sealed class WinoSearchScopeBar : WinoSurfaceView
 {
-    private readonly NSSegmentedControl _reach;
     private readonly NSPopUpButton _scope;
     private readonly WholeTextLabel _status;
-    private readonly NSButton _done;
-    private readonly WinoFlowView _chips;
+    private readonly WinoFlowView _tags;
     private bool _updating;
 
-    public WinoSearchScopeBar(string localTitle, string onlineTitle, string doneTitle)
+    public WinoSearchScopeBar()
     {
-        Fill = NSColor.WindowBackground;
-        _reach = NSSegmentedControl.FromLabels([localTitle, onlineTitle], NSSegmentSwitchTracking.SelectOne, () =>
-        {
-            if (!_updating) ReachChanged?.Invoke(this, EventArgs.Empty);
-        });
-        _reach.ControlSize = NSControlSize.Small;
-        _reach.SelectedSegment = 0;
-        WinoStyle.UseAccentSelection(_reach);
-        _reach.TranslatesAutoresizingMaskIntoConstraints = false;
-
         _scope = new NSPopUpButton { PullsDown = false, ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false };
         _scope.Font = NSFont.SystemFontOfSize(11);
         // Its widest title ("Current folder and subfolders") set the mail list's minimum width, even while the bar was
@@ -40,6 +27,7 @@ public sealed class WinoSearchScopeBar : WinoSurfaceView
         _scope.SetContentCompressionResistancePriority(220, NSLayoutConstraintOrientation.Horizontal);
         _scope.WidthAnchor.ConstraintGreaterThanOrEqualTo(96).Active = true;
         _scope.Activated += (_, _) => { if (!_updating) ScopeChanged?.Invoke(this, (int)_scope.IndexOfSelectedItem); };
+        WinoAccessibility.Label(_scope, Translator.SearchBar_SearchIn);
 
         _status = new WholeTextLabel
         {
@@ -50,17 +38,15 @@ public sealed class WinoSearchScopeBar : WinoSurfaceView
         _status.SetContentHuggingPriorityForOrientation(1, NSLayoutConstraintOrientation.Horizontal);
         _status.SetContentCompressionResistancePriority(190, NSLayoutConstraintOrientation.Horizontal);
 
-        _done = new NSButton { Title = doneTitle, Bordered = false, BezelStyle = NSBezelStyle.Inline, TranslatesAutoresizingMaskIntoConstraints = false };
-        _done.AttributedTitle = new Foundation.NSAttributedString(doneTitle, new NSStringAttributes { Font = NSFont.SystemFontOfSize(12, NSFontWeight.Medium), ForegroundColor = WinoStyle.Accent });
-        _done.Activated += (_, _) => DoneClicked?.Invoke(this, EventArgs.Empty);
-        _done.SetContentHuggingPriorityForOrientation(1000, NSLayoutConstraintOrientation.Horizontal);
+        var done = TextButton(Translator.Buttons_Done, WinoStyle.Accent);
+        done.Activated += (_, _) => DoneClicked?.Invoke(this, EventArgs.Empty);
 
-        var line = WinoLayout.HStack(8, _reach, _scope, _status, _done);
-        _chips = new WinoFlowView();
-        var stack = WinoLayout.VStack(8, line, _chips);
-        stack.EdgeInsets = new NSEdgeInsets(10, 12, 10, 12);
+        var line = WinoLayout.HStack(8, _scope, _status, done);
+        _tags = new WinoFlowView { Spacing = 4, LineSpacing = 4, Hidden = true };
+        var stack = WinoLayout.VStack(8, line, _tags);
+        stack.EdgeInsets = new NSEdgeInsets(8, 12, 8, 12);
         line.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor, 1, -24).Active = true;
-        _chips.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor, 1, -24).Active = true;
+        _tags.WidthAnchor.ConstraintEqualTo(stack.WidthAnchor, 1, -24).Active = true;
         WinoLayout.Fill(stack, this);
 
         var separator = new WinoSeparator();
@@ -76,31 +62,16 @@ public sealed class WinoSearchScopeBar : WinoSurfaceView
         AccessibilityRole = NSAccessibilityRoles.ToolbarRole;
     }
 
-    public event EventHandler? ReachChanged;
     public event EventHandler<int>? ScopeChanged;
     public event EventHandler? DoneClicked;
-    public event EventHandler<WinoSearchChip>? ChipClicked;
+    public event EventHandler<WinoSearchTag>? TagRemoved;
+    public event EventHandler? ClearAllClicked;
 
-    /// <summary>The trailing Filters token was clicked; the sender is the token, for anchoring a popover.</summary>
-    public event EventHandler? FiltersClicked;
-
-    /// <summary>Title of a trailing Filters token after the filter tokens; null leaves it out.</summary>
-    public string? FiltersTitle { get; set; }
-
-    /// <summary>Active filters shown on the Filters token; above zero the token is tinted.</summary>
-    public int ActiveFilterCount { get; set; }
-
-    public bool IsOnline
+    /// <summary>False hides the scope pop-up (a virtual folder searches only its own results).</summary>
+    public bool ShowsScope
     {
-        get => _reach.SelectedSegment == 1;
-        set { _updating = true; _reach.SelectedSegment = value ? 1 : 0; _updating = false; }
-    }
-
-    /// <summary>False hides the Local/Online switch and the scope pop-up (a virtual folder searches only its own results on this device).</summary>
-    public bool ShowsReachAndScope
-    {
-        get => !_reach.Hidden;
-        set { _reach.Hidden = !value; _scope.Hidden = !value; }
+        get => !_scope.Hidden;
+        set => _scope.Hidden = !value;
     }
 
     public void SetScopes(IReadOnlyList<string> titles, int selectedIndex)
@@ -134,59 +105,46 @@ public sealed class WinoSearchScopeBar : WinoSurfaceView
         public void UpdateVisibility() => AlphaValue = IntrinsicContentSize.Width <= Frame.Width + 0.5 ? 1 : 0;
     }
 
-    public void SetChips(IEnumerable<WinoSearchChip> chips)
+    public void SetTags(IReadOnlyList<WinoSearchTag> tags)
     {
         var views = new List<NSView>();
-        foreach (var spec in chips)
+        foreach (var spec in tags)
         {
-            var chip = new WinoChipView(22)
-            {
-                Text = spec.Text,
-                Prefix = spec.Prefix,
-                Tag = spec,
-                IsClickable = true,
-                Fill = spec.IsActive ? WinoStyle.Accent.ColorWithAlphaComponent((nfloat)0.14) : NSColor.ControlBackground,
-                Stroke = spec.IsActive ? null : NSColor.Separator,
-                TextColor = spec.IsActive ? WinoStyle.PrimaryText : WinoStyle.SecondaryText
-            };
-            if (spec.IsRemovable) chip.SetGlyph(Wino.Core.Domain.Enums.WinoIconGlyph.Dismiss, 8);
-            chip.AccessibilityRole = NSAccessibilityRoles.CheckBoxRole;
-            chip.AccessibilityValue = Foundation.NSNumber.FromBoolean(spec.IsActive);
-            chip.Clicked += (_, _) => ChipClicked?.Invoke(this, spec);
-            views.Add(chip);
+            var tag = new WinoSearchTagView(spec.Text, spec.RemoveLabel);
+            tag.Removed += (_, _) => TagRemoved?.Invoke(this, spec);
+            views.Add(tag);
         }
-        if (!string.IsNullOrEmpty(FiltersTitle))
+        if (views.Count > 0)
         {
-            var title = WinoControlText.WithCount(FiltersTitle, ActiveFilterCount);
-            var filters = new WinoChipView(22)
-            {
-                Text = title,
-                IsClickable = true,
-                Fill = ActiveFilterCount > 0 ? WinoStyle.Accent.ColorWithAlphaComponent((nfloat)0.14) : NSColor.ControlBackground,
-                Stroke = ActiveFilterCount > 0 ? null : NSColor.Separator,
-                TextColor = WinoStyle.PrimaryText
-            };
-            filters.SetGlyph(Wino.Core.Domain.Enums.WinoIconGlyph.Filter, 10);
-            filters.AccessibilityRole = NSAccessibilityRoles.ButtonRole;
-            filters.AccessibilityLabel = title;
-            filters.Clicked += (sender, _) => FiltersClicked?.Invoke(sender, EventArgs.Empty);
-            views.Add(filters);
+            var clear = TextButton(Translator.SearchBar_ClearAllFilters, WinoStyle.SecondaryText);
+            WinoLayout.Size(clear, height: 24);
+            clear.Activated += (_, _) => ClearAllClicked?.Invoke(this, EventArgs.Empty);
+            views.Add(clear);
         }
-        var previous = _chips.Subviews;
-        _chips.SetItems(views);
-        foreach (var old in previous) old.Dispose();
-        _chips.Hidden = views.Count == 0;
+        var previous = _tags.Subviews;
+        _tags.SetItems(views);
+        // A tag removes itself: its button is still handling the click here.
+        if (previous.Length > 0)
+            NSApplication.SharedApplication.BeginInvokeOnMainThread(() => { foreach (var old in previous) old.Dispose(); });
+        _tags.Hidden = views.Count == 0;
+    }
+
+    private static NSButton TextButton(string title, NSColor color)
+    {
+        var button = new NSButton { Title = title, Bordered = false, BezelStyle = NSBezelStyle.Inline, TranslatesAutoresizingMaskIntoConstraints = false };
+        button.AttributedTitle = new Foundation.NSAttributedString(title, new NSStringAttributes { Font = NSFont.SystemFontOfSize(12, NSFontWeight.Medium), ForegroundColor = color });
+        button.SetContentHuggingPriorityForOrientation(1000, NSLayoutConstraintOrientation.Horizontal);
+        return button;
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
-            ReachChanged = null;
             ScopeChanged = null;
             DoneClicked = null;
-            ChipClicked = null;
-            FiltersClicked = null;
+            TagRemoved = null;
+            ClearAllClicked = null;
         }
         base.Dispose(disposing);
     }

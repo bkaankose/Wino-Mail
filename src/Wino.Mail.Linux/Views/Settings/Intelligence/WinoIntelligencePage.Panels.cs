@@ -124,6 +124,9 @@ internal sealed partial class WinoIntelligencePage
         features.Add(Settings.Visible(assistant, vm, nameof(vm.HasIntelligenceAccess), static s => s.ShowVoiceCommandsCard));
         features.Add(Settings.Command(Translator.WinoIntelligence_Feature_Labels_Title, Translator.WinoIntelligence_Feature_Labels_Description,
             WinoIconGlyph.Tag, vm.OpenMailClassificationCommand));
+        var memory = Settings.Command(Translator.VoiceBrain_Title, vm.MemoryDescription, WinoIconGlyph.Lightbulb, vm.OpenVoiceBrainCommand);
+        Settings.Subtitle(memory, vm, nameof(vm.MemoryDescription), static s => s.MemoryDescription);
+        features.Add(Settings.Visible(memory, vm, nameof(vm.HasIntelligenceAccess), static s => s.ShowVoiceCommandsCard));
         features.Add(LanguagesExpander());
         yield return features;
 

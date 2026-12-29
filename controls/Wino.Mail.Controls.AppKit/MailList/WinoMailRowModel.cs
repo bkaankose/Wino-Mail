@@ -31,6 +31,9 @@ public sealed record WinoMailRowModel
     public string SenderAddressSuffix { get; init; } = string.Empty;
     public string Subject { get; init; } = string.Empty;
     public string Preview { get; init; } = string.Empty;
+
+    /// <summary><see cref="Preview"/> is the reason Smart Search listed the mail; it is drawn in the Smart Search purple.</summary>
+    public bool IsSearchReason { get; init; }
     public string DateText { get; init; } = string.Empty;
 
     /// <summary>The folder of a conversation child that lives outside the viewed folder (Sent, Archive...); empty otherwise.</summary>

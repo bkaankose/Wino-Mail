@@ -2,6 +2,7 @@ using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
+using Wino.Mail.Controls.AppKit.SearchBar;
 using Wino.Mail.MacOS.Infrastructure;
 using Wino.Mail.MacOS.Views.Shell;
 using Wino.Presentation.AppKit;
@@ -20,7 +21,7 @@ public sealed partial class ToDoPageViewController : IShellSearchTarget, IShellS
 {
     private const int SearchSuggestionLimit = 6;
     private ShellSearchSuggestionList? _searchSuggestions;
-    private NSSearchField? _searchField;
+    private WinoSearchBarView? _searchField;
     private CancellationTokenSource? _searchCancellation;
     private string _searchText = string.Empty;
 
@@ -66,9 +67,9 @@ public sealed partial class ToDoPageViewController : IShellSearchTarget, IShellS
         return Task.CompletedTask;
     }
 
-    public void SearchFieldEditing(NSSearchField field) => _searchField = field;
+    public void SearchFieldEditing(WinoSearchBarView field) => _searchField = field;
 
-    public bool SearchFieldCommand(NSSearchField field, string selector)
+    public bool SearchFieldCommand(WinoSearchBarView field, string selector)
     {
         if (_searchSuggestions is not { IsVisible: true } list) return false;
         switch (selector)
@@ -82,7 +83,7 @@ public sealed partial class ToDoPageViewController : IShellSearchTarget, IShellS
         }
     }
 
-    public void SearchFieldEndedEditing(NSSearchField field) => _searchSuggestions?.Close();
+    public void SearchFieldEndedEditing(WinoSearchBarView field) => _searchSuggestions?.Close();
 
     private void ShowSearchSuggestions(IReadOnlyList<AccountTask> tasks)
     {

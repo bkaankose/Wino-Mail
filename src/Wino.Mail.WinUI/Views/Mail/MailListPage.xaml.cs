@@ -116,7 +116,6 @@ public sealed partial class MailListPage : MailListPageAbstract,
     }
 
     private IContactService ContactService { get; } = WinoApplication.Current.Services.GetRequiredService<IContactService>();
-    private IFolderService FolderService { get; } = WinoApplication.Current.Services.GetRequiredService<IFolderService>();
     private IWinoAccountIntelligenceSnapshotService EntitlementService { get; } = WinoApplication.Current.Services.GetRequiredService<IWinoAccountIntelligenceSnapshotService>();
     private IMailDialogService MailDialogService { get; } = WinoApplication.Current.Services.GetRequiredService<IMailDialogService>();
     private IKeyboardShortcutService KeyboardShortcutService { get; } = WinoApplication.Current.Services.GetRequiredService<IKeyboardShortcutService>();
@@ -903,8 +902,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
             return;
         }
 
-        ViewModel.SetSearchCriteria(MailSearchCriteria.Empty, []);
-        await ViewModel.PerformSearchAsync();
+        await ViewModel.ClearSearchAsync();
     }
 
     public void Receive(DisposeRenderingFrameRequested message)
@@ -919,8 +917,11 @@ public sealed partial class MailListPage : MailListPageAbstract,
     public void Receive(WinoIntelligenceAccessChanged message)
         => DispatcherQueue.TryEnqueue(() =>
         {
-            if (!IsPreparedForClose)
-                Bindings.Update();
+            if (IsPreparedForClose)
+                return;
+
+            Bindings.Update();
+            _ = ViewModel.RefreshSmartSearchAvailabilityAsync();
         });
 
     public void Receive(WinoIntelligenceEntitlementChanged message)
@@ -953,6 +954,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
             return;
 
         await ViewModel.ApplyIntelligenceEntitlementAsync(canAccess);
+        await ViewModel.RefreshSmartSearchAvailabilityAsync();
 
         if (!IsPreparedForClose)
             Bindings.Update();
@@ -1194,37 +1196,9 @@ public sealed partial class MailListPage : MailListPageAbstract,
     public Task OnMailSearchSubmittedAsync(SearchBarSubmittedEventArgs args)
         => RunMailSearchAsync(args.QueryText, args.Reach);
 
-    private async Task RunMailSearchAsync(string query, SearchBarReach reach)
-    {
-        var scope = ViewModel.SearchScope;
-        var activeFolders = ViewModel.ActiveFolder?.HandlingFolders.ToArray() ?? [];
+    private Task RunMailSearchAsync(string query, SearchBarReach reach) => ViewModel.SearchAsync(query, reach);
 
-        var folders = await MailSearchFolderResolver.ResolveAsync(
-            scope,
-            activeFolders,
-            async accountId => await FolderService.GetFoldersAsync(accountId).ConfigureAwait(false)).ConfigureAwait(false);
-
-        var criteria = MailSearchCriteriaFactory.Create(
-            query,
-            reach,
-            scope,
-            ViewModel.SearchFilters,
-            DateTime.Now,
-            folders.Select(folder => folder.Id).ToArray(),
-            folders.Select(folder => folder.MailAccountId).Distinct().ToArray());
-
-        await DispatcherQueue.EnqueueAsync(() =>
-        {
-            ViewModel.SetSearchCriteria(criteria, folders);
-            if (ViewModel.PerformSearchCommand.CanExecute(null))
-                ViewModel.PerformSearchCommand.Execute(null);
-        });
-    }
-
-    private SearchBarReach GetCurrentSearchReach()
-        => ViewModel.SearchCriteria.Reach == MailSearchReach.IncludeServer
-            ? SearchBarReach.IncludeServer
-            : SearchBarReach.DownloadedOnly;
+    private SearchBarReach GetCurrentSearchReach() => ViewModel.CurrentSearchReach;
 
     [DynamicWindowsRuntimeCast(typeof(FlyoutBase))]
     private void SearchFilterFlyoutOpening(object sender, object e)
@@ -1293,6 +1267,14 @@ public sealed partial class MailListPage : MailListPageAbstract,
 
     public event EventHandler? SearchTextReplaced;
 
+    public event EventHandler? SearchReplaced
+    {
+        add => ViewModel.SearchReplaced += value;
+        remove => ViewModel.SearchReplaced -= value;
+    }
+
+    public SearchBarReach SearchReach => ViewModel.CurrentSearchReach;
+
     public static string GetAdvancedSearchChipRemoveText(string label)
         => string.Format(System.Globalization.CultureInfo.CurrentCulture, Translator.AdvancedSearch_RemoveChip, label);
 
@@ -1305,6 +1287,13 @@ public sealed partial class MailListPage : MailListPageAbstract,
         ViewModel.SearchQuery = query;
         SearchTextReplaced?.Invoke(this, EventArgs.Empty);
         await RunSearchOrCloseAsync(query, GetCurrentSearchReach());
+    }
+
+    private async void CloseSearchClicked(object sender, RoutedEventArgs e)
+    {
+        var closing = ViewModel.ClearSearchAsync();
+        SearchTextReplaced?.Invoke(this, EventArgs.Empty);
+        await closing;
     }
 
     private async void SearchFilterClearAllClicked(object sender, RoutedEventArgs e)
@@ -1322,8 +1311,7 @@ public sealed partial class MailListPage : MailListPageAbstract,
             return;
         }
 
-        ViewModel.SetSearchCriteria(MailSearchCriteria.Empty, []);
-        await ViewModel.PerformSearchAsync();
+        await ViewModel.ClearSearchAsync();
     }
 
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]

@@ -295,6 +295,12 @@ public sealed class WinoAccountProfileService : BaseDatabaseService, IWinoAccoun
         return committed ? response : ApiEnvelope<AuthUserDto>.Failure(WinoAccountClientErrorCodes.AccountSessionChanged);
     }
 
+    public async Task<ApiEnvelope<SmartSearchPlanDto>> PlanSmartSearchAsync(SmartSearchPlanRequest request, CancellationToken cancellationToken = default)
+        => await ExecuteAiOperationAsync(account => _apiClient.PlanSmartSearchAsync(request, cancellationToken), "smart-search-plan", cancellationToken).ConfigureAwait(false);
+
+    public async Task<ApiEnvelope<SmartSearchAnswerDto>> AnswerSmartSearchAsync(SmartSearchAnswerRequest request, CancellationToken cancellationToken = default)
+        => await ExecuteAiOperationAsync(account => _apiClient.AnswerSmartSearchAsync(request, cancellationToken), "smart-search-answer", cancellationToken).ConfigureAwait(false);
+
     public async Task<ApiEnvelope<AiSummaryResultDto>> SummarizeAsync(IReadOnlyList<MailContentSegment> segments, string targetLanguage, CancellationToken cancellationToken = default)
         => await ExecuteAiOperationAsync(account => _apiClient.SummarizeAsync(segments, targetLanguage, cancellationToken), "summarize", cancellationToken).ConfigureAwait(false);
 

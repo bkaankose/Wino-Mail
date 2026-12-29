@@ -96,3 +96,14 @@ The Settings window is not an application window: it keeps its own Ctrl+W and Es
 - **No default button.** The first focus rests on the title. A Return or Space typed for another app answers nothing. The PIN field takes the focus only once an answer counts.
 - **Refusal first.** The two answers stand side by side with the refusal at the start and the suggested button at the end, and "Edit in Wino" is a flat button below. "Attach file" is the action of the warning it answers. The close button refuses.
 - **Fixed width.** The window is 452 px wide and as tall as its content; the part above the warnings scrolls when the screen is low.
+
+## Search field and Smart Search (29 December 2026)
+
+- **One field everywhere.** `WinoSearchField` is 32 px high with 16 px corners, at most 420 px wide, with the search button at the end. The header uses it in every mode and the Settings window uses it above its page list. Only mail shows the round Local, Online and Smart pills and the filter button. The entry inside stays a `Gtk.SearchEntry`, so its clear button, its keys and its delay are GTK's own.
+- **Narrow windows.** Below Wide the filter button and the account line under the title go away; "Search filters…" stays in the list's filter menu. In Compact the search button and the title go away too, because the pills need the room and the list header names the folder. The pills never hide.
+- **Pills.** They are radio buttons with one tab stop; the arrow keys move the choice. A click keeps the caret in the text. Local and Online repeat the search on screen, Smart waits for Enter or the search button.
+- **Purple is fixed.** Smart uses the same purple as Windows and not the desktop accent, in one pair per scheme (`WinoStyle.Smart`). High contrast uses the accent and no motion.
+- **Drawn outline.** GTK CSS cannot draw a border step by step, so the control draws the outline over the field: once around when Smart is selected, and a light while a question runs. Its frame callback lives only during these two, and "enable animations" switched off removes both.
+- **Tags.** Filters and the words Advanced Search understood are tags of 24 px with 4 px corners, a subtle fill and an X. The bar shows only what is in use; the switches for unread, attachments and flagged are in the search filters.
+- **No bar for a question.** The scope bar hides for Smart: a question covers the whole mailbox, and the card above the list says what happened. The clear button or Escape goes back to the folder.
+- **Reasons always show.** The reason takes the place of the preview text, also when the preview line is off. Compact rows become Medium rows while they carry a reason.

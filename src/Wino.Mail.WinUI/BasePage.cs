@@ -29,6 +29,15 @@ public partial class BasePage : Page, IRecipient<LanguageChanged>
 
     [GeneratedDependencyProperty(DefaultValue = true)]
     public partial bool ShowsSearchScopeAndReach { get; set; }
+
+    /// <summary>The search box in the title bar adds the Smart pill for this page.</summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool IsSmartSearchAvailable { get; set; }
+
+    /// <summary>A light runs around the search box while this page waits for an answer.</summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool IsSmartSearching { get; set; }
+
     private bool _isPreparedForClose;
 
     // The frame whose page held keyboard focus when it navigated away; the page that replaces it takes the focus.

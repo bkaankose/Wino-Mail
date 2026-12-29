@@ -279,8 +279,7 @@ public sealed partial class MailListFragment
             await RunMailSearchAsync(viewModel, query);
             return;
         }
-        viewModel.SetSearchCriteria(MailSearchCriteria.Empty, Array.Empty<IMailItemFolder>());
-        await viewModel.PerformSearchAsync();
+        await viewModel.ClearSearchAsync();
     }
 
     private async Task RunMailSearchAsync(MailListPageViewModel viewModel, string query)

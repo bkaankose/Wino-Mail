@@ -277,7 +277,11 @@ public sealed partial class MailListPageViewController
     public void Receive(WinoIntelligenceEntitlementChanged message)
     {
         bool canAccess = message.Entitlement.CanAccessSurfaces;
-        OnUI(() => Observe(ApplyIntelligenceEntitlementAsync(canAccess)));
+        OnUI(() =>
+        {
+            Observe(ApplyIntelligenceEntitlementAsync(canAccess));
+            Observe(ViewModel.RefreshSmartSearchAvailabilityAsync());
+        });
     }
 
     /// <summary>The cached entitlement can be stale when the page opens, so it is fetched once on registration.</summary>

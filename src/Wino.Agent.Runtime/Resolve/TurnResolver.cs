@@ -93,6 +93,8 @@ public sealed partial class TurnResolver(TurnState turn, DomainIndex index, Agen
         if (d is null || (d.Corrects is null && d.Elides is null)) return steps;
         // A statement that corrects a fact ("no, my father is Mehmet") is not a correction of the previous plan.
         if (steps.Count == 0 && R.Memory is { Count: > 0 }) return steps;
+        // The reader already completed a question that continues the previous turn.
+        if (steps.Count > 0 && QuestionOf(steps[0]) is not null) return steps;
         var previous = _ctx.Last(Now);
         if (previous is null) return steps.Count > 0 ? steps : throw new TurnMessageException(AgentMessageKind.NeedsPreviousRequest);
         var n = d.Corrects?.Step ?? d.Elides!.Step;
@@ -117,7 +119,7 @@ public sealed partial class TurnResolver(TurnState turn, DomainIndex index, Agen
         var args = current.Args.ToList();
         foreach (var a in source.Args)
         {
-            if (args.Any(x => x.Name == a.Name)) continue;
+            if (a.Name == AssistantArgs.Question || args.Any(x => x.Name == a.Name)) continue;
             args.Add(new AssistantArg(a.Name, a.Ref is null ? null : prefix + a.Ref, a.Refs?.Select(x => prefix + x).ToList(), a.Value));
         }
 
@@ -192,8 +194,16 @@ public sealed partial class TurnResolver(TurnState turn, DomainIndex index, Agen
 
     // ---- steps ---------------------------------------------------------------------------------------------------
 
+    /// <summary>The question a step asks Smart Search, when the app offered it for this request.</summary>
+    private string? QuestionOf(AssistantStep step)
+        => _t.Request is { SmartSearch: true, Selection: null } && step.Action == AssistantActions.SearchMail
+            && step.Literal(AssistantArgs.Question) is { } question && !string.IsNullOrWhiteSpace(question) ? question.Trim() : null;
+
     private async Task<ResolvedStep> ResolveStepAsync(AssistantStep step, CancellationToken ct)
     {
+        if (QuestionOf(step) is { } question)
+            return _resolved[step.N] = new ResolvedStep(step.N, AgentAction.SearchMail, StepTarget.None.Instance, new StepArgs.MailQuestionArgs(question), null, null, RiskLevel.None, false, step.Gloss ?? question, null);
+
         step = LinkPronounToEarlierFind(step);
         (var action, step) = await ChooseActionAsync(step, ct).ConfigureAwait(false);
         if (action is AgentAction.AddContactToList or AgentAction.RemoveContactFromList) await TryGroupEditAsync(step, action == AgentAction.AddContactToList, ct).ConfigureAwait(false);

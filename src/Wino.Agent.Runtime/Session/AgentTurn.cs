@@ -50,14 +50,16 @@ public enum AgentFollowUpKind
 /// <summary>
 /// One request. <see cref="PreRead"/> carries a reading the app already has (the socket's reading frame for a spoken
 /// request, or a follow-up's resubmission); otherwise the runtime reads the text through <see cref="Ports.IReadingClient"/>.
-/// <see cref="CurrentAccountId"/> is the account the request was typed inside, if any.
+/// <see cref="CurrentAccountId"/> is the account the request was typed inside, if any. <see cref="SmartSearch"/> says that
+/// the app can answer a question from the text of the mails; it does not apply to a request about a selection.
 /// </summary>
 public sealed record AgentRequest(
     string Text,
     AgentInputKind Input = AgentInputKind.Typed,
     AgentSelection? Selection = null,
     Guid? CurrentAccountId = null,
-    AssistantReading? PreRead = null);
+    AssistantReading? PreRead = null,
+    bool SmartSearch = false);
 
 public enum AgentInputKind
 {

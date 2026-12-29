@@ -328,9 +328,46 @@ row.wino-drop-after { box-shadow: inset 0 -2px 0 0 @accent_bg_color; }
 .wino-sidebar-list > row.wino-drop-target { background-color: alpha(@accent_bg_color, 0.30); box-shadow: inset 0 0 0 2px @accent_bg_color; }
 
 /* ML-11 search */
-.wino-search-scope-bar { padding: 10px 12px; border-bottom: 1px solid alpha(currentColor, 0.12); }
-.wino-search-chip { min-height: 26px; padding: 0 10px; border-radius: 999px; font-size: 0.9em; font-weight: normal; background-color: alpha(currentColor, 0.08); box-shadow: inset 0 0 0 1px alpha(currentColor, 0.10); }
-.wino-search-chip.wino-active { background-color: alpha(@accent_bg_color, 0.22); box-shadow: inset 0 0 0 1px alpha(@accent_bg_color, 0.55); }
+.wino-search-scope-bar { padding: 6px 12px 8px 12px; border-bottom: 1px solid alpha(currentColor, 0.12); }
+.wino-search-tag { min-height: 24px; padding: 0 0 0 8px; border-radius: 4px; background-color: alpha(currentColor, 0.07); }
+.wino-search-tag > label { font-size: 12px; }
+.wino-search-tag > button { min-width: 24px; min-height: 24px; padding: 0; border-radius: 0 4px 4px 0; opacity: 0.75; }
+.wino-search-tag > button:hover { opacity: 1; }
+button.wino-search-tags-clear { min-height: 24px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: normal; opacity: 0.8; }
+button.wino-search-tags-clear:hover { opacity: 1; }
+
+/* Search field (Windows WinoSearchBar): 32 px high, 16 px corners. The Smart outline is drawn by the control. */
+.wino-search-field { min-height: 30px; padding: 0 2px 0 0; border: 1px solid alpha(currentColor, 0.14); border-radius: 16px; background-color: alpha(currentColor, 0.06); transition: background-color 150ms, border-color 150ms; }
+.wino-search-field:hover { background-color: alpha(currentColor, 0.08); }
+.wino-search-field:focus-within { border-bottom-color: @accent_bg_color; box-shadow: inset 0 -1px @accent_bg_color; }
+.wino-search-field > entry { min-height: 28px; padding: 0 4px 0 12px; border-radius: 15px; background: none; box-shadow: none; outline: none; border: none; }
+.wino-search-field button.wino-search-field-button { min-width: 28px; min-height: 26px; padding: 0; border-radius: 13px; }
+.wino-search-field button.wino-search-field-go { min-width: 32px; }
+.wino-search-field.wino-reach-online { border-color: @accent_bg_color; background-color: alpha(@accent_bg_color, 0.12); box-shadow: none; }
+.wino-search-field.wino-reach-smart { border-color: transparent; background-color: var(--wino-smart-tint); box-shadow: 0 0 12px -3px var(--wino-smart-glow); animation: wino-smart-glow 900ms ease-out 1; }
+.wino-search-field.wino-reach-smart .wino-search-field-go { color: var(--wino-smart); }
+@keyframes wino-smart-glow {
+  0% { box-shadow: 0 0 0 0 transparent; }
+  55% { box-shadow: 0 0 16px 0 var(--wino-smart-glow-strong); }
+  100% { box-shadow: 0 0 12px -3px var(--wino-smart-glow); }
+}
+.wino-reach-pills { margin: 0 2px; }
+.wino-reach-thumb { min-width: 28px; min-height: 24px; border-radius: 12px; background-color: alpha(currentColor, 0.12); transition: transform 280ms cubic-bezier(0.1, 0.9, 0.2, 1), background-color 280ms; }
+.wino-reach-online .wino-reach-thumb { transform: translateX(30px); background-color: alpha(@accent_bg_color, 0.24); }
+.wino-reach-smart .wino-reach-thumb { transform: translateX(60px); background-color: var(--wino-smart-thumb); }
+.wino-reach-online .wino-reach-thumb:dir(rtl) { transform: translateX(-30px); }
+.wino-reach-smart .wino-reach-thumb:dir(rtl) { transform: translateX(-60px); }
+button.wino-reach-pill { min-width: 28px; min-height: 24px; padding: 0; border-radius: 12px; opacity: 0.8; }
+button.wino-reach-pill:checked { background: none; opacity: 1; }
+.wino-reach-online button.wino-reach-pill:checked { color: @accent_color; }
+.wino-reach-smart button.wino-reach-pill:checked { color: var(--wino-smart-thumb-fg); }
+
+.wino-smart-card { margin: 8px 8px 4px 8px; padding: 10px 12px; border-radius: 4px; border: 1px solid alpha(currentColor, 0.10); background-color: alpha(currentColor, 0.04); }
+.wino-smart-card .wino-smart-card-person { padding: 6px 8px; margin: 0 -8px; border-radius: 4px; font-weight: normal; }
+.wino-smart-card .wino-smart-card-title { font-size: 12px; font-weight: 600; }
+.wino-smart-card .wino-smart-card-close { min-width: 24px; min-height: 24px; margin: -4px -6px -4px 0; padding: 0; }
+.wino-smart-glyph { color: var(--wino-smart); }
+.wino-mail-reason, .wino-suggestion .wino-smart-glyph { color: var(--wino-smart); }
 .wino-online-search-panel { margin: 8px 12px 12px 12px; padding: 10px 12px; border-radius: 12px; background-color: alpha(currentColor, 0.06); font-weight: normal; }
 
 /* Reader (RD-01) */

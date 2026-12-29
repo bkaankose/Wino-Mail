@@ -16,6 +16,9 @@ public sealed record WinoMailRowModel
     public string SenderAddressSuffix { get; init; } = string.Empty;
     public string Subject { get; init; } = string.Empty;
     public string Preview { get; init; } = string.Empty;
+
+    /// <summary>The text colour when <see cref="Preview"/> is the reason a Smart Search answer names this mail; null for a normal preview.</summary>
+    public string? ReasonColorHex { get; init; }
     public string DateText { get; init; } = string.Empty;
 
     /// <summary>The folder of a conversation child that lives outside the viewed folder (Sent, Archive...); empty otherwise.</summary>

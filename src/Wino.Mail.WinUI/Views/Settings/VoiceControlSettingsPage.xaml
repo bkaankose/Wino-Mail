@@ -267,17 +267,6 @@
                 Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
                 Text="{x:Bind domain:Translator.VoiceControlSettings_HowWinoAnswers_Header, Mode=OneTime}" />
 
-            <coreControls:WinoSettingsCard
-                AutomationProperties.AutomationId="VoiceControlSettingsRemembersCard"
-                Command="{x:Bind ViewModel.OpenVoiceBrainCommand}"
-                Description="{x:Bind domain:Translator.VoiceBrain_Description, Mode=OneTime}"
-                Header="{x:Bind domain:Translator.VoiceBrain_Title, Mode=OneTime}"
-                IsClickEnabled="True">
-                <controls:SettingsCard.HeaderIcon>
-                    <coreControls:WinoFontIcon Icon="Lightbulb" />
-                </controls:SettingsCard.HeaderIcon>
-            </coreControls:WinoSettingsCard>
-
             <controls:SettingsCard
                 AutomationProperties.AutomationId="VoiceControlSettingsAutoConfirmCard"
                 Description="{x:Bind domain:Translator.VoiceControlSettings_AutoConfirm_Description, Mode=OneTime}"

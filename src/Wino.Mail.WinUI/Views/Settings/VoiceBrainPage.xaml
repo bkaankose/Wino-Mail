@@ -47,6 +47,12 @@
     </Page.Resources>
 
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+        <TextBlock
+            Margin="1,0,0,4"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind domain:Translator.VoiceBrain_Intro, Mode=OneTime}"
+            TextWrapping="Wrap" />
+
         <ProgressBar
             AutomationProperties.AutomationId="VoiceBrainLoading"
             AutomationProperties.Name="{x:Bind domain:Translator.VoiceBrain_Loading, Mode=OneTime}"
@@ -74,6 +80,86 @@
             Message="{x:Bind domain:Translator.VoiceBrain_ActionFailed, Mode=OneTime}"
             Severity="Error" />
 
+        <TextBlock Style="{StaticResource VoiceBrainGroupHeaderStyle}" Text="{x:Bind domain:Translator.VoiceBrain_Backup_Header, Mode=OneTime}" />
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="VoiceBrainSyncCard"
+            Description="{x:Bind ViewModel.SyncDescription, Mode=OneWay}"
+            Header="{x:Bind ViewModel.SyncTitle, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Cloud" />
+            </controls:SettingsCard.HeaderIcon>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <ProgressRing
+                    Width="20"
+                    Height="20"
+                    AutomationProperties.AutomationId="VoiceBrainSyncBusy"
+                    IsActive="{x:Bind ViewModel.IsSyncBusy, Mode=OneWay}"
+                    Visibility="{x:Bind ViewModel.IsSyncBusy, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainSyncTurnOnButton"
+                    Command="{x:Bind ViewModel.TurnOnSyncCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_TurnOn_Button, Mode=OneTime}"
+                    Style="{ThemeResource AccentButtonStyle}"
+                    Visibility="{x:Bind ViewModel.CanTurnOnNew, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainSyncChangePasswordButton"
+                    Command="{x:Bind ViewModel.ChangeSyncPasswordCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_ChangePassword_Button, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.IsSyncOn, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainSyncTurnOffButton"
+                    Command="{x:Bind ViewModel.TurnOffSyncCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_TurnOff_Button, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.IsSyncOn, Mode=OneWay}" />
+            </StackPanel>
+        </controls:SettingsCard>
+
+        <InfoBar
+            Title="{x:Bind domain:Translator.VoiceBrain_Backup_Found_Title, Mode=OneTime}"
+            AutomationProperties.AutomationId="VoiceBrainRestore"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.HasBackupToRestore, Mode=OneWay}"
+            Message="{x:Bind domain:Translator.VoiceBrain_Backup_Found_Message, Mode=OneTime}"
+            Severity="Informational">
+            <StackPanel Margin="0,0,0,12" Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainRestoreButton"
+                    Command="{x:Bind ViewModel.RestoreBackupCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Backup_Restore, Mode=OneTime}"
+                    Style="{ThemeResource AccentButtonStyle}" />
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainStartNewButton"
+                    Command="{x:Bind ViewModel.StartNewBackupCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Backup_StartNew, Mode=OneTime}" />
+            </StackPanel>
+        </InfoBar>
+
+        <InfoBar
+            AutomationProperties.AutomationId="VoiceBrainSyncWrongPassword"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsSyncPasswordMismatch, Mode=OneWay}"
+            Title="{x:Bind domain:Translator.VoiceBrain_Backup_WrongPassword_Title, Mode=OneTime}"
+            Message="{x:Bind domain:Translator.VoiceBrain_Backup_WrongPassword_Message, Mode=OneTime}"
+            Severity="Warning">
+            <StackPanel Margin="0,0,0,12" Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainSyncEnterPasswordButton"
+                    Command="{x:Bind ViewModel.EnterSyncPasswordCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_EnterPassword_Button, Mode=OneTime}" />
+                <Button
+                    AutomationProperties.AutomationId="VoiceBrainSyncReplaceButton"
+                    Command="{x:Bind ViewModel.ReplaceServerCopyCommand}"
+                    Content="{x:Bind domain:Translator.VoiceBrain_Backup_Replace, Mode=OneTime}" />
+            </StackPanel>
+        </InfoBar>
+
+        <InfoBar
+            AutomationProperties.AutomationId="VoiceBrainSyncFailed"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.IsSyncFailed, Mode=OneWay}"
+            Message="{x:Bind domain:Translator.VoiceBrain_Sync_Failed, Mode=OneTime}"
+            Severity="Error" />
+
         <Border
             Padding="24"
             AutomationProperties.AutomationId="VoiceBrainEmptyState"
@@ -81,6 +167,7 @@
             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             BorderThickness="1"
             CornerRadius="8"
+            Margin="0,16,0,0"
             Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay}">
             <StackPanel HorizontalAlignment="Center" Spacing="8">
                 <Viewbox
@@ -97,7 +184,7 @@
                     MaxWidth="420"
                     HorizontalAlignment="Center"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="{x:Bind domain:Translator.VoiceBrain_Empty_Description, Mode=OneTime}"
+                    Text="{x:Bind domain:Translator.VoiceBrain_Empty_SharedDescription, Mode=OneTime}"
                     TextAlignment="Center"
                     TextWrapping="WrapWholeWords" />
             </StackPanel>
@@ -173,73 +260,13 @@
             </ItemsRepeater.Layout>
         </ItemsRepeater>
 
-        <TextBlock Style="{StaticResource VoiceBrainGroupHeaderStyle}" Text="{x:Bind domain:Translator.VoiceBrain_Group_Sync, Mode=OneTime}" />
-        <controls:SettingsCard
-            AutomationProperties.AutomationId="VoiceBrainSyncCard"
-            Description="{x:Bind ViewModel.SyncDescription, Mode=OneWay}"
-            Header="{x:Bind domain:Translator.VoiceBrain_Sync_Title, Mode=OneTime}">
-            <controls:SettingsCard.HeaderIcon>
-                <coreControls:WinoFontIcon Icon="Key" />
-            </controls:SettingsCard.HeaderIcon>
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <ProgressRing
-                    Width="20"
-                    Height="20"
-                    AutomationProperties.AutomationId="VoiceBrainSyncBusy"
-                    IsActive="{x:Bind ViewModel.IsSyncBusy, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.IsSyncBusy, Mode=OneWay}" />
-                <Button
-                    AutomationProperties.AutomationId="VoiceBrainSyncTurnOnButton"
-                    Command="{x:Bind ViewModel.TurnOnSyncCommand}"
-                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_TurnOn_Button, Mode=OneTime}"
-                    Style="{ThemeResource AccentButtonStyle}"
-                    Visibility="{x:Bind ViewModel.IsSyncOff, Mode=OneWay}" />
-                <Button
-                    AutomationProperties.AutomationId="VoiceBrainSyncChangePasswordButton"
-                    Command="{x:Bind ViewModel.ChangeSyncPasswordCommand}"
-                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_ChangePassword_Button, Mode=OneTime}"
-                    Visibility="{x:Bind ViewModel.IsSyncOn, Mode=OneWay}" />
-                <Button
-                    AutomationProperties.AutomationId="VoiceBrainSyncTurnOffButton"
-                    Command="{x:Bind ViewModel.TurnOffSyncCommand}"
-                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_TurnOff_Button, Mode=OneTime}"
-                    Visibility="{x:Bind ViewModel.IsSyncOn, Mode=OneWay}" />
-            </StackPanel>
-        </controls:SettingsCard>
-
-        <InfoBar
-            AutomationProperties.AutomationId="VoiceBrainSyncWrongPassword"
-            IsClosable="False"
-            IsOpen="{x:Bind ViewModel.IsSyncPasswordMismatch, Mode=OneWay}"
-            Message="{x:Bind domain:Translator.VoiceBrain_Sync_WrongPassword, Mode=OneTime}"
-            Severity="Warning">
-            <InfoBar.ActionButton>
-                <Button
-                    AutomationProperties.AutomationId="VoiceBrainSyncEnterPasswordButton"
-                    Command="{x:Bind ViewModel.EnterSyncPasswordCommand}"
-                    Content="{x:Bind domain:Translator.VoiceBrain_Sync_EnterPassword_Button, Mode=OneTime}" />
-            </InfoBar.ActionButton>
-            <Button
-                Margin="0,0,0,12"
-                AutomationProperties.AutomationId="VoiceBrainSyncReplaceButton"
-                Command="{x:Bind ViewModel.ReplaceServerCopyCommand}"
-                Content="{x:Bind domain:Translator.VoiceBrain_Sync_Replace_Button, Mode=OneTime}" />
-        </InfoBar>
-
-        <InfoBar
-            AutomationProperties.AutomationId="VoiceBrainSyncFailed"
-            IsClosable="False"
-            IsOpen="{x:Bind ViewModel.IsSyncFailed, Mode=OneWay}"
-            Message="{x:Bind domain:Translator.VoiceBrain_Sync_Failed, Mode=OneTime}"
-            Severity="Error" />
-
         <TextBlock
             Style="{StaticResource VoiceBrainGroupHeaderStyle}"
             Text="{x:Bind domain:Translator.VoiceBrain_Group_Forget, Mode=OneTime}"
             Visibility="{x:Bind ViewModel.HasLoaded, Mode=OneWay}" />
         <controls:SettingsCard
             AutomationProperties.AutomationId="VoiceBrainDeleteAllCard"
-            Description="{x:Bind domain:Translator.VoiceBrain_DeleteAll_Description, Mode=OneTime}"
+            Description="{x:Bind domain:Translator.VoiceBrain_DeleteAll_BackupDescription, Mode=OneTime}"
             Header="{x:Bind domain:Translator.VoiceBrain_DeleteAll_Title, Mode=OneTime}"
             Visibility="{x:Bind ViewModel.HasLoaded, Mode=OneWay}">
             <controls:SettingsCard.HeaderIcon>

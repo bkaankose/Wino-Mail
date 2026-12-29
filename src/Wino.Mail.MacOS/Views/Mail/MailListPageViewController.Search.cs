@@ -1,3 +1,4 @@
+using System.Globalization;
 using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
@@ -22,14 +23,8 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
 
     private NSView BuildScopeBar()
     {
-        _scopeBar = new WinoSearchScopeBar(Translator.SettingsAppPreferences_SearchMode_Local, Translator.SettingsAppPreferences_SearchMode_Online, Translator.Buttons_Done)
-        {
-            Hidden = true,
-            FiltersTitle = Translator.SearchBar_Filters
-        };
+        _scopeBar = new WinoSearchScopeBar { Hidden = true };
         _scopeBar.SetScopes([Translator.SearchBar_CurrentFolder, Translator.SearchBar_ScopeSubfolders, Translator.SearchBar_AllFolders], 0);
-        _scopeBar.IsOnline = false;
-        _scopeBar.ReachChanged += (_, _) => Observe(RerunSearchAsync());
         _scopeBar.ScopeChanged += (_, index) =>
         {
             var scopes = MailListPageViewModel.SearchScopes;
@@ -37,14 +32,15 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
             ViewModel.SearchScope = scopes[index];
             Observe(RerunSearchAsync());
         };
-        _scopeBar.DoneClicked += (_, _) => Observe(SearchClearedAsync());
-        _scopeBar.ChipClicked += (_, chip) => Observe(ToggleChipAsync(chip));
-        _scopeBar.FiltersClicked += (sender, _) => ShowSearchFilters(sender as NSView ?? _scopeBar);
+        _scopeBar.DoneClicked += (_, _) => CloseSearch();
+        _scopeBar.TagRemoved += (_, tag) => Observe(RemoveTagAsync(tag));
+        _scopeBar.ClearAllClicked += (_, _) => Observe(ClearTagsAsync());
         return _scopeBar;
     }
 
     private void BindSearch()
     {
+        BindSmartSearch();
         Bind(nameof(ViewModel.IsInSearchMode), vm => vm.IsInSearchMode, _ => UpdateScopeBar());
         Bind(nameof(ViewModel.SearchFilters), vm => vm.SearchFilters, _ => UpdateScopeBar());
         Bind(nameof(ViewModel.SearchScope), vm => vm.SearchScope, scope => _scopeBar.SetScopes(
@@ -52,6 +48,8 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         Bind(nameof(ViewModel.AreSearchResultsOnline), vm => vm.AreSearchResultsOnline, _ => UpdateScopeBar());
         Bind(nameof(ViewModel.IsEmpty), vm => vm.IsEmpty, _ => UpdateScopeBar());
         Bind(nameof(ViewModel.SearchQuery), vm => vm.SearchQuery, ShowSearchQuery);
+        ViewModel.SearchReplaced += SearchReplacedOutside;
+        Bindings.Own(new ActionDisposable(() => ViewModel.SearchReplaced -= SearchReplacedOutside));
         ViewModel.AdvancedSearchChips.CollectionChanged += AdvancedSearchChipsChanged;
         Bindings.Own(new ActionDisposable(() => ViewModel.AdvancedSearchChips.CollectionChanged -= AdvancedSearchChipsChanged));
     }
@@ -80,56 +78,50 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
         _navigation.Shell?.ShowSearchText(text);
     }
 
+    private void SearchReplacedOutside(object? sender, EventArgs args) => SetReach(ViewModel.CurrentSearchReach);
+
     private bool IsSearchActive => !string.IsNullOrWhiteSpace(_searchText) || ViewModel.IsInSearchMode || ViewModel.ActiveSearchFilterCount > 0;
 
     private void UpdateScopeBar()
     {
-        _scopeBar.Hidden = !IsSearchActive;
+        RaiseSearchReachStateChanged();
+        // A question covers the whole mailbox: there is no scope and no filter to show.
+        _scopeBar.Hidden = !IsSearchActive || ViewModel.IsSmartSearch || (_reach == SearchBarReach.Smart && !ViewModel.IsInSearchMode);
         if (_scopeBar.Hidden) return;
-        _scopeBar.ShowsReachAndScope = ViewModel.IsSearchScopeSelectable;
+        _scopeBar.ShowsScope = ViewModel.IsSearchScopeSelectable;
         _scopeBar.Status = ViewModel.IsInSearchMode
             ? $"{(ViewModel.AreSearchResultsOnline ? Translator.SettingsAppPreferences_SearchMode_Online : Translator.SettingsAppPreferences_SearchMode_Local)} · {ViewModel.MailCollection.Count}"
             : string.Empty;
 
-        var filters = ViewModel.SearchFilters ?? MailSearchFilters.Empty;
-        var chips = new List<WinoSearchChip>();
-        // Value filters are removable tokens; "Read" is one too, since the Unread toggle below cannot show it.
-        foreach (var chip in MailSearchFilterChip.From(filters))
-        {
-            if (chip.Kind is MailSearchFilterKind.Sender or MailSearchFilterKind.Subject or MailSearchFilterKind.FileName or MailSearchFilterKind.Date
-                || (chip.Kind == MailSearchFilterKind.ReadStatus && filters.ReadStatus == MailReadStatusFilter.Read))
-                chips.Add(new WinoSearchChip(chip.Kind, chip.Text, null, true, true));
-        }
-        // What Advanced Search understood in the typed query; removing one searches again without its part.
-        foreach (var chip in ViewModel.AdvancedSearchChips)
-            chips.Add(new WinoSearchChip(chip, chip.Label, null, IsActive: true, IsRemovable: true));
-        chips.Add(new WinoSearchChip(MailSearchFilterKind.ReadStatus, Translator.SearchBar_Unread, null, filters.ReadStatus == MailReadStatusFilter.Unread));
-        chips.Add(new WinoSearchChip(MailSearchFilterKind.Attachments, Translator.SearchBar_HasAttachments, null, filters.HasAttachments));
-        chips.Add(new WinoSearchChip(MailSearchFilterKind.Flagged, Translator.SearchBar_Flagged, null, filters.IsFlagged));
-        _scopeBar.ActiveFilterCount = ViewModel.ActiveSearchFilterCount;
-        _scopeBar.SetChips(chips);
+        var tags = MailSearchFilterChip.From(ViewModel.SearchFilters ?? MailSearchFilters.Empty)
+            .Select(static chip => new WinoSearchTag(chip.Kind, chip.Text, string.Format(CultureInfo.CurrentCulture, Translator.SearchBar_RemoveFilter, chip.Text)))
+            // What Advanced Search understood in the typed query; removing one searches again without its part.
+            .Concat(ViewModel.AdvancedSearchChips.Select(static chip => new WinoSearchTag(chip, chip.Label, string.Format(CultureInfo.CurrentCulture, Translator.AdvancedSearch_RemoveChip, chip.Label))))
+            .ToList();
+        _scopeBar.SetTags(tags);
     }
 
-    private async Task ToggleChipAsync(WinoSearchChip chip)
+    private Task RemoveTagAsync(WinoSearchTag tag)
     {
-        if (chip.Tag is AdvancedSearchChip advanced)
+        if (tag.Tag is AdvancedSearchChip advanced) return RemoveAdvancedSearchChipAsync(advanced);
+        if (tag.Tag is not MailSearchFilterKind kind) return Task.CompletedTask;
+        ViewModel.SearchFilters = MailSearchFilterChip.Remove(ViewModel.SearchFilters ?? MailSearchFilters.Empty, kind);
+        return RerunSearchAsync();
+    }
+
+    /// <summary>Removes every tag on screen: the filters and what Advanced Search understood in the query.</summary>
+    private Task ClearTagsAsync()
+    {
+        ViewModel.SearchFilters = MailSearchFilters.Empty;
+        while (ViewModel.AdvancedSearchChips.FirstOrDefault() is { } chip)
         {
-            await RemoveAdvancedSearchChipAsync(advanced);
-            return;
+            var query = ViewModel.GetQueryWithoutAdvancedSearchChip(chip);
+            if (string.Equals(query, _searchText, StringComparison.Ordinal)) break;
+            _searchText = query;
+            ViewModel.SearchQuery = query;
         }
-        if (chip.Tag is not MailSearchFilterKind kind) return;
-        var filters = ViewModel.SearchFilters ?? MailSearchFilters.Empty;
-        ViewModel.SearchFilters = kind switch
-        {
-            // The Unread toggle; a removable "Read" token clears the status instead.
-            MailSearchFilterKind.ReadStatus when chip.IsRemovable => filters with { ReadStatus = MailReadStatusFilter.All },
-            MailSearchFilterKind.ReadStatus => filters with { ReadStatus = filters.ReadStatus == MailReadStatusFilter.Unread ? MailReadStatusFilter.All : MailReadStatusFilter.Unread },
-            MailSearchFilterKind.Attachments => filters with { HasAttachments = !filters.HasAttachments },
-            MailSearchFilterKind.Flagged => filters with { IsFlagged = !filters.IsFlagged },
-            _ => MailSearchFilterChip.Remove(filters, kind)
-        };
-        UpdateScopeBar();
-        await RunSearchOrCloseAsync(_searchText);
+        _navigation.Shell?.SetSearchText(_searchText);
+        return RerunSearchAsync();
     }
 
     /// <summary>Windows AdvancedSearchChipRemoveClicked: the query without the chip's part becomes the search box text.</summary>
@@ -166,7 +158,14 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
     {
         _searchText = string.Empty;
         await ViewModel.ClearSearchAsync();
-        OnUI(() => { _scopeBar.IsOnline = false; UpdateScopeBar(); });
+        OnUI(UpdateScopeBar);
+    }
+
+    /// <summary>Closes the search on screen and empties the toolbar field, also while the field has the focus.</summary>
+    private void CloseSearch()
+    {
+        _navigation.Shell?.SetSearchText(string.Empty);
+        Observe(SearchClearedAsync());
     }
 
     private Task RerunSearchAsync() => RunSearchOrCloseAsync(_searchText);
@@ -174,11 +173,11 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
     // ---- Search filter editor (Windows SearchFilterFlyout) ----
 
     /// <summary>Opens the filter editor under <paramref name="anchor"/>, loaded with the current search.</summary>
-    private void ShowSearchFilters(NSView anchor)
+    public void ShowSearchFilters(NSView anchor)
     {
         if (_released || anchor.Window is null) return;
         CloseSearchFilters();
-        ViewModel.SearchFilterEditor.Load(ViewModel.SearchScope, _searchText, ViewModel.SearchFilters ?? MailSearchFilters.Empty, !_scopeBar.IsOnline);
+        ViewModel.SearchFilterEditor.Load(ViewModel.SearchScope, _searchText, ViewModel.SearchFilters ?? MailSearchFilters.Empty, _reach != SearchBarReach.IncludeServer);
         var popover = new MailListSearchFilterPopover(ViewModel.SearchFilterEditor, () => Observe(ApplySearchFiltersAsync()), ViewModel.IsSearchScopeSelectable);
         // Released once it closes, outside the popover's own close callback.
         popover.Closed += (_, _) => NSApplication.SharedApplication.BeginInvokeOnMainThread(() =>
@@ -211,7 +210,7 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
 
     private async Task RunOnlineSearchAsync()
     {
-        await Dispatcher.ExecuteOnUIThread(() => _scopeBar.IsOnline = true);
+        await Dispatcher.ExecuteOnUIThread(() => SetReach(SearchBarReach.IncludeServer));
         await RunSearchOrCloseAsync(_searchText);
     }
 
@@ -223,17 +222,16 @@ public sealed partial class MailListPageViewController : IShellSearchTarget
             await RunMailSearchAsync(query);
             return;
         }
-        ViewModel.SetSearchCriteria(MailSearchCriteria.Empty, []);
-        await ViewModel.PerformSearchAsync();
+        await ViewModel.ClearSearchAsync();
         OnUI(UpdateScopeBar);
     }
 
     private async Task RunMailSearchAsync(string query)
     {
-        bool online = false;
-        await Dispatcher.ExecuteOnUIThread(() => online = _scopeBar.IsOnline && ViewModel.IsSearchScopeSelectable);
+        var reach = SearchBarReach.DownloadedOnly;
+        await Dispatcher.ExecuteOnUIThread(() => reach = ViewModel.IsSearchScopeSelectable ? _reach : SearchBarReach.DownloadedOnly);
         if (_released) return;
-        await ViewModel.SearchAsync(query, online, _searchCancellation.Token);
+        await ViewModel.SearchAsync(query, reach, _searchCancellation.Token);
         OnUI(UpdateScopeBar);
     }
 }

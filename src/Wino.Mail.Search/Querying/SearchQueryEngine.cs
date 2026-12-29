@@ -124,6 +124,83 @@ internal sealed class SearchQueryEngine : IDisposable
         }
     }
 
+    /// <summary>Mail with any of the words, best first; the same timeout, statuses and exceptions as <see cref="Search"/>.</summary>
+    public AdvancedSearchResult SearchWords(AdvancedSearchWordsRequest request, CancellationToken cancellationToken = default)
+    {
+        var watch = Stopwatch.StartNew();
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(SearchTimeout);
+        try
+        {
+            List<SearchCandidate> candidates;
+            lock (_readLock)
+            {
+                timeout.Token.ThrowIfCancellationRequested();
+                var db = ReadConnection();
+                if (db is null)
+                {
+                    return AdvancedSearchResult.Of(AdvancedSearchResultStatus.Unavailable, AdvancedSearchQuery.Empty);
+                }
+
+                using var interrupt = timeout.Token.Register(static state => (state as SqliteDb)?.Interrupt(), db);
+                var scope = request.FolderIds.Count > 0 && AttachMainDatabase(db) ? request.FolderIds : null;
+                candidates = new IndexSearcher(db, timeout.Token).SearchAnyWord(request.Words, StartOfDay(request.After), StartOfDay(request.Before?.AddDays(1)), scope, request.Senders);
+            }
+
+            var hits = Resolve(candidates, new AdvancedSearchRequest(string.Empty, request.FolderIds, request.MaxResults), timeout.Token);
+            return new AdvancedSearchResult(AdvancedSearchResultStatus.Ok, AdvancedSearchQuery.Empty, hits, watch.Elapsed);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or SqliteException { IsInterrupt: true })
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+
+            Logger.Information("The word search stopped after {Elapsed} ms.", (int)watch.Elapsed.TotalMilliseconds);
+            return AdvancedSearchResult.Of(AdvancedSearchResultStatus.Cancelled, AdvancedSearchQuery.Empty);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "The word search failed.");
+            if (SearchIndexStore.IsUnusable(ex))
+            {
+                CloseReadConnection();
+                _indexUnusable();
+            }
+
+            return AdvancedSearchResult.Of(AdvancedSearchResultStatus.Failed, AdvancedSearchQuery.Empty);
+        }
+    }
+
+    public Task<IReadOnlyList<AdvancedSearchSender>> FindSendersAsync(AdvancedSearchSendersRequest request, CancellationToken cancellationToken)
+        => Task.Run<IReadOnlyList<AdvancedSearchSender>>(() =>
+        {
+            try
+            {
+                lock (_readLock)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var db = ReadConnection();
+                    if (db is null)
+                    {
+                        return Array.Empty<AdvancedSearchSender>();
+                    }
+
+                    var scope = request.FolderIds.Count > 0 && AttachMainDatabase(db) ? request.FolderIds : null;
+                    return new IndexSearcher(db, cancellationToken).FindSenders(request.Name, StartOfDay(request.After), StartOfDay(request.Before?.AddDays(1)), scope);
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Logger.Warning(ex, "The senders of a name could not be read.");
+                return Array.Empty<AdvancedSearchSender>();
+            }
+        }, cancellationToken);
+
+    private static long? StartOfDay(DateOnly? day)
+        => day is { } value ? new DateTimeOffset(value.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local)).ToUnixTimeSeconds() : null;
+
     // Folder, read state and identity are read live from the main database: only the copies in the requested folders count.
     private List<AdvancedSearchHit> Resolve(List<SearchCandidate> candidates, AdvancedSearchRequest request, CancellationToken cancellationToken)
     {

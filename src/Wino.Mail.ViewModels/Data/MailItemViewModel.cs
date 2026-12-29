@@ -459,9 +459,17 @@ public partial class MailItemViewModel : ObservableObject, IMailListItem, IMailI
         set => SetProperty(MailCopy.Subject, value ?? string.Empty, MailCopy, (u, n) => u.Subject = n);
     }
 
+    /// <summary>Why Smart Search listed this mail. A row shows it in place of the preview text.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PreviewText))]
+    [NotifyPropertyChangedFor(nameof(HasSearchReason))]
+    public partial string SearchReason { get; set; }
+
+    public bool HasSearchReason => !string.IsNullOrEmpty(SearchReason);
+
     public string PreviewText
     {
-        get => MailCopy.PreviewText;
+        get => HasSearchReason ? SearchReason : MailCopy.PreviewText;
         set => SetProperty(MailCopy.PreviewText, value, MailCopy, (u, n) => u.PreviewText = n);
     }
 

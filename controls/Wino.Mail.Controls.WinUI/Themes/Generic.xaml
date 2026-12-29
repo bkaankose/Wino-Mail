@@ -63,7 +63,16 @@
                 x:Key="WinoSearchBarOnlineBackgroundBrush"
                 Opacity="0.10"
                 Color="{ThemeResource SystemAccentColor}" />
+            <SolidColorBrush x:Key="WinoSearchBarThumbBrush" Color="#17000000" />
             <StaticResource x:Key="WinoSearchBarOnlineBorderBrush" ResourceKey="AccentFillColorDefaultBrush" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartBorderBrush" Color="#8250DF" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartLightBrush" Color="#D9C2FF" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartThumbBrush" Color="#7A46D8" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartThumbForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush
+                x:Key="WinoSearchBarSmartBackgroundBrush"
+                Opacity="0.10"
+                Color="#8250DF" />
             <!--
                 The selection tile. Deliberately far lighter than a control fill: this strip is
                 on screen for the whole session, so the tile only has to be findable, not
@@ -112,7 +121,16 @@
                 x:Key="WinoSearchBarOnlineBackgroundBrush"
                 Opacity="0.18"
                 Color="{ThemeResource SystemAccentColor}" />
+            <SolidColorBrush x:Key="WinoSearchBarThumbBrush" Color="#24FFFFFF" />
             <StaticResource x:Key="WinoSearchBarOnlineBorderBrush" ResourceKey="AccentFillColorDefaultBrush" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartBorderBrush" Color="#B28DFF" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartLightBrush" Color="#F0E6FF" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartThumbBrush" Color="#8556EC" />
+            <SolidColorBrush x:Key="WinoSearchBarSmartThumbForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush
+                x:Key="WinoSearchBarSmartBackgroundBrush"
+                Opacity="0.14"
+                Color="#B28DFF" />
             <!--  A touch more than Light takes: the same weight of ink reads lighter on a dark card.  -->
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
@@ -145,7 +163,13 @@
             <StaticResource x:Key="WinoSearchBarFieldFocusedBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
             <StaticResource x:Key="WinoSearchBarFieldFocusedBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
             <StaticResource x:Key="WinoSearchBarOnlineBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
+            <StaticResource x:Key="WinoSearchBarThumbBrush" ResourceKey="SystemColorButtonFaceColorBrush" />
             <StaticResource x:Key="WinoSearchBarOnlineBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="WinoSearchBarSmartBorderBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="WinoSearchBarSmartLightBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="WinoSearchBarSmartThumbBrush" ResourceKey="SystemColorHighlightColorBrush" />
+            <StaticResource x:Key="WinoSearchBarSmartThumbForegroundBrush" ResourceKey="SystemColorHighlightTextColorBrush" />
+            <StaticResource x:Key="WinoSearchBarSmartBackgroundBrush" ResourceKey="SystemColorWindowColorBrush" />
             <!--  High contrast has no low-alpha tints, so the selected glyph sits on the highlight fill and must invert with it.  -->
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
@@ -478,25 +502,58 @@
     </Style>
 
     <!--
-        Sized to sit inside a 32px field. The border stays transparent in every state, checked
-        included: the field itself carries the online highlight, so outlining the pill as well
-        states it twice.
+        One place to search, icon only. The selection is not drawn here: the control slides one thumb
+        behind the icons, and the field border carries the colour.
     -->
-    <Style
-        x:Key="WinoSearchBarReachToggleStyle"
-        BasedOn="{StaticResource DefaultToggleButtonStyle}"
-        TargetType="ToggleButton">
+    <Style x:Key="WinoSearchBarReachPillStyle" TargetType="RadioButton">
+        <Setter Property="Width" Value="28" />
         <Setter Property="Height" Value="24" />
-        <Setter Property="MinHeight" Value="24" />
-        <Setter Property="MinWidth" Value="24" />
-        <Setter Property="Padding" Value="6,0" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="12" />
-        <Setter Property="HorizontalContentAlignment" Value="Center" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderThickness" Value="0" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <Border
+                            x:Name="StateOverlay"
+                            Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}" />
+                        <ContentPresenter
+                            x:Name="ContentPresenter"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Content="{TemplateBinding Content}"
+                            Foreground="{TemplateBinding Foreground}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal" />
+                                <VisualState x:Name="PointerOver">
+                                    <VisualState.Setters>
+                                        <Setter Target="StateOverlay.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <VisualState.Setters>
+                                        <Setter Target="StateOverlay.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <Style
@@ -510,9 +567,9 @@
     </Style>
 
     <!--
-        Left to right the field reads: search glyph, page scope, query, clear, Local/Online reach,
-        page filters. Every part lives inside the field and keeps its place whether the field has
-        focus or not, so the query never moves under the pointer.
+        Left to right the field reads: page scope, query, clear, the Local/Online/Smart pills, page
+        filters, search button. The scope and filter buttons show while the field has focus, and the
+        field grows outward by their widths, so the query never moves under the pointer.
     -->
     <Style TargetType="local:WinoSearchBar">
         <Setter Property="MinHeight" Value="32" />
@@ -521,140 +578,175 @@
         <!--  The host names the control; the name moves to the text box, and the control itself is not a group of its own.  -->
         <Setter Property="AutomationProperties.AccessibilityView" Value="Raw" />
         <Setter Property="HistoryItemTemplate" Value="{StaticResource WinoSearchBarHistoryItemTemplate}" />
+        <Setter Property="SmartBorderBrush" Value="{ThemeResource WinoSearchBarSmartBorderBrush}" />
+        <Setter Property="SmartLightBrush" Value="{ThemeResource WinoSearchBarSmartLightBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:WinoSearchBar">
                     <Grid x:Name="PART_LayoutRoot">
-                        <Border
-                            x:Name="PART_FieldBorder"
-                            Height="32"
-                            Background="{ThemeResource WinoSearchBarFieldBackgroundBrush}"
-                            BorderBrush="{ThemeResource WinoSearchBarFieldBorderBrush}"
-                            BorderThickness="{ThemeResource WinoSearchBarFieldBorderThickness}"
-                            CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}">
-                            <Grid>
-                                <Border
-                                    x:Name="PART_OnlineTint"
-                                    Background="{ThemeResource WinoSearchBarOnlineBackgroundBrush}"
-                                    CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}"
-                                    IsHitTestVisible="False"
-                                    Visibility="Collapsed" />
-                                <!--
-                                    The input spans the whole field so its suggestion list is as wide as the
-                                    field. The leading and trailing parts sit on top of it, and the control
-                                    pads the text box by their widths so the query runs between them.
-                                    
-                                    The input comes first so that Tab order is the input, then the scope, clear, reach
-                                    and filter buttons; Shift+Tab visits the same stops in reverse. The control names the
-                                    inner text box: a name on the input itself is read as a second "Search" group.
-                                -->
-                                <AutoSuggestBox
-                                    x:Name="PART_AutoSuggestBox"
-                                    VerticalAlignment="Stretch"
-                                    AutomationProperties.AutomationId="WinoSearchBarInput"
-                                    TextBoxStyle="{StaticResource WinoSearchBarFieldTextBoxStyle}" />
-                                <StackPanel
-                                    x:Name="PART_LeadingHost"
-                                    Margin="12,0,0,0"
-                                    HorizontalAlignment="Left"
-                                    Canvas.ZIndex="1"
-                                    Orientation="Horizontal">
-                                    <accountIcon:WinoFontIcon
-                                        Margin="0,0,10,0"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.AccessibilityView="Raw"
-                                        FontSize="14"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Glyph="&#xEA7D;"
-                                        IsHitTestVisible="False" />
+                        <!--  The glow of the Smart border is wider than the field, and the rounded field clips its children, so both sit in this grid.  -->
+                        <Grid x:Name="PART_Field">
+                            <Border
+                                x:Name="PART_FieldBorder"
+                                Height="32"
+                                Background="{ThemeResource WinoSearchBarFieldBackgroundBrush}"
+                                BorderBrush="{ThemeResource WinoSearchBarFieldBorderBrush}"
+                                BorderThickness="{ThemeResource WinoSearchBarFieldBorderThickness}"
+                                CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}">
+                                <Grid>
+                                    <Border
+                                        x:Name="PART_OnlineTint"
+                                        Background="{ThemeResource WinoSearchBarOnlineBackgroundBrush}"
+                                        CornerRadius="{ThemeResource WinoSearchBarFieldCornerRadius}"
+                                        IsHitTestVisible="False"
+                                        Visibility="Collapsed" />
+                                    <Border
+                                        x:Name="PART_SmartTint"
+                                        Background="{ThemeResource WinoSearchBarSmartBackgroundBrush}"
+                                        IsHitTestVisible="False"
+                                        Visibility="Collapsed" />
+                                    <!--
+                                        The input spans the whole field so its suggestion list is as wide as the
+                                        field. The leading and trailing parts sit on top of it, and the control
+                                        pads the text box by their widths so the query runs between them.
+                                        
+                                        The input comes first so that Tab order is the input, then the scope, clear, reach,
+                                        filter and search buttons; Shift+Tab visits the same stops in reverse. The control names the
+                                        inner text box: a name on the input itself is read as a second "Search" group.
+                                    -->
+                                    <AutoSuggestBox
+                                        x:Name="PART_AutoSuggestBox"
+                                        VerticalAlignment="Stretch"
+                                        AutomationProperties.AutomationId="WinoSearchBarInput"
+                                        TextBoxStyle="{StaticResource WinoSearchBarFieldTextBoxStyle}" />
                                     <StackPanel
-                                        x:Name="PART_HeaderHost"
-                                        Margin="-4,0,0,0"
-                                        Orientation="Horizontal"
-                                        Visibility="Collapsed">
-                                        <Button
-                                            x:Name="PART_HeaderButton"
-                                            AutomationProperties.AutomationId="WinoSearchBarHeaderButton"
-                                            Style="{StaticResource WinoSearchBarChipButtonStyle}">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <TextBlock
-                                                    MaxWidth="140"
-                                                    VerticalAlignment="Center"
-                                                    Style="{StaticResource CaptionTextBlockStyle}"
-                                                    Text="{TemplateBinding SelectedHeaderButtonTitle}"
-                                                    TextTrimming="CharacterEllipsis" />
-                                                <accountIcon:WinoFontIcon
-                                                    VerticalAlignment="Center"
-                                                    AutomationProperties.AccessibilityView="Raw"
-                                                    FontSize="8"
-                                                    Glyph="&#xE02A;" />
-                                            </StackPanel>
-                                        </Button>
-                                        <Rectangle
-                                            Width="1"
-                                            Height="16"
-                                            Margin="8,0,10,0"
-                                            VerticalAlignment="Center"
-                                            Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
-                                    </StackPanel>
-                                </StackPanel>
-                                <StackPanel
-                                    x:Name="PART_TrailingHost"
-                                    Margin="0,0,2,0"
-                                    HorizontalAlignment="Right"
-                                    Canvas.ZIndex="1"
-                                    Orientation="Horizontal">
-                                    <Button
-                                        x:Name="PART_ClearButton"
-                                        AutomationProperties.AutomationId="WinoSearchBarClearButton"
-                                        Style="{StaticResource WinoSearchBarInlineIconButtonStyle}"
-                                        Visibility="Collapsed">
-                                        <accountIcon:WinoFontIcon
-                                            AutomationProperties.AccessibilityView="Raw"
-                                            FontSize="10"
-                                            Glyph="&#xF008;" />
-                                    </Button>
-                                    <ToggleButton
-                                        x:Name="PART_ReachButton"
-                                        Margin="2,0"
-                                        AutomationProperties.AutomationId="WinoSearchBarReachButton"
-                                        Style="{StaticResource WinoSearchBarReachToggleStyle}">
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
-                                            <accountIcon:WinoFontIcon
-                                                x:Name="PART_ReachIcon"
-                                                VerticalAlignment="Center"
-                                                AutomationProperties.AccessibilityView="Raw"
-                                                FontSize="13" />
-                                            <TextBlock
-                                                x:Name="PART_ReachLabel"
-                                                VerticalAlignment="Center"
-                                                Style="{StaticResource CaptionTextBlockStyle}" />
-                                        </StackPanel>
-                                    </ToggleButton>
-                                    <Button
-                                        x:Name="PART_FilterButton"
+                                        x:Name="PART_LeadingHost"
                                         Margin="4,0,0,0"
-                                        AutomationProperties.AutomationId="WinoSearchBarFilterButton"
-                                        Style="{StaticResource WinoSearchBarInlineIconButtonStyle}"
-                                        Visibility="Collapsed">
-                                        <!--  The filter glyph comes from the library's own WinoIcons.ttf copy.  -->
-                                        <accountIcon:WinoFontIcon
-                                            AutomationProperties.AccessibilityView="Raw"
-                                            FontSize="14"
-                                            Glyph="&#xE71C;" />
-                                    </Button>
-                                </StackPanel>
-                                <Border
-                                    x:Name="PART_FocusUnderline"
-                                    Height="1"
-                                    Margin="14,0"
-                                    VerticalAlignment="Bottom"
-                                    Background="{ThemeResource WinoSearchBarFieldFocusedBorderBrush}"
-                                    CornerRadius="1"
-                                    IsHitTestVisible="False"
-                                    Visibility="Collapsed" />
-                            </Grid>
-                        </Border>
+                                        HorizontalAlignment="Left"
+                                        Canvas.ZIndex="1"
+                                        Orientation="Horizontal">
+                                        <StackPanel
+                                            x:Name="PART_HeaderHost"
+                                            Orientation="Horizontal"
+                                            Visibility="Collapsed">
+                                            <Button
+                                                x:Name="PART_HeaderButton"
+                                                AutomationProperties.AutomationId="WinoSearchBarHeaderButton"
+                                                Style="{StaticResource WinoSearchBarChipButtonStyle}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <TextBlock
+                                                        MaxWidth="140"
+                                                        VerticalAlignment="Center"
+                                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                                        Text="{TemplateBinding SelectedHeaderButtonTitle}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <accountIcon:WinoFontIcon
+                                                        VerticalAlignment="Center"
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        FontSize="8"
+                                                        Glyph="&#xE02A;" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Rectangle
+                                                Width="1"
+                                                Height="16"
+                                                Margin="6,0,0,0"
+                                                VerticalAlignment="Center"
+                                                Fill="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel
+                                        x:Name="PART_TrailingHost"
+                                        Margin="0,0,2,0"
+                                        HorizontalAlignment="Right"
+                                        Canvas.ZIndex="1"
+                                        Orientation="Horizontal">
+                                        <Button
+                                            x:Name="PART_ClearButton"
+                                            AutomationProperties.AutomationId="WinoSearchBarClearButton"
+                                            Style="{StaticResource WinoSearchBarInlineIconButtonStyle}"
+                                            Visibility="Collapsed">
+                                            <accountIcon:WinoFontIcon
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="10"
+                                                Glyph="&#xF008;" />
+                                        </Button>
+                                        <Grid
+                                            x:Name="PART_ReachHost"
+                                            Margin="2,0"
+                                            VerticalAlignment="Center">
+                                            <Border
+                                                x:Name="PART_ReachThumb"
+                                                Width="28"
+                                                Height="24"
+                                                HorizontalAlignment="Left"
+                                                Background="{ThemeResource WinoSearchBarThumbBrush}"
+                                                CornerRadius="12"
+                                                IsHitTestVisible="False" />
+                                            <StackPanel Orientation="Horizontal" Spacing="2">
+                                                <RadioButton
+                                                    x:Name="PART_LocalPill"
+                                                    AutomationProperties.AutomationId="WinoSearchBarLocalPill"
+                                                    Style="{StaticResource WinoSearchBarReachPillStyle}">
+                                                    <accountIcon:WinoFontIcon
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        FontSize="14"
+                                                        Glyph="&#xE054;" />
+                                                </RadioButton>
+                                                <RadioButton
+                                                    x:Name="PART_OnlinePill"
+                                                    AutomationProperties.AutomationId="WinoSearchBarOnlinePill"
+                                                    Style="{StaticResource WinoSearchBarReachPillStyle}">
+                                                    <accountIcon:WinoFontIcon
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        FontSize="14"
+                                                        Glyph="&#xE03D;" />
+                                                </RadioButton>
+                                                <RadioButton
+                                                    x:Name="PART_SmartPill"
+                                                    AutomationProperties.AutomationId="WinoSearchBarSmartPill"
+                                                    Style="{StaticResource WinoSearchBarReachPillStyle}">
+                                                    <accountIcon:WinoFontIcon
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        FontSize="14"
+                                                        Glyph="&#xE00A;" />
+                                                </RadioButton>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Button
+                                            x:Name="PART_FilterButton"
+                                            AutomationProperties.AutomationId="WinoSearchBarFilterButton"
+                                            Style="{StaticResource WinoSearchBarInlineIconButtonStyle}"
+                                            Visibility="Collapsed">
+                                            <!--  The filter glyph comes from the library's own WinoIcons.ttf copy.  -->
+                                            <accountIcon:WinoFontIcon
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="14"
+                                                Glyph="&#xE71C;" />
+                                        </Button>
+                                        <Button
+                                            x:Name="PART_SearchButton"
+                                            AutomationProperties.AutomationId="WinoSearchBarSearchButton"
+                                            Style="{StaticResource WinoSearchBarInlineIconButtonStyle}">
+                                            <accountIcon:WinoFontIcon
+                                                x:Name="PART_SearchIcon"
+                                                AutomationProperties.AccessibilityView="Raw"
+                                                FontSize="14"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                Glyph="&#xEA7D;" />
+                                        </Button>
+                                    </StackPanel>
+                                    <Border
+                                        x:Name="PART_FocusUnderline"
+                                        Height="2"
+                                        VerticalAlignment="Bottom"
+                                        Background="{ThemeResource WinoSearchBarFieldFocusedBorderBrush}"
+                                        IsHitTestVisible="False"
+                                        Visibility="Collapsed" />
+                                </Grid>
+                            </Border>
+                            <Grid x:Name="PART_SmartBorderHost" IsHitTestVisible="False" />
+                        </Grid>
                         <Button
                             x:Name="PART_CompactButton"
                             Width="32"
@@ -693,7 +785,7 @@
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="Disabled">
                                     <VisualState.Setters>
-                                        <Setter Target="PART_FieldBorder.Opacity" Value="0.55" />
+                                        <Setter Target="PART_Field.Opacity" Value="0.55" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -705,20 +797,35 @@
                                         <Setter Target="PART_FocusUnderline.Visibility" Value="Visible" />
                                     </VisualState.Setters>
                                 </VisualState>
-                                <!--  Online already outlines the whole field, so focus adds no underline on top of it.  -->
-                                <VisualState x:Name="FocusedOnline">
+                                <!--  Online and Smart already outline the whole field, so focus adds no underline on top of it.  -->
+                                <VisualState x:Name="FocusedOutlined">
                                     <VisualState.Setters>
                                         <Setter Target="PART_FieldBorder.Background" Value="{ThemeResource WinoSearchBarFieldFocusedBackgroundBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="ReachStates">
-                                <VisualState x:Name="Local" />
+                                <VisualState x:Name="Local">
+                                    <VisualState.Setters>
+                                        <Setter Target="PART_LocalPill.Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
                                 <VisualState x:Name="Online">
                                     <VisualState.Setters>
                                         <Setter Target="PART_OnlineTint.Visibility" Value="Visible" />
                                         <Setter Target="PART_FieldBorder.BorderBrush" Value="{ThemeResource WinoSearchBarOnlineBorderBrush}" />
                                         <Setter Target="PART_FieldBorder.BorderThickness" Value="1" />
+                                        <Setter Target="PART_ReachThumb.Background" Value="{ThemeResource WinoSearchBarOnlineBackgroundBrush}" />
+                                        <Setter Target="PART_OnlinePill.Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                                <VisualState x:Name="Smart">
+                                    <VisualState.Setters>
+                                        <Setter Target="PART_SmartTint.Visibility" Value="Visible" />
+                                        <Setter Target="PART_FieldBorder.BorderThickness" Value="0" />
+                                        <Setter Target="PART_ReachThumb.Background" Value="{ThemeResource WinoSearchBarSmartThumbBrush}" />
+                                        <Setter Target="PART_SmartPill.Foreground" Value="{ThemeResource WinoSearchBarSmartThumbForegroundBrush}" />
+                                        <Setter Target="PART_SearchIcon.Foreground" Value="{ThemeResource WinoSearchBarSmartBorderBrush}" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>

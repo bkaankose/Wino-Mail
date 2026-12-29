@@ -97,7 +97,8 @@ Color is semantic. Accent indicates primary action, selection, or focus. Success
 ### Shape and elevation
 
 - Use 4 epx rounding for controls and in-page backplates.
-- Use a fully rounded 16 epx radius for the compact 32 epx `WinoSearchBar`, matching the familiar Windows Settings search shape.
+- `WinoSearchBar` is a 32 epx field with 4 epx rounding and the search button at the far right, like the Microsoft Store search box. Only its icon pills (Local, Online, Smart) are round.
+- Search filter tags are 24 epx high with 4 epx rounding, a subtle fill and no outline.
 - Use 8 epx rounding for dialogs, flyouts, TeachingTips, and top-level containers.
 - Do not round edges where adjacent panels intentionally meet flush.
 - Let built-in controls provide their appropriate elevation. Shadows explain hierarchy; they are not decoration.

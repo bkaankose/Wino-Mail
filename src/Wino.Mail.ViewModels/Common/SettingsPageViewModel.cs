@@ -344,7 +344,7 @@ public partial class SettingsPageViewModel : CoreBaseViewModel, IShellMenuOwner
             case WinoPage.VoiceControlSettingsPage:
                 return Translator.VoiceControlSettings_Description;
             case WinoPage.VoiceBrainPage:
-                return Translator.VoiceBrain_Description;
+                return Translator.VoiceBrain_SharedDescription;
             case WinoPage.MailClassificationPage:
                 return Translator.IntelligenceSetup_PageDescription;
             case WinoPage.ProviderSelectionPage:

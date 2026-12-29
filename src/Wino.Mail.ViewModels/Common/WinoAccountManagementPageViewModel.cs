@@ -2,11 +2,13 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using Wino.Agent.Runtime.Brain;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
@@ -23,6 +25,7 @@ using Wino.Mail.Contracts.Intelligence;
 using Wino.Core.Domain.Messaging.Client.Navigation;
 using Wino.Core.Domain.Messaging.UI;
 using Wino.Mail.ViewModels.Common.Data;
+using Wino.Services.Assistant;
 
 namespace Wino.Mail.ViewModels.Common;
 
@@ -60,6 +63,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     private readonly IWinoStorePurchaseRedeemService? _storeRedeemService;
     private readonly IWinoAppStorePurchaseService? _appStorePurchases;
     private readonly IIntelligenceSetupService? _setupService;
+    private readonly IAgentRuntimeHost? _memory;
     private WinoStoreRedeemCandidate? _storeRedeemCandidate;
     private string _intelligencePolicyVersion = string.Empty;
     private WinoIntelligenceEntitlementState _entitlementState = WinoIntelligenceEntitlementState.SignedOut;
@@ -154,6 +158,10 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
     [ObservableProperty]
     public partial string AssistantHomeDescription { get; set; } = Translator.WinoIntelligence_Feature_Assistant_Description;
+
+    /// <summary>What the memory is for, how much is in it and whether it is backed up.</summary>
+    [ObservableProperty]
+    public partial string MemoryDescription { get; set; } = Translator.VoiceBrain_SharedDescription;
 
     [ObservableProperty]
     public partial string ConsentAcceptedText { get; set; } = string.Empty;
@@ -441,8 +449,10 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
                                                IMicrosoftStoreService? storeService = null,
                                                IWinoStorePurchaseRedeemService? storeRedeemService = null,
                                                IWinoAppStorePurchaseService? appStorePurchases = null,
-                                               IIntelligenceSetupService? setupService = null) : base(messenger)
+                                               IIntelligenceSetupService? setupService = null,
+                                               IAgentRuntimeHost? memory = null) : base(messenger)
     {
+        _memory = memory;
         _profileService = profileService;
         _dialogService = dialogService;
         _billingService = billingService;
@@ -621,6 +631,7 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
     public async Task InitializeAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
+        _ = RefreshMemoryDescriptionAsync();
         var forceProfileRefresh = parameters is WinoAccountManagementActivationReason.CheckoutCompleted;
         await LoadAsync(forceProfileRefresh: true, checkoutCompleted: forceProfileRefresh);
     }
@@ -965,6 +976,30 @@ public partial class WinoAccountManagementPageViewModel : CoreBaseViewModel,
 
     [RelayCommand]
     private void OpenMailClassification() => OpenIntelligenceSubPage(WinoPage.MailClassificationPage);
+
+    private async Task RefreshMemoryDescriptionAsync()
+    {
+        if (_memory is null || !IsVoiceControlAvailable)
+            return;
+
+        try
+        {
+            await _memory.EnsureInitializedAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger?.CaptureException(ex, nameof(RefreshMemoryDescriptionAsync));
+            return;
+        }
+
+        var count = _memory.Brain.Entries.Count(static entry => entry.DeletedAt is null && entry.Kind != BrainEntryKind.Declined);
+        var parts = new List<string> { Translator.VoiceBrain_SharedDescription };
+        if (count > 0)
+            parts.Add(count == 1 ? Translator.VoiceBrain_ItemCount_One : string.Format(CultureInfo.CurrentCulture, Translator.VoiceBrain_ItemCount, count));
+        if (_memory.Sync.Status is { IsEnabled: true, LastSyncedUtc: not null, Problem: BrainSyncProblem.None })
+            parts.Add(Translator.VoiceBrain_BackedUp);
+        await ExecuteUIThread(() => MemoryDescription = string.Join(" · ", parts));
+    }
 
     [RelayCommand]
     private void OpenVoiceBrain()

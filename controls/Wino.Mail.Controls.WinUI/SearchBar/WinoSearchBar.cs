@@ -15,21 +15,18 @@ using WinRT;
 namespace Wino.Mail.Controls.SearchBar;
 
 /// <summary>
-/// A reusable title-bar search field. The page's scope button (left) and filter button (right)
-/// appear inside the field while it has focus; the field then grows outward by their widths so the
-/// query itself does not move. Recent searches are shown through the AutoSuggestBox's own list.
+/// A reusable title-bar search field. The Local, Online and Smart pills select where the next search
+/// looks. The page's scope button (left) and filter button (right) appear inside the field while it has
+/// focus; the field then grows outward by their widths so the query itself does not move. Recent searches are shown through the AutoSuggestBox's own list.
 /// </summary>
 public sealed partial class WinoSearchBar : Control, IDisposable
 {
-    // Below this field width the reach button drops its label and keeps only its icon.
-    private const double ReachLabelMinFieldWidth = 340;
-
     // A click on the compact button that light-dismisses the popup must not reopen it straight away.
     private static readonly TimeSpan ReopenGuard = TimeSpan.FromMilliseconds(300);
 
     private readonly ObservableCollection<SearchBarHistoryEntry> _historyEntries = [];
     private Grid? _root;
-    private Border? _field;
+    private Grid? _field;
     private AutoSuggestBox? _input;
     private TextBox? _textBox;
     private FrameworkElement? _leadingHost;
@@ -37,9 +34,11 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     private FrameworkElement? _headerHost;
     private Button? _headerButton;
     private Button? _clearButton;
-    private ToggleButton? _reachButton;
-    private FontIcon? _reachIcon;
-    private TextBlock? _reachLabel;
+    private FrameworkElement? _reachHost;
+    private RadioButton? _localPill;
+    private RadioButton? _onlinePill;
+    private RadioButton? _smartPill;
+    private Button? _searchButton;
     private Button? _filterButton;
     private Button? _compactButton;
     private ContentControl? _compactHost;
@@ -49,6 +48,8 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     private object? _highlightedSuggestion;
     private string _typedText = string.Empty;
     private bool _showingHistory;
+    private bool _updatingPills;
+    private bool _movingPillByKey;
     private bool _hasFocus;
     private bool _disposed;
 
@@ -105,6 +106,31 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     [GeneratedDependencyProperty(DefaultValue = "Online")]
     public partial string OnlineText { get; set; }
 
+    /// <summary>True adds the Smart pill, for users with Wino Intelligence.</summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool IsSmartSearchAvailable { get; set; }
+
+    /// <summary>True runs a light around the Smart border while the host waits for the answer.</summary>
+    [GeneratedDependencyProperty(DefaultValue = false)]
+    public partial bool IsSearching { get; set; }
+
+    [GeneratedDependencyProperty(DefaultValue = "Smart")]
+    public partial string SmartText { get; set; }
+
+    /// <summary>Replaces <see cref="PlaceholderText"/> while Online is selected. Empty keeps the normal one.</summary>
+    [GeneratedDependencyProperty(DefaultValue = "")]
+    public partial string OnlinePlaceholderText { get; set; }
+
+    /// <summary>Replaces <see cref="PlaceholderText"/> while Smart is selected. Empty keeps the normal one.</summary>
+    [GeneratedDependencyProperty(DefaultValue = "")]
+    public partial string SmartPlaceholderText { get; set; }
+
+    [GeneratedDependencyProperty]
+    public partial Brush? SmartBorderBrush { get; set; }
+
+    [GeneratedDependencyProperty]
+    public partial Brush? SmartLightBrush { get; set; }
+
     [GeneratedDependencyProperty(DefaultValue = "Filter")]
     public partial string FilterText { get; set; }
 
@@ -131,6 +157,8 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     // TODO: The recent searches list is turned off for now. Set this to true to show it again.
     private const bool IsHistoryEnabled = false;
 
+    private bool IsSmart => Mode == SearchBarMode.Mail && IsSmartSearchAvailable && SearchReach == SearchBarReach.Smart;
+
     private bool AllowsHistory => IsHistoryEnabled && Mode != SearchBarMode.Settings;
 
     [DynamicWindowsRuntimeCast(typeof(Grid))]
@@ -138,9 +166,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     [DynamicWindowsRuntimeCast(typeof(AutoSuggestBox))]
     [DynamicWindowsRuntimeCast(typeof(FrameworkElement))]
     [DynamicWindowsRuntimeCast(typeof(Button))]
-    [DynamicWindowsRuntimeCast(typeof(ToggleButton))]
-    [DynamicWindowsRuntimeCast(typeof(FontIcon))]
-    [DynamicWindowsRuntimeCast(typeof(TextBlock))]
+    [DynamicWindowsRuntimeCast(typeof(RadioButton))]
     [DynamicWindowsRuntimeCast(typeof(ContentControl))]
     [DynamicWindowsRuntimeCast(typeof(Popup))]
     protected override void OnApplyTemplate()
@@ -150,16 +176,18 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         if (_disposed) return;
 
         _root = GetTemplateChild("PART_LayoutRoot") as Grid;
-        _field = GetTemplateChild("PART_FieldBorder") as Border;
+        _field = GetTemplateChild("PART_Field") as Grid;
         _input = GetTemplateChild("PART_AutoSuggestBox") as AutoSuggestBox;
         _leadingHost = GetTemplateChild("PART_LeadingHost") as FrameworkElement;
         _trailingHost = GetTemplateChild("PART_TrailingHost") as FrameworkElement;
         _headerHost = GetTemplateChild("PART_HeaderHost") as FrameworkElement;
         _headerButton = GetTemplateChild("PART_HeaderButton") as Button;
         _clearButton = GetTemplateChild("PART_ClearButton") as Button;
-        _reachButton = GetTemplateChild("PART_ReachButton") as ToggleButton;
-        _reachIcon = GetTemplateChild("PART_ReachIcon") as FontIcon;
-        _reachLabel = GetTemplateChild("PART_ReachLabel") as TextBlock;
+        _reachHost = GetTemplateChild("PART_ReachHost") as FrameworkElement;
+        _localPill = GetTemplateChild("PART_LocalPill") as RadioButton;
+        _onlinePill = GetTemplateChild("PART_OnlinePill") as RadioButton;
+        _smartPill = GetTemplateChild("PART_SmartPill") as RadioButton;
+        _searchButton = GetTemplateChild("PART_SearchButton") as Button;
         _filterButton = GetTemplateChild("PART_FilterButton") as Button;
         _compactButton = GetTemplateChild("PART_CompactButton") as Button;
         _compactHost = GetTemplateChild("PART_CompactFieldHost") as ContentControl;
@@ -168,7 +196,6 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         if (_input is not null)
         {
             _input.Text = Text;
-            _input.PlaceholderText = PlaceholderText;
             _input.TextChanged += OnInputTextChanged;
             _input.QuerySubmitted += OnQuerySubmitted;
             _input.SuggestionChosen += OnSuggestionChosen;
@@ -184,7 +211,6 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         {
             _field.GotFocus += OnFieldGotFocus;
             _field.LostFocus += OnFieldLostFocus;
-            _field.SizeChanged += OnFieldSizeChanged;
             _field.GettingFocus += OnFieldGettingFocus;
         }
 
@@ -192,7 +218,9 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         if (_trailingHost is not null) _trailingHost.SizeChanged += OnEdgeSizeChanged;
         if (_headerButton is not null) _headerButton.Click += OnHeaderClicked;
         if (_clearButton is not null) _clearButton.Click += OnClearClicked;
-        if (_reachButton is not null) _reachButton.Click += OnReachClicked;
+        if (_reachHost is not null) _reachHost.PreviewKeyDown += OnReachPreviewKeyDown;
+        foreach (var pill in Pills) pill.Checked += OnPillChecked;
+        if (_searchButton is not null) _searchButton.Click += OnSearchClicked;
         if (_filterButton is not null) _filterButton.Click += OnFilterClicked;
         if (_compactButton is not null) _compactButton.Click += OnCompactClicked;
         if (_popup is not null)
@@ -203,6 +231,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         }
 
         IsEnabledChanged += OnIsEnabledChanged;
+        AttachSmartBorder();
 
         RebuildHistory();
         UseSuggestionSource(history: false);
@@ -218,7 +247,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
 
     partial void OnPlaceholderTextChanged(string newValue)
     {
-        if (_input is not null) _input.PlaceholderText = newValue;
+        RefreshVisuals();
         ApplyInputName();
     }
 
@@ -243,7 +272,29 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         RefreshVisuals();
     }
 
-    partial void OnSearchReachChanged(SearchBarReach newValue) => RefreshVisuals();
+    partial void OnSearchReachChanged(SearchBarReach newValue)
+    {
+        if (_input is not null && _showingHistory && IsSmart)
+        {
+            _input.IsSuggestionListOpen = false;
+            UseSuggestionSource(history: false);
+        }
+
+        RefreshVisuals();
+    }
+
+    partial void OnIsSmartSearchAvailableChanged(bool newValue)
+    {
+        if (!newValue && SearchReach == SearchBarReach.Smart) SearchReach = SearchBarReach.DownloadedOnly;
+        RefreshVisuals();
+    }
+
+    partial void OnIsSearchingChanged(bool newValue) => RefreshSmartBorder(animate: false);
+    partial void OnSmartTextChanged(string newValue) => RefreshVisuals();
+    partial void OnOnlinePlaceholderTextChanged(string newValue) => RefreshVisuals();
+    partial void OnSmartPlaceholderTextChanged(string newValue) => RefreshVisuals();
+    partial void OnSmartBorderBrushChanged(Brush? newValue) => ApplySmartBorderColors();
+    partial void OnSmartLightBrushChanged(Brush? newValue) => ApplySmartBorderColors();
     partial void OnShowsScopeAndReachChanged(bool newValue) => RefreshVisuals();
     partial void OnIsCompactChanged(bool newValue) => RefreshLayout();
     partial void OnHeaderFlyoutPropertyChanged(DependencyPropertyChangedEventArgs e)
@@ -325,7 +376,8 @@ public sealed partial class WinoSearchBar : Control, IDisposable
 
     private void ShowHistoryIfEmpty()
     {
-        if (_input is null || !string.IsNullOrEmpty(_input.Text) || !AllowsHistory || !IsEnabled) return;
+        if (_input is null || !string.IsNullOrEmpty(_input.Text) || !IsEnabled) return;
+        if (IsSmart || !AllowsHistory) return;
         if (!_showingHistory) UseSuggestionSource(history: true);
         _input.IsSuggestionListOpen = _historyEntries.Count > 0;
     }
@@ -334,9 +386,11 @@ public sealed partial class WinoSearchBar : Control, IDisposable
     {
         var isMail = Mode == SearchBarMode.Mail;
         var online = isMail && SearchReach == SearchBarReach.IncludeServer;
-        var reachText = online ? OnlineText : LocalText;
+        var smart = IsSmart;
+        var reachPlaceholder = smart ? SmartPlaceholderText : online ? OnlinePlaceholderText : string.Empty;
+        if (_input is not null) _input.PlaceholderText = string.IsNullOrEmpty(reachPlaceholder) ? PlaceholderText : reachPlaceholder;
 
-        if (_headerHost is not null) _headerHost.Visibility = _hasFocus && ShowsScopeAndReach && HeaderFlyout is not null ? Visibility.Visible : Visibility.Collapsed;
+        if (_headerHost is not null) _headerHost.Visibility = _hasFocus && !smart && ShowsScopeAndReach && HeaderFlyout is not null ? Visibility.Visible : Visibility.Collapsed;
         if (_headerButton is not null)
         {
             AutomationProperties.SetName(_headerButton, SelectedHeaderButtonTitle);
@@ -350,27 +404,52 @@ public sealed partial class WinoSearchBar : Control, IDisposable
             ToolTipService.SetToolTip(_clearButton, ClearText);
         }
 
-        if (_reachButton is not null)
-        {
-            _reachButton.Visibility = _hasFocus && isMail && ShowsScopeAndReach ? Visibility.Visible : Visibility.Collapsed;
-            _reachButton.IsChecked = online;
-            AutomationProperties.SetName(_reachButton, reachText);
-            ToolTipService.SetToolTip(_reachButton, reachText);
-        }
+        if (_reachHost is not null) _reachHost.Visibility = isMail && ShowsScopeAndReach ? Visibility.Visible : Visibility.Collapsed;
+        if (_smartPill is not null) _smartPill.Visibility = IsSmartSearchAvailable ? Visibility.Visible : Visibility.Collapsed;
+        _updatingPills = true;
+        RefreshPill(_localPill, LocalText, !online && !smart);
+        RefreshPill(_onlinePill, OnlineText, online);
+        RefreshPill(_smartPill, SmartText, smart);
+        _updatingPills = false;
 
-        if (_reachIcon is not null) _reachIcon.Glyph = online ? WinoIconCodes.Globe : WinoIconCodes.Desktop;
-        if (_reachLabel is not null) _reachLabel.Text = reachText;
+        if (_searchButton is not null)
+        {
+            AutomationProperties.SetName(_searchButton, SearchButtonText);
+            ToolTipService.SetToolTip(_searchButton, SearchButtonText);
+        }
 
         if (_filterButton is not null)
         {
-            _filterButton.Visibility = _hasFocus && FilterFlyout is not null ? Visibility.Visible : Visibility.Collapsed;
+            _filterButton.Visibility = _hasFocus && !smart && FilterFlyout is not null ? Visibility.Visible : Visibility.Collapsed;
             AutomationProperties.SetName(_filterButton, FilterText);
             ToolTipService.SetToolTip(_filterButton, FilterText);
         }
 
         VisualStateManager.GoToState(this, IsEnabled ? "Normal" : "Disabled", useTransitions);
-        VisualStateManager.GoToState(this, !_hasFocus ? "Unfocused" : online ? "FocusedOnline" : "Focused", useTransitions);
-        VisualStateManager.GoToState(this, online ? "Online" : "Local", useTransitions);
+        VisualStateManager.GoToState(this, !_hasFocus ? "Unfocused" : online || smart ? "FocusedOutlined" : "Focused", useTransitions);
+        VisualStateManager.GoToState(this, smart ? "Smart" : online ? "Online" : "Local", useTransitions);
+        MoveReachThumb(smart ? 2 : online ? 1 : 0, useTransitions);
+        RefreshSmartBorder(useTransitions);
+    }
+
+    private IEnumerable<RadioButton> Pills
+    {
+        get
+        {
+            if (_localPill is not null) yield return _localPill;
+            if (_onlinePill is not null) yield return _onlinePill;
+            if (_smartPill is not null) yield return _smartPill;
+        }
+    }
+
+    // One tab stop for the group; the arrow keys move inside it.
+    private static void RefreshPill(RadioButton? pill, string text, bool isSelected)
+    {
+        if (pill is null) return;
+        pill.IsChecked = isSelected;
+        pill.IsTabStop = isSelected;
+        AutomationProperties.SetName(pill, text);
+        ToolTipService.SetToolTip(pill, text);
     }
 
     /// <summary>Compact mode shows only an icon; the field itself moves into a popup under it.</summary>
@@ -418,18 +497,8 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         RefreshVisuals();
     }
 
-    private void OnFieldSizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        // Measured on the control, not the field: the field widens on focus, and a label that
-        // appeared then would push the query aside.
-        var width = IsCompact ? e.NewSize.Width : ActualWidth;
-        if (_reachLabel is not null)
-            _reachLabel.Visibility = width < ReachLabelMinFieldWidth ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    // The scope, reach and filter buttons show only while the field has focus, so Shift+Tab into the field would land
-    // on the input and skip the buttons after it. They are shown first and Shift+Tab lands on the last one, which keeps
-    // Shift+Tab on the same stops as Tab.
+    // The scope and filter buttons show only while the field has focus. They are shown before Shift+Tab lands on the
+    // last button, so that Shift+Tab visits the same stops as Tab.
     private void OnFieldGettingFocus(UIElement sender, GettingFocusEventArgs args)
     {
         if (_hasFocus ||
@@ -444,11 +513,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         _hasFocus = true;
         RefreshVisuals();
 
-        Control? last = _filterButton is { Visibility: Visibility.Visible } ? _filterButton
-            : _reachButton is { Visibility: Visibility.Visible } ? _reachButton
-            : _clearButton is { Visibility: Visibility.Visible } ? _clearButton
-            : _headerHost is { Visibility: Visibility.Visible } ? _headerButton
-            : null;
+        Control? last = _searchButton;
 
         if (last is null || args.TrySetNewFocusedElement(last))
             return;
@@ -490,7 +555,7 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         }
 
         if (_textBox is null) return;
-        var left = _leadingHost is null ? 0 : _leadingHost.Margin.Left + _leadingHost.ActualWidth;
+        var left = _leadingHost is null ? 0 : _leadingHost.Margin.Left + _leadingHost.ActualWidth + 8;
         var right = _trailingHost is null ? 0 : _trailingHost.Margin.Right + _trailingHost.ActualWidth;
         _textBox.Padding = new Thickness(left, 0, Math.Max(12, right + 4), 0);
     }
@@ -554,16 +619,21 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         var query = (historyEntry?.Text ?? args.QueryText).Trim();
         if (query.Length == 0) return;
 
-        if (sender.Text != query) sender.Text = query;
-        sender.IsSuggestionListOpen = false;
+        var origin = historyEntry is not null
+            ? SearchBarSubmissionOrigin.History
+            : chosen is null ? SearchBarSubmissionOrigin.KeyboardOrQueryIcon : SearchBarSubmissionOrigin.Suggestion;
+        Submit(sender, query, historyEntry is null ? chosen : null, origin);
+    }
+
+    private void Submit(AutoSuggestBox input, string query, object? chosenSuggestion, SearchBarSubmissionOrigin origin)
+    {
+        if (input.Text != query) input.Text = query;
+        input.IsSuggestionListOpen = false;
 
         // Hosts record the query in their history, and a change to the list on screen would reopen it.
         if (_showingHistory) UseSuggestionSource(history: false);
 
-        var origin = historyEntry is not null
-            ? SearchBarSubmissionOrigin.History
-            : chosen is null ? SearchBarSubmissionOrigin.KeyboardOrQueryIcon : SearchBarSubmissionOrigin.Suggestion;
-        SearchSubmitted?.Invoke(this, new SearchBarSubmittedEventArgs(query, historyEntry is null ? chosen : null, origin, Mode, SearchReach));
+        SearchSubmitted?.Invoke(this, new SearchBarSubmittedEventArgs(query, chosenSuggestion, origin, Mode, SearchReach));
 
         if (IsCompact && _popup is not null) _popup.IsOpen = false;
     }
@@ -596,11 +666,48 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         ShowHistoryIfEmpty();
     }
 
-    // The toggle only changes where the next search looks; typing continues in the field.
-    private void OnReachClicked(object sender, RoutedEventArgs e)
+    // A pill only changes where the next search looks. The query stays, and typing continues in the field.
+    private void OnPillChecked(object sender, RoutedEventArgs e)
     {
-        SearchReach = _reachButton?.IsChecked == true ? SearchBarReach.IncludeServer : SearchBarReach.DownloadedOnly;
+        if (_updatingPills) return;
+        SearchReach = ReferenceEquals(sender, _smartPill) ? SearchBarReach.Smart
+            : ReferenceEquals(sender, _onlinePill) ? SearchBarReach.IncludeServer
+            : SearchBarReach.DownloadedOnly;
+
+        if (_movingPillByKey) return;
         _input?.Focus(FocusState.Programmatic);
+        ShowHistoryIfEmpty();
+    }
+
+    private void OnReachPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key is not (VirtualKey.Left or VirtualKey.Right or VirtualKey.Up or VirtualKey.Down)) return;
+        e.Handled = true;
+
+        var pills = Pills.Where(pill => pill.Visibility == Visibility.Visible).ToList();
+        var current = pills.FindIndex(pill => pill.IsChecked == true);
+        if (current < 0) return;
+        var step = e.Key is VirtualKey.Right or VirtualKey.Down ? 1 : -1;
+        if (FlowDirection == FlowDirection.RightToLeft && e.Key is (VirtualKey.Left or VirtualKey.Right)) step = -step;
+        var next = pills[(current + step + pills.Count) % pills.Count];
+
+        _movingPillByKey = true;
+        next.IsChecked = true;
+        _movingPillByKey = false;
+        next.Focus(FocusState.Keyboard);
+    }
+
+    private void OnSearchClicked(object sender, RoutedEventArgs e)
+    {
+        if (_input is null) return;
+        var query = _input.Text.Trim();
+        if (query.Length == 0)
+        {
+            _input.Focus(FocusState.Programmatic);
+            return;
+        }
+
+        Submit(_input, query, null, SearchBarSubmissionOrigin.KeyboardOrQueryIcon);
     }
 
     private void OnHeaderClicked(object sender, RoutedEventArgs e)
@@ -640,7 +747,6 @@ public sealed partial class WinoSearchBar : Control, IDisposable
         {
             _field.GotFocus -= OnFieldGotFocus;
             _field.LostFocus -= OnFieldLostFocus;
-            _field.SizeChanged -= OnFieldSizeChanged;
             _field.GettingFocus -= OnFieldGettingFocus;
         }
 
@@ -650,7 +756,10 @@ public sealed partial class WinoSearchBar : Control, IDisposable
 
         if (_headerButton is not null) _headerButton.Click -= OnHeaderClicked;
         if (_clearButton is not null) _clearButton.Click -= OnClearClicked;
-        if (_reachButton is not null) _reachButton.Click -= OnReachClicked;
+        if (_reachHost is not null) _reachHost.PreviewKeyDown -= OnReachPreviewKeyDown;
+        foreach (var pill in Pills) pill.Checked -= OnPillChecked;
+        if (_searchButton is not null) _searchButton.Click -= OnSearchClicked;
+        DetachSmartBorder();
         if (_filterButton is not null) _filterButton.Click -= OnFilterClicked;
         if (_compactButton is not null) _compactButton.Click -= OnCompactClicked;
         if (_popup is not null) _popup.Closed -= OnPopupClosed;

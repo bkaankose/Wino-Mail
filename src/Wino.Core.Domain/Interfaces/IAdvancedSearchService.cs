@@ -20,6 +20,12 @@ public interface IAdvancedSearchService
     /// <summary>Runs a query against the index and returns ranked mail of the given folders, best first.</summary>
     Task<AdvancedSearchResult> SearchAsync(AdvancedSearchRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Finds mail with any of the words, best match first, without the query parser and the recency ranking.</summary>
+    Task<AdvancedSearchResult> SearchWordsAsync(AdvancedSearchWordsRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>The senders a name can mean, the one with the most mail first; empty when the index cannot be read.</summary>
+    Task<IReadOnlyList<AdvancedSearchSender>> FindSendersAsync(AdvancedSearchSendersRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>Which of the account's files have an entry in the index; empty when the index cannot be read.</summary>
     Task<IReadOnlyCollection<Guid>> GetIndexedFileIdsAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default);
 

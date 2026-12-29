@@ -59,8 +59,12 @@ public sealed class BrainSync : IAsyncDisposable
         }
     }
 
-    /// <summary>Turns sync on with <paramref name="password"/>: derives the key, then uploads or merges with the server copy.</summary>
-    public async Task EnableAsync(string password, CancellationToken ct)
+    /// <summary>Whether the server has a copy; asked while sync is off, so that a new device can offer to restore it.</summary>
+    public async Task<bool> HasServerCopyAsync(CancellationToken ct)
+        => await _transport.GetRevisionAsync(ct).ConfigureAwait(false) is not null;
+
+    /// <summary>Turns sync on with <paramref name="password"/>: derives the key, then uploads or merges with the server copy, or overwrites it.</summary>
+    public async Task EnableAsync(string password, CancellationToken ct, bool replaceServerCopy = false)
     {
         var parameters = BrainCrypto.CreateParameters();
         var key = await BrainCrypto.DeriveKeyAsync(password, parameters, ct).ConfigureAwait(false);
@@ -74,12 +78,13 @@ public sealed class BrainSync : IAsyncDisposable
                 Save();
             }
 
-            await ReconcileAsync(password, ct).ConfigureAwait(false);
+            if (replaceServerCopy) await UploadAsync(null, ct).ConfigureAwait(false);
+            else await ReconcileAsync(password, ct).ConfigureAwait(false);
         }
         finally { _gate.Release(); }
     }
 
-    /// <summary>Answers <see cref="BrainSyncProblem.WrongPassword"/> with the password of the server copy: opens it, merges and re-encrypts with this device's key.</summary>
+    /// <summary>Answers <see cref="BrainSyncProblem.WrongPassword"/> with the password of the server copy: opens it, merges and keeps its key.</summary>
     public async Task EnterPasswordAsync(string password, CancellationToken ct)
     {
         await _gate.WaitAsync(ct).ConfigureAwait(false);
@@ -281,10 +286,12 @@ public sealed class BrainSync : IAsyncDisposable
         }
 
         BrainDocument remote;
+        BrainKeyParameters parameters;
+        byte[]? key;
         try
         {
             var header = BrainCrypto.ReadHeader(blob.Bytes);
-            byte[]? key;
+            parameters = header.Parameters;
             lock (_stateLock) key = _state!.Parameters.SameAs(header.Parameters) ? _key : null;
             if (key is null)
             {
@@ -308,6 +315,17 @@ public sealed class BrainSync : IAsyncDisposable
         {
             SetProblem(BrainSyncProblem.InvalidServerCopy);
             return false;
+        }
+
+        // The password opened a copy another device made: this device takes its key, or its upload would lock that device out.
+        lock (_stateLock)
+        {
+            if (!_state!.Parameters.SameAs(parameters))
+            {
+                _key = key;
+                _state.Parameters = parameters;
+                Save();
+            }
         }
 
         var local = _brain.Export();

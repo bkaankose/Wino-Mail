@@ -152,6 +152,15 @@ public sealed class AdvancedSearchService : IAdvancedSearchService, IAdvancedSea
     /// </summary>
     public AdvancedSearchResult Search(AdvancedSearchRequest request, CancellationToken cancellationToken = default) => _query.Search(request, cancellationToken);
 
+    public Task<AdvancedSearchResult> SearchWordsAsync(AdvancedSearchWordsRequest request, CancellationToken cancellationToken = default)
+    {
+        StartIndexing();
+        return Task.Run(() => _query.SearchWords(request, cancellationToken), cancellationToken);
+    }
+
+    public Task<IReadOnlyList<AdvancedSearchSender>> FindSendersAsync(AdvancedSearchSendersRequest request, CancellationToken cancellationToken = default)
+        => _query.FindSendersAsync(request, cancellationToken);
+
     public Task<IReadOnlyList<MailFacts>> GetAsync(Guid accountId, IReadOnlyList<Guid> fileIds, CancellationToken cancellationToken = default)
         => _query.ReadFactsAsync(accountId, fileIds, cancellationToken);
 

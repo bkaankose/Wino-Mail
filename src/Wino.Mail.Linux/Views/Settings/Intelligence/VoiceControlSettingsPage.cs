@@ -44,11 +44,10 @@ internal sealed class VoiceControlSettingsPage(VoiceControlSettingsPageViewModel
         var howYouAsk = AddGroup(Translator.VoiceControlSettings_HowYouAsk_Header, BuildShortcuts());
         howYouAsk.AddRange(BuildMicrophone());
 
-        var brain = Settings.Command(Translator.VoiceBrain_Title, Translator.VoiceBrain_Description, WinoIconGlyph.Lightbulb, vm.OpenVoiceBrainCommand);
         var autoConfirm = Settings.Switch(vm, Translator.VoiceControlSettings_AutoConfirm_Title, Translator.VoiceControlSettings_AutoConfirm_Description, WinoIconGlyph.Shield,
             nameof(vm.IsAutoConfirmEnabled), static s => s.IsAutoConfirmEnabled, static (s, v) => s.IsAutoConfirmEnabled = v);
         Settings.Enabled(autoConfirm, vm, nameof(vm.IsVoiceControlEnabled), static s => s.IsVoiceControlEnabled);
-        var howWinoAnswers = AddGroup(Translator.VoiceControlSettings_HowWinoAnswers_Header, brain, autoConfirm);
+        var howWinoAnswers = AddGroup(Translator.VoiceControlSettings_HowWinoAnswers_Header, autoConfirm);
 
         foreach (var group in new[] { top, howYouAsk, howWinoAnswers })
             Settings.Visible(group.Root, vm, nameof(vm.IsAvailable), static s => s.IsAvailable);

@@ -72,6 +72,8 @@ public sealed partial class TurnResolver
 
     // ---- targets -------------------------------------------------------------------------------------------------
 
+    private bool FollowsQuestion => _ctx.Turns(Now).LastOrDefault(static t => t.Plan is not null)?.Plan!.Steps.Any(static s => s.Args is StepArgs.MailQuestionArgs) == true;
+
     private async Task<(StepTarget Target, int? Count)> ResolveTargetAsync(AssistantStep step, AgentAction action, AccountScope scope, CancellationToken ct)
     {
         var item = Item(step);
@@ -107,7 +109,8 @@ public sealed partial class TurnResolver
             if (touched.Count == 0)
             {
                 // A pronoun with nothing to bind to needs the previous request; a terse action word stands on its own as a query.
-                if (item is { By: AssistantRefBy.Pronoun }) throw new TurnMessageException(AgentMessageKind.NeedsPreviousRequest, SaidAs(item));
+                // After a question the mails on screen are the answer's, which the runtime does not know: never act on every mail instead.
+                if (item is { By: AssistantRefBy.Pronoun } || FollowsQuestion) throw new TurnMessageException(AgentMessageKind.NeedsPreviousRequest, item is null ? null : SaidAs(item));
             }
             else return PartOf(step, kind, touched);
         }

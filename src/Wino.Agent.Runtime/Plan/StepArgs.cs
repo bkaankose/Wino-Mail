@@ -109,6 +109,9 @@ public abstract record StepArgs
         public bool Deletes => Actions.Any(a => a.Type is MailFilterActionType.SoftDelete or MailFilterActionType.HardDelete);
     }
 
+    /// <summary>A question for Smart Search, in the user's words. The answer comes from the mails; the step names none itself.</summary>
+    public sealed record MailQuestionArgs(string Question) : StepArgs;
+
     /// <summary>One app setting switched on or off.</summary>
     public sealed record SettingArgs(AgentSetting Setting, bool Enabled) : StepArgs;
 

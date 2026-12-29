@@ -188,6 +188,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(RemoteContentRuleViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(SemanticIndexRangeBucketViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(TaskStepViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(SmartSearchPersonItem))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<SmartSearchPersonItem>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(VoiceBrainFactItem))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WelcomeWizardContext))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(WinoIntelligenceHeaderPresenter))]

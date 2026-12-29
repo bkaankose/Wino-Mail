@@ -104,7 +104,7 @@ public sealed partial class AppDelegate
         await ShowWinoAsync(WinoApplicationMode.Mail);
         var shell = _services!.GetRequiredService<MailAppShellViewModel>();
         Task? navigated = null;
-        await _dispatcher.ExecuteOnUIThread(() => navigated = NavigateVoiceSearchFolderAsync(shell, account, folders));
+        await _dispatcher.ExecuteOnUIThread(() => navigated = NavigateVoiceSearchFolderAsync(shell, account, folders, criteria));
         if (navigated is not null)
             await navigated;
 
@@ -112,8 +112,12 @@ public sealed partial class AppDelegate
     }
 
     /// <summary>The list loads the folder before it can search it; a search sent earlier would be replaced by the load.</summary>
-    private static async Task NavigateVoiceSearchFolderAsync(MailAppShellViewModel shell, MailAccount account, IReadOnlyList<IMailItemFolder> folders)
+    private static async Task NavigateVoiceSearchFolderAsync(MailAppShellViewModel shell, MailAccount account, IReadOnlyList<IMailItemFolder> folders, MailSearchCriteria criteria)
     {
+        // A question covers every account, so the folder on screen stays.
+        if (criteria.ExecutionMode == SearchMode.Smart && shell.SelectedMenuItem is IBaseFolderMenuItem)
+            return;
+
         if (shell.MenuItems.TryGetAccountMenuItem(account.Id, out IAccountMenuItem accountMenuItem))
             await shell.ChangeLoadedAccountAsync(accountMenuItem, navigateInbox: false);
 

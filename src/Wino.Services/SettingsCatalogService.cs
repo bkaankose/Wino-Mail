@@ -73,7 +73,7 @@ public sealed class SettingsCatalogService(IPlatformCapabilities capabilities, I
         if (page == WinoPage.RemoteContentRulesPage) return Translator.RemoteContentRules_Description;
         if (page == WinoPage.CustomNotificationSoundsPage) return Translator.NotificationSettings_Mail_Custom_Description;
         if (page == WinoPage.OnDeviceAiPage) return Translator.OnDeviceAi_Description;
-        if (page == WinoPage.VoiceBrainPage) return Translator.VoiceBrain_Description;
+        if (page == WinoPage.VoiceBrainPage) return Translator.VoiceBrain_SharedDescription;
         if (page == WinoPage.VoiceControlSettingsPage) return Translator.VoiceControlSettings_Description;
         return SettingsCatalog.RootPage(page) == page ? RootDescription(page) : string.Empty;
     }

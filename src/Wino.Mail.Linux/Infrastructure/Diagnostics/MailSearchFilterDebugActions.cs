@@ -29,8 +29,7 @@ internal static class MailSearchFilterDebugActions
         switch (command)
         {
             case "open":
-                var token = view.DebugScopeBar is { IsFiltersVisible: true } bar && bar.Root.GetVisible() ? bar.FiltersButton : null;
-                view.ShowSearchFilters(token ?? view.DebugFilterAnchor ?? throw new InvalidOperationException("No anchor."));
+                view.ShowSearchFilters(view.DebugFilterAnchor ?? throw new InvalidOperationException("No anchor."));
                 break;
             case "state":
             {

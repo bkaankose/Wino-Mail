@@ -59,6 +59,9 @@ internal sealed class ShellSearchSuggestionList : IDisposable
         Position(anchor);
     }
 
+    /// <summary>Follows <paramref name="anchor"/> to its new place.</summary>
+    public void Reposition(NSView anchor) => Position(anchor);
+
     /// <summary>Moves the highlight by <paramref name="delta"/> rows (wrapping). False when the list is closed.</summary>
     public bool Move(int delta)
     {
@@ -214,6 +217,7 @@ internal sealed class ShellSearchSuggestionList : IDisposable
     {
         private readonly NSTextField _title;
         private readonly NSTextField? _subtitle;
+        private readonly NSColor? _glyphTint;
         private bool _highlighted;
 
         public RowView(ShellSearchSuggestion suggestion, double height)
@@ -225,7 +229,11 @@ internal sealed class ShellSearchSuggestionList : IDisposable
             Layer!.CornerRadius = 5;
 
             var children = new List<NSView>();
-            if (suggestion.Leading is { } leading) children.Add(leading);
+            if (suggestion.Leading is { } leading)
+            {
+                children.Add(leading);
+                _glyphTint = (leading as WinoIconView)?.Tint;
+            }
             else if (suggestion.Image is { } image)
             {
                 var imageView = new NSImageView { Image = image, TranslatesAutoresizingMaskIntoConstraints = false };
@@ -279,6 +287,7 @@ internal sealed class ShellSearchSuggestionList : IDisposable
                 // The selected-content colour follows the accent and stays legible in light and dark mode.
                 var text = value ? NSColor.SelectedMenuItemText : WinoStyle.PrimaryText;
                 _title.TextColor = text;
+                if (_glyphTint is not null && Suggestion.Leading is WinoIconView glyph) glyph.Tint = value ? text : _glyphTint;
                 if (_subtitle is not null) _subtitle.TextColor = value ? NSColor.SelectedMenuItemText.ColorWithAlphaComponent((nfloat)0.85) : WinoStyle.SecondaryText;
             }
         }

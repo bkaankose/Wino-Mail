@@ -72,9 +72,6 @@ public partial class VoiceControlSettingsPageViewModel : CoreBaseViewModel,
         Access = ToAccess(entitlementService.CurrentEntitlement);
     }
 
-    [RelayCommand]
-    private void OpenVoiceBrain() => Navigate(WinoPage.VoiceBrainPage);
-
     public IPreferencesService PreferencesService { get; }
 
     public ObservableCollection<MicrophoneOption> Microphones { get; } = [];
