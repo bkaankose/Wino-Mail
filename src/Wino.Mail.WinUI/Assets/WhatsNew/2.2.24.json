@@ -15,6 +15,12 @@
       "description": "Let Claude, ChatGPT and other AI apps on your computer find mail, write drafts and plan events in Wino. Wino asks you before anything goes to another person. It's free, and you turn it on in Settings > General > MCP Server."
     },
     {
+      "image": "short-summary-on-your-device.png",
+      "platforms": ["windows", "macos"],
+      "title": "Short summary on your device",
+      "description": "Open a mail and read what it is about in one line. The AI model of your own Copilot+ PC or Mac writes it, so no mail leaves your device. It's free, and you find it in Settings > General > On-Device AI."
+    },
+    {
       "image": "sign-and-encrypt-with-openpgp.png",
       "platforms": ["windows", "macos", "linux"],
       "title": "Sign and encrypt with OpenPGP",
