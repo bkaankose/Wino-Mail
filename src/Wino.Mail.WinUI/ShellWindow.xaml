@@ -524,7 +524,7 @@
             Title="{x:Bind domain:Translator.OnDeviceAi_Tip_Title, Mode=OneTime}"
             Grid.RowSpan="2"
             ActionButtonClick="DeviceAiTipActionClicked"
-            ActionButtonContent="{x:Bind domain:Translator.OnDeviceAi_Tip_Open, Mode=OneTime}"
+            ActionButtonContent="{x:Bind domain:Translator.AiFeatures_Open, Mode=OneTime}"
             AutomationProperties.AutomationId="ShellDeviceAiTip"
             Closed="DeviceAiTipClosed"
             IsLightDismissEnabled="False"

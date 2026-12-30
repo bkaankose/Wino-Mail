@@ -78,10 +78,6 @@ public sealed partial class ShellWindow
     {
         sender.IsOpen = false;
 
-        NavigationService.Navigate(WinoPage.SettingsPage, new SettingsPageActivationContext(WinoPage.AppPreferencesPage, new SettingsNavigationRoute(new[]
-        {
-            new SettingsNavigationRouteStep(SettingsNavigationInfoProvider.GetPageTitle(WinoPage.AppPreferencesPage), WinoPage.AppPreferencesPage),
-            new SettingsNavigationRouteStep(Translator.OnDeviceAi_Title, WinoPage.OnDeviceAiPage)
-        })));
+        NavigationService.Navigate(WinoPage.SettingsPage, WinoPage.AiFeaturesPage);
     }
 }

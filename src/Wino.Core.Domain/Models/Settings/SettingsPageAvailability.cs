@@ -21,7 +21,7 @@ public static class SettingsPageAvailability
     /// The full platform rule: besides S/MIME, the Companion page needs a tray
     /// or menu bar companion, Widgets / Live Tiles needs Windows widgets and tiles, Keyboard shortcuts needs hardware keyboard shortcut handling, Backup and restore needs
     /// backup files the platform can save and open by path, App lock needs the platform lock prompt and secure storage, and
-    /// Accessibility needs a head that implements Accessibility mode. MCP Server needs a head with its approval window.
+    /// Accessibility needs a head that implements Accessibility mode. AI Features needs on-device AI or the MCP server.
     /// </summary>
     public static bool IsAvailable(WinoPage page, IPlatformCapabilities capabilities) => page switch
     {
@@ -33,9 +33,8 @@ public static class SettingsPageAvailability
         WinoPage.BackupRestorePage => capabilities.FileBackup,
         WinoPage.AppLockPage => capabilities.AppLock,
         WinoPage.CommandPaletteSettingsPage => capabilities.CommandPalette,
-        WinoPage.OnDeviceAiPage => capabilities.LocalAi || capabilities.DeviceTextModel,
+        WinoPage.AiFeaturesPage => capabilities.LocalAi || capabilities.DeviceTextModel || capabilities.McpServer,
         WinoPage.AccessibilityPage => capabilities.AccessibilityMode,
-        WinoPage.McpServerPage => capabilities.McpServer,
         WinoPage.SharedMailboxesPage => capabilities.SharedMailboxSettings,
         WinoPage.VirtualFoldersPage => capabilities.VirtualFolders,
         WinoPage.VirtualFolderEditorPage => capabilities.VirtualFolders,

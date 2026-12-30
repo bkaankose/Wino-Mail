@@ -20,14 +20,14 @@ namespace Wino.Mail.ViewModels.DeviceAi;
 /// Settings › General › On-Device AI: Wino's own local models (Wino Pro) and the free features of the operating system's
 /// text model, with the reason at the top when that model cannot be used.
 /// </summary>
-public partial class OnDeviceAiPageViewModel : CoreBaseViewModel
+public partial class OnDeviceAiSettingsViewModel : CoreBaseViewModel
 {
     private readonly IPreferencesService _preferences;
     private readonly IPlatformCapabilities _capabilities;
     private readonly ILocalAiAvailability _localAi;
     private readonly IDeviceAiService _deviceAi;
 
-    public OnDeviceAiPageViewModel(
+    public OnDeviceAiSettingsViewModel(
         IMessenger messenger,
         IPreferencesService preferences,
         IPlatformCapabilities capabilities,
@@ -73,10 +73,6 @@ public partial class OnDeviceAiPageViewModel : CoreBaseViewModel
     }
 
     public DeviceTextModelKind DeviceModelKind => _deviceAi.Kind;
-
-    public string DeviceSectionTitle => _deviceAi.Kind == DeviceTextModelKind.AppleIntelligence
-        ? Translator.OnDeviceAi_Apple_Section
-        : Translator.OnDeviceAi_Windows_Section;
 
     public string DeviceSwitchTitle => _deviceAi.Kind == DeviceTextModelKind.AppleIntelligence
         ? Translator.OnDeviceAi_Apple_Enable_Title
@@ -170,11 +166,11 @@ public partial class OnDeviceAiPageViewModel : CoreBaseViewModel
         }
         catch (Exception exception)
         {
-            Log.Error(exception, "The On-Device AI page could not read its state");
+            Log.Error(exception, "The on-device AI settings could not read its state");
         }
     }
 
-    public async Task InitializeNavigationAsync(NavigationMode mode, object? parameters)
+    private async Task InitializeNavigationAsync(NavigationMode mode, object? parameters)
     {
         base.OnNavigatedTo(mode, parameters);
         Detach();

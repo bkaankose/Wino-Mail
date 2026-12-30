@@ -50,7 +50,7 @@ internal sealed class DeviceAiTipViewController : NSViewController
 
         var message = WinoStyle.Label(Translator.OnDeviceAi_Tip_Message, WinoStyle.Body, WinoStyle.SecondaryText, 0);
         _dontAsk.TranslatesAutoresizingMaskIntoConstraints = false;
-        var open = _open = new NSButton { Title = Translator.OnDeviceAi_Tip_Open, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
+        var open = _open = new NSButton { Title = Translator.AiFeatures_Open, BezelStyle = NSBezelStyle.Rounded, TranslatesAutoresizingMaskIntoConstraints = false };
         open.Activated += (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty);
 
         var stack = WinoLayout.VStack(10, header, message, _dontAsk, open);

@@ -41,7 +41,7 @@ internal static class McpDebugActions
         switch (arguments)
         {
             case ["open"]:
-                await provider.GetRequiredService<ISettingsWindowPresenter>().ShowAsync(WinoPage.McpServerPage, null);
+                await provider.GetRequiredService<ISettingsWindowPresenter>().ShowAsync(WinoPage.AiFeaturesPage, null);
                 return true;
             case ["key", var path]:
                 var key = provider.GetRequiredService<IMcpServerSettings>().AddApp("Debug check");
@@ -54,7 +54,7 @@ internal static class McpDebugActions
                 return false;
         }
 
-        var page = McpServerPage.DebugCurrent ?? throw new InvalidOperationException("The page is not open.");
+        var page = AiFeaturesPage.DebugCurrent ?? throw new InvalidOperationException("The page is not open.");
         var vm = page.DebugViewModel;
         switch (arguments)
         {

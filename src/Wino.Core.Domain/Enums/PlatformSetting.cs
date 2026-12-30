@@ -40,5 +40,8 @@ public enum PlatformSetting
     LocalAi,
 
     /// <summary>The switches for the operating system's own text model.</summary>
-    DeviceTextModel
+    DeviceTextModel,
+
+    /// <summary>The MCP server that lets AI apps on this computer use Wino.</summary>
+    McpServer
 }

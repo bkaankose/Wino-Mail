@@ -173,7 +173,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 
 | Feature | What it is | Windows | macOS | iPhone | iPad | Android | Linux |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| [On-Device AI settings](feature-guide.md#on-device-ai-settings) | One page for the AI that runs on the device: Wino's own models and the system's model. | yes | yes | yes | yes | no | partial |
+| [On-Device AI settings](feature-guide.md#on-device-ai-settings) | The switches for the AI that runs on the device, on the AI Features page: Wino's own models and the system's model. | yes | yes | yes | yes | no | partial |
 | [Short summary](feature-guide.md#short-summary) | Free: one line about an opened mail, made by Apple Intelligence or by the Windows AI model on a Copilot+ PC. | yes | yes | yes | yes | no | no |
 | [Wino AI features](feature-guide.md#wino-ai-features) | Pro: one switch for Wino's own small models, built into the app, that run on the device and read all seven languages. | yes | yes | yes | yes | no | yes |
 | [Smart labels on this device](feature-guide.md#smart-labels-on-this-device) | Pro: the local model reads every downloaded mail once and shows smart label chips in the mail list, without Wino Intelligence: categories, the action to take ("Sign", "Reply"), a one-time code to copy and potential junk. | yes | yes | ? | ? | no | yes |

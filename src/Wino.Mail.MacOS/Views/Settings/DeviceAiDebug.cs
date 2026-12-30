@@ -18,7 +18,7 @@ internal sealed class DeviceAiDebug(IDeviceTextModel inner) : IDeviceTextModel
 {
     private static DeviceTextModelState? _state;
 
-    public static OnDeviceAiPageViewModel? Page { get; set; }
+    public static OnDeviceAiSettingsViewModel? Page { get; set; }
 
     public static void Register(Func<IDeviceAiService> service, Action showTip, Action<string> pressTip, Func<string> describeTip)
     {

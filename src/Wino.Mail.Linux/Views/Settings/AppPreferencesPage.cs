@@ -13,7 +13,7 @@ namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
 /// General: display language, launch at sign-in and close behaviour (Windows AppPreferencesPage), and in a packaged copy
-/// the update check (macOS AppPreferencesPageViewController), and the way to On-Device AI.
+/// the update check (macOS AppPreferencesPageViewController).
 /// </summary>
 internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, WinoViewServices services, LinuxUpdateService updates,
     LinuxUpdatePresenter updatePresenter)
@@ -39,9 +39,6 @@ internal sealed class AppPreferencesPage(AppPreferencesPageViewModel viewModel, 
                     itemsProperty: nameof(vm.CloseBehaviorModes))
                 : BackgroundRow(vm.PreferencesService),
             UpdatesRow());
-
-        if (vm.IsOnDeviceAiAvailable)
-            AddGroup(null, Settings.Navigation(Translator.OnDeviceAi_Title, Translator.OnDeviceAi_Description, WinoIconGlyph.Sparkle, () => vm.OpenOnDeviceAiCommand.Execute(null)));
     }
 
     private Adw.SwitchRow? UpdatesRow()

@@ -1,0 +1,267 @@
+﻿<viewsAbstract:AiFeaturesPageAbstract
+    x:Class="Wino.Mail.WinUI.Views.Settings.AiFeaturesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:domain="using:Wino.Core.Domain"
+    xmlns:local="using:Wino.Mail.WinUI.Views.Settings"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mcp="using:Wino.Mail.ViewModels.Mcp"
+    xmlns:viewsAbstract="using:Wino.Mail.WinUI.Views.Abstract"
+    mc:Ignorable="d">
+    <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
+        <TextBlock
+            Style="{StaticResource SettingsSectionHeaderTextBlockStyle}"
+            Text="{x:Bind domain:Translator.OnDeviceAi_Title}"
+            Visibility="{x:Bind ViewModel.IsOnDeviceAiAvailable, Mode=OneTime}" />
+        <InfoBar
+            Title="{x:Bind domain:Translator.OnDeviceAi_Status_Title}"
+            AutomationProperties.AutomationId="OnDeviceAiStatusInfoBar"
+            AutomationProperties.LiveSetting="Polite"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.OnDeviceAi.HasDeviceProblem, Mode=OneWay}"
+            Message="{x:Bind ViewModel.OnDeviceAi.DeviceProblemText, Mode=OneWay}"
+            Severity="{x:Bind local:AiFeaturesPage.ToSeverity(ViewModel.OnDeviceAi.DeviceProblemSeverity), Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.OnDeviceAi.HasDeviceProblem, Mode=OneWay}">
+            <StackPanel Margin="0,0,0,12" Spacing="8">
+                <ProgressBar
+                    AutomationProperties.AutomationId="OnDeviceAiDownloadProgressBar"
+                    AutomationProperties.Name="{x:Bind domain:Translator.OnDeviceAi_Downloading}"
+                    IsIndeterminate="{x:Bind local:AiFeaturesPage.IsIndeterminate(ViewModel.OnDeviceAi.DownloadPercent), Mode=OneWay}"
+                    Maximum="100"
+                    Visibility="{x:Bind ViewModel.OnDeviceAi.IsDownloading, Mode=OneWay}"
+                    Value="{x:Bind ViewModel.OnDeviceAi.DownloadPercent, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="OnDeviceAiDownloadButton"
+                    Command="{x:Bind ViewModel.OnDeviceAi.DownloadModelCommand}"
+                    Content="{x:Bind domain:Translator.OnDeviceAi_Download}"
+                    Visibility="{x:Bind ViewModel.OnDeviceAi.IsDownloadVisible, Mode=OneWay}" />
+                <Button
+                    AutomationProperties.AutomationId="OnDeviceAiOpenSystemSettingsButton"
+                    Command="{x:Bind ViewModel.OnDeviceAi.OpenSystemSettingsCommand}"
+                    Content="{x:Bind domain:Translator.OnDeviceAi_OpenSystemSettings}"
+                    Visibility="{x:Bind ViewModel.OnDeviceAi.IsOpenSystemSettingsVisible, Mode=OneWay}" />
+            </StackPanel>
+        </InfoBar>
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="OnDeviceAiWinoFeaturesSettingsCard"
+            AutomationProperties.Name="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_Title}"
+            Description="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_Description}"
+            Visibility="{x:Bind ViewModel.OnDeviceAi.IsWinoAiSectionVisible, Mode=OneTime}">
+            <controls:SettingsCard.Header>
+                <StackPanel Spacing="8">
+                    <TextBlock Text="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_Title}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="OnDeviceAiWinoFeaturesUnsupportedInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.OnDeviceAi.IsWinoAiUnsupported, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_Unsupported}"
+                        Severity="Warning"
+                        Visibility="{x:Bind ViewModel.OnDeviceAi.IsWinoAiUnsupported, Mode=OneWay}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="OnDeviceAiWinoFeaturesFailedInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.OnDeviceAi.IsWinoAiFailed, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_Failed}"
+                        Severity="Error"
+                        Visibility="{x:Bind ViewModel.OnDeviceAi.IsWinoAiFailed, Mode=OneWay}" />
+                    <InfoBar
+                        AutomationProperties.AutomationId="OnDeviceAiWinoFeaturesProInfoBar"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.OnDeviceAi.IsWinoAiPlanNeeded, Mode=OneWay}"
+                        Message="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_NeedsPro}"
+                        Severity="Informational"
+                        Visibility="{x:Bind ViewModel.OnDeviceAi.IsWinoAiPlanNeeded, Mode=OneWay}">
+                        <InfoBar.ActionButton>
+                            <HyperlinkButton
+                                AutomationProperties.AutomationId="OnDeviceAiSeePlansButton"
+                                Command="{x:Bind ViewModel.OnDeviceAi.OpenPlansCommand}"
+                                Content="{x:Bind domain:Translator.WinoPlan_SeePlans}" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                </StackPanel>
+            </controls:SettingsCard.Header>
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Lightbulb" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="OnDeviceAiWinoFeaturesToggleSwitch"
+                AutomationProperties.Name="{x:Bind domain:Translator.OnDeviceAi_WinoFeatures_Title}"
+                IsEnabled="{x:Bind ViewModel.OnDeviceAi.CanChangeWinoAi, Mode=OneWay}"
+                IsOn="{x:Bind ViewModel.OnDeviceAi.IsWinoAiEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <StackPanel Spacing="{StaticResource SettingsCardSpacing}" Visibility="{x:Bind ViewModel.OnDeviceAi.IsDeviceSectionVisible, Mode=OneWay}">
+            <InfoBar
+                AutomationProperties.AutomationId="OnDeviceAiCoverageInfoBar"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.OnDeviceAi.HasCoverage, Mode=OneWay}"
+                Message="{x:Bind ViewModel.OnDeviceAi.CoverageText, Mode=OneWay}"
+                Severity="Informational"
+                Visibility="{x:Bind ViewModel.OnDeviceAi.HasCoverage, Mode=OneWay}" />
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="OnDeviceAiModelSettingsCard"
+                Description="{x:Bind ViewModel.OnDeviceAi.DeviceSwitchDescription, Mode=OneWay}"
+                Header="{x:Bind ViewModel.OnDeviceAi.DeviceSwitchTitle, Mode=OneWay}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon Icon="Chip" />
+                </controls:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="OnDeviceAiModelToggleSwitch"
+                    AutomationProperties.Name="{x:Bind ViewModel.OnDeviceAi.DeviceSwitchTitle, Mode=OneWay}"
+                    IsEnabled="{x:Bind ViewModel.OnDeviceAi.CanChangeDeviceAi, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.OnDeviceAi.IsDeviceAiEnabled, Mode=TwoWay}" />
+            </controls:SettingsCard>
+            <controls:SettingsCard
+                AutomationProperties.AutomationId="OnDeviceAiShortSummarySettingsCard"
+                Description="{x:Bind domain:Translator.OnDeviceAi_ShortSummary_Description}"
+                Header="{x:Bind domain:Translator.OnDeviceAi_ShortSummary_Title}">
+                <controls:SettingsCard.HeaderIcon>
+                    <coreControls:WinoFontIcon Icon="Mail" />
+                </controls:SettingsCard.HeaderIcon>
+                <ToggleSwitch
+                    AutomationProperties.AutomationId="OnDeviceAiShortSummaryToggleSwitch"
+                    AutomationProperties.Name="{x:Bind domain:Translator.OnDeviceAi_ShortSummary_Title}"
+                    IsEnabled="{x:Bind ViewModel.OnDeviceAi.CanChangeShortSummary, Mode=OneWay}"
+                    IsOn="{x:Bind ViewModel.OnDeviceAi.IsShortSummaryEnabled, Mode=TwoWay}" />
+            </controls:SettingsCard>
+        </StackPanel>
+
+        <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="{x:Bind domain:Translator.McpServer_Title}" />
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="McpServerEnableCard"
+            Description="{x:Bind domain:Translator.McpServer_Enable_Description, Mode=OneTime}"
+            Header="{x:Bind domain:Translator.McpServer_Enable_Title, Mode=OneTime}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Link" />
+            </controls:SettingsCard.HeaderIcon>
+            <ToggleSwitch
+                AutomationProperties.AutomationId="McpServerEnableToggle"
+                AutomationProperties.Name="{x:Bind domain:Translator.McpServer_Enable_Title, Mode=OneTime}"
+                IsOn="{x:Bind ViewModel.McpServer.IsEnabled, Mode=TwoWay}" />
+        </controls:SettingsCard>
+
+        <InfoBar
+            AutomationProperties.AutomationId="McpServerErrorInfoBar"
+            IsClosable="False"
+            IsOpen="{x:Bind ViewModel.McpServer.HasError, Mode=OneWay}"
+            Message="{x:Bind ViewModel.McpServer.ErrorText, Mode=OneWay}"
+            Severity="Error" />
+
+        <controls:SettingsCard
+            AutomationProperties.AutomationId="McpServerAccessCard"
+            Description="{x:Bind ViewModel.McpServer.AccessDescription, Mode=OneWay}"
+            Header="{x:Bind domain:Translator.McpServer_Access_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.McpServer.IsEnabled, Mode=OneWay}">
+            <controls:SettingsCard.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Shield" />
+            </controls:SettingsCard.HeaderIcon>
+            <ComboBox
+                AutomationProperties.AutomationId="McpServerAccessComboBox"
+                AutomationProperties.Name="{x:Bind domain:Translator.McpServer_Access_Title, Mode=OneTime}"
+                SelectedIndex="{x:Bind ViewModel.McpServer.AccessIndex, Mode=TwoWay}">
+                <ComboBoxItem AutomationProperties.AutomationId="McpServerAccessRead" Content="{x:Bind domain:Translator.McpServer_Access_Read, Mode=OneTime}" />
+                <ComboBoxItem AutomationProperties.AutomationId="McpServerAccessChange" Content="{x:Bind domain:Translator.McpServer_Access_Change, Mode=OneTime}" />
+            </ComboBox>
+        </controls:SettingsCard>
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="McpServerAccountsExpander"
+            Header="{x:Bind domain:Translator.McpServer_Accounts_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.McpServer.IsEnabled, Mode=OneWay}"
+            IsExpanded="True"
+            ItemsSource="{x:Bind ViewModel.McpServer.Accounts}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Mail" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.ItemTemplate>
+                <DataTemplate x:DataType="mcp:McpAccountItem">
+                    <controls:SettingsCard Description="{x:Bind Address}" Header="{x:Bind Name}">
+                        <ToggleSwitch AutomationProperties.Name="{x:Bind Name}" IsOn="{x:Bind IsShared, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+                </DataTemplate>
+            </controls:SettingsExpander.ItemTemplate>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="McpServerAppsExpander"
+            Header="{x:Bind domain:Translator.McpServer_Apps_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.McpServer.IsEnabled, Mode=OneWay}"
+            IsExpanded="True"
+            ItemsSource="{x:Bind ViewModel.McpServer.Apps}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="Desktop" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.ItemsHeader>
+                <TextBlock
+                    Margin="58,16,16,16"
+                    AutomationProperties.AutomationId="McpServerNoAppsText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind domain:Translator.McpServer_Apps_Empty, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.McpServer.HasNoApps, Mode=OneWay}" />
+            </controls:SettingsExpander.ItemsHeader>
+            <controls:SettingsExpander.ItemTemplate>
+                <DataTemplate x:DataType="mcp:McpConnectedAppItem">
+                    <controls:SettingsCard Header="{x:Bind Name}">
+                        <Button
+                            AutomationProperties.AutomationId="McpServerRemoveAppButton"
+                            AutomationProperties.Name="{x:Bind RemoveAccessibleName}"
+                            Click="RemoveApp_Click"
+                            Content="{x:Bind domain:Translator.McpServer_Remove, Mode=OneTime}"
+                            Tag="{x:Bind}" />
+                    </controls:SettingsCard>
+                </DataTemplate>
+            </controls:SettingsExpander.ItemTemplate>
+            <DropDownButton AutomationProperties.AutomationId="McpServerConnectButton" Content="{x:Bind domain:Translator.McpServer_Connect, Mode=OneTime}">
+                <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="McpServerConnectClaudeDesktop"
+                            Command="{x:Bind ViewModel.McpServer.ConnectClaudeDesktopCommand}"
+                            Text="{x:Bind domain:Translator.McpServer_Connect_ClaudeDesktop, Mode=OneTime}" />
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="McpServerConnectClaudeCode"
+                            Command="{x:Bind ViewModel.McpServer.ConnectClaudeCodeCommand}"
+                            Text="{x:Bind domain:Translator.McpServer_Connect_ClaudeCode, Mode=OneTime}" />
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="McpServerConnectChatGpt"
+                            Command="{x:Bind ViewModel.McpServer.ConnectChatGptCommand}"
+                            Text="{x:Bind domain:Translator.McpServer_Connect_ChatGpt, Mode=OneTime}" />
+                        <MenuFlyoutItem
+                            AutomationProperties.AutomationId="McpServerConnectOther"
+                            Command="{x:Bind ViewModel.McpServer.ConnectOtherAppCommand}"
+                            Text="{x:Bind domain:Translator.McpServer_Connect_Other, Mode=OneTime}" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
+        </controls:SettingsExpander>
+
+        <controls:SettingsExpander
+            AutomationProperties.AutomationId="McpServerRecentChangesExpander"
+            Header="{x:Bind domain:Translator.McpServer_RecentChanges_Title, Mode=OneTime}"
+            IsEnabled="{x:Bind ViewModel.McpServer.IsEnabled, Mode=OneWay}"
+            ItemsSource="{x:Bind ViewModel.McpServer.RecentChanges}">
+            <controls:SettingsExpander.HeaderIcon>
+                <coreControls:WinoFontIcon Icon="History" />
+            </controls:SettingsExpander.HeaderIcon>
+            <controls:SettingsExpander.ItemsHeader>
+                <TextBlock
+                    Margin="58,16,16,16"
+                    AutomationProperties.AutomationId="McpServerNoRecentChangesText"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind domain:Translator.McpServer_RecentChanges_Empty, Mode=OneTime}"
+                    Visibility="{x:Bind ViewModel.McpServer.HasNoRecentChanges, Mode=OneWay}" />
+            </controls:SettingsExpander.ItemsHeader>
+            <controls:SettingsExpander.ItemTemplate>
+                <DataTemplate x:DataType="mcp:McpRecentChangeItem">
+                    <controls:SettingsCard Description="{x:Bind Detail}" Header="{x:Bind Text}">
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Time}" />
+                    </controls:SettingsCard>
+                </DataTemplate>
+            </controls:SettingsExpander.ItemTemplate>
+        </controls:SettingsExpander>
+    </StackPanel>
+</viewsAbstract:AiFeaturesPageAbstract>

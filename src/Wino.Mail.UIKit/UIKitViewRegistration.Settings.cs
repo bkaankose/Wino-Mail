@@ -46,7 +46,7 @@ public static partial class UIKitViewRegistration
         services.AddTransient<AccountGroupDetailsPageViewController>();
         services.AddTransient<MessageListPageViewController>();
         services.AddTransient<NotificationSettingsPageViewController>();
-        services.AddTransient<OnDeviceAiPageViewController>();
+        services.AddTransient<AiFeaturesPageViewController>();
         services.AddTransient<PersonalizationPageViewController>();
         services.AddTransient<PrivacySecurityPageViewController>();
         services.AddTransient<ReadComposePanePageViewController>();

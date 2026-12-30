@@ -1,7 +1,6 @@
 using AppKit;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
-using Wino.Core.Domain.Interfaces;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Mail.Controls.AppKit.Settings;
 using Wino.Mail.MacOS.Infrastructure;
@@ -12,18 +11,15 @@ using Wino.Presentation.Bindings;
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
-/// Settings › General › MCP Server (Windows McpServerPage): the switch, what AI apps can do, the accounts
-/// they see, the connected apps with the Connect menu, and what they changed since Wino started.
+/// The MCP server: the switch, what AI apps can do, the accounts they see, the connected apps with the Connect menu,
+/// and what they changed since Wino started.
 /// </summary>
-public sealed class McpServerPageViewController(McpServerPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
-    : SettingsPageViewController<McpServerPageViewModel>(viewModel, dispatcher, logger)
+public sealed partial class AiFeaturesPageViewController
 {
-    protected override void BuildPage()
+    private void AddMcpServer(McpServerSettingsViewModel vm)
     {
-        var vm = ViewModel;
-
         var toggle = Bind.Switch(vm, nameof(vm.IsEnabled), s => s.IsEnabled, (s, v) => s.IsEnabled = v, Translator.McpServer_Enable_Title);
-        Add(Card(Translator.McpServer_Enable_Title, Translator.McpServer_Enable_Description, WinoIconGlyph.Link, toggle));
+        AddGroup(Translator.McpServer_Title, Card(Translator.McpServer_Enable_Title, Translator.McpServer_Enable_Description, WinoIconGlyph.Link, toggle));
 
         var error = InfoBar(WinoInfoBarSeverity.Error, null, null);
         Bind.Bind(vm, nameof(vm.ErrorText), s => s.ErrorText, text =>
@@ -60,7 +56,7 @@ public sealed class McpServerPageViewController(McpServerPageViewModel viewModel
     private void AddList<T>(string title, WinoIconGlyph icon, NSView? content, bool isExpanded, System.Collections.ObjectModel.ObservableCollection<T> items,
         string? empty, Func<SettingsBinder, T, NSView> createRow)
     {
-        var vm = ViewModel;
+        var vm = ViewModel.McpServer;
         var expander = Add(new WinoSettingsExpander(title, null, icon, content, isExpanded));
         BindingScope? scope = null;
         Bind.Collection(items, () =>
@@ -78,7 +74,7 @@ public sealed class McpServerPageViewController(McpServerPageViewModel viewModel
 
     private NSPopUpButton ConnectMenu()
     {
-        var vm = ViewModel;
+        var vm = ViewModel.McpServer;
         System.Windows.Input.ICommand[] commands = [vm.ConnectClaudeDesktopCommand, vm.ConnectClaudeCodeCommand, vm.ConnectChatGptCommand, vm.ConnectOtherAppCommand];
         var menu = new NSPopUpButton { PullsDown = true, TranslatesAutoresizingMaskIntoConstraints = false };
         // The first item of a pull-down button is its title.

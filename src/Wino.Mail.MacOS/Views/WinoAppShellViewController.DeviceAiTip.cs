@@ -40,7 +40,7 @@ public sealed partial class WinoAppShellViewController
         content.OpenRequested += (_, _) =>
         {
             popover.Close();
-            _navigation.Navigate(WinoPage.SettingsPage, WinoPage.OnDeviceAiPage);
+            _navigation.Navigate(WinoPage.SettingsPage, WinoPage.AiFeaturesPage);
         };
         popover.Delegate = new DeviceAiTipDelegate(() =>
         {

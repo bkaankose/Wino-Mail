@@ -11,32 +11,23 @@ using Wino.Presentation.Linux;
 namespace Wino.Mail.Linux.Views.Settings;
 
 /// <summary>
-/// Settings › General › MCP Server (Windows McpServerPage): the switch, what AI apps may do, the accounts
-/// they see, the connected apps with "Connect an app", and the changes they made since Wino started.
+/// The MCP server: the switch, what AI apps may do, the accounts they see, the connected apps with "Connect an app", and
+/// the changes they made since Wino started.
 /// </summary>
-internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewServices services)
-    : SettingsPageView<McpServerPageViewModel>(viewModel, services), ISettingsPageTitleSource
+internal sealed partial class AiFeaturesPage
 {
     private Gtk.Button? _connect;
 
 #if DEBUG
-    internal static McpServerPage? DebugCurrent { get; private set; }
+    internal static AiFeaturesPage? DebugCurrent { get; private set; }
 
-    internal McpServerPageViewModel DebugViewModel => ViewModel;
+    internal McpServerSettingsViewModel DebugViewModel => ViewModel.McpServer;
 
     internal void DebugOpenConnectMenu() => ShowConnectMenu();
 #endif
 
-    public string? PageTitle => Translator.McpServer_Title;
-
-    public string? PageDescription => Translator.McpServer_Description;
-
-    public event EventHandler? PageTitleChanged { add { } remove { } }
-
-    protected override void BuildPage()
+    private void AddMcpServer(McpServerSettingsViewModel vm)
     {
-        var vm = ViewModel;
-
         var error = new WinoInfoBar(WinoInfoBarSeverity.Error) { IsClosable = false };
         Settings.Own(error);
         var errorGroup = Adw.PreferencesGroup.New();
@@ -44,7 +35,7 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
         Settings.Bind(vm, nameof(vm.ErrorText), static s => s.ErrorText, value => error.Message = value);
         Settings.Visible(errorGroup, vm, nameof(vm.HasError), static s => s.HasError);
 
-        AddGroup(null, EnableRow());
+        AddGroup(Translator.McpServer_Title, EnableRow());
         Page.Page.Add(errorGroup);
 
         // A combo row cuts its value off next to a subtitle, so the choice is a drop-down with its own width.
@@ -71,11 +62,11 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
 #endif
 
     private TWidget WhenConfigurable<TWidget>(TWidget widget) where TWidget : Gtk.Widget
-        => Settings.Enabled(widget, ViewModel, nameof(ViewModel.IsEnabled), static s => s.IsEnabled);
+        => Settings.Enabled(widget, ViewModel.McpServer, nameof(ViewModel.McpServer.IsEnabled), static s => s.IsEnabled);
 
     private Adw.ActionRow EnableRow()
     {
-        var vm = ViewModel;
+        var vm = ViewModel.McpServer;
         var row = WinoSettingsRows.Action(Translator.McpServer_Enable_Title, Translator.McpServer_Enable_Description, WinoIconGlyph.Link);
         var toggle = Settings.SwitchSuffix(vm, Translator.McpServer_Enable_Title, nameof(vm.IsEnabled), static s => s.IsEnabled, static (s, value) => s.IsEnabled = value);
         WinoSettingsRows.Suffix(row, toggle);
@@ -86,7 +77,7 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
     private Adw.ExpanderRow AccountsRow()
     {
         var root = WinoSettingsRows.Expander(Translator.McpServer_Accounts_Title, null, WinoIconGlyph.Mail, true);
-        Items(root, ViewModel.Accounts, static (binder, account) =>
+        Items(root, ViewModel.McpServer.Accounts, static (binder, account) =>
         {
             var row = WinoSettingsRows.Action(account.Name, account.Address);
             var toggle = binder.SwitchSuffix(account, $"{account.Name}, {account.Address}", nameof(account.IsShared), static a => a.IsShared, static (a, value) => a.IsShared = value);
@@ -99,7 +90,7 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
 
     private Adw.ExpanderRow AppsRow()
     {
-        var vm = ViewModel;
+        var vm = ViewModel.McpServer;
         var root = WinoSettingsRows.Expander(Translator.McpServer_Apps_Title, null, WinoIconGlyph.Desktop, true);
 
         var connect = _connect = Settings.Button(Translator.McpServer_Connect, ShowConnectMenu, icon: WinoIconGlyph.Add);
@@ -120,7 +111,7 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
 
     private Adw.ExpanderRow RecentChangesRow()
     {
-        var vm = ViewModel;
+        var vm = ViewModel.McpServer;
         var root = WinoSettingsRows.Expander(Translator.McpServer_RecentChanges_Title, null, WinoIconGlyph.History, false);
         root.AddRow(EmptyRow(Translator.McpServer_RecentChanges_Empty, nameof(vm.HasNoRecentChanges), static s => s.HasNoRecentChanges));
         Items(root, vm.RecentChanges, static (_, change) =>
@@ -134,8 +125,8 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
         return root;
     }
 
-    private Adw.PreferencesRow EmptyRow(string text, string property, Func<McpServerPageViewModel, bool> read)
-        => Settings.Visible(WinoSettingsRows.Custom(WinoSettingsRows.Caption(text), text), ViewModel, property, read);
+    private Adw.PreferencesRow EmptyRow(string text, string property, Func<McpServerSettingsViewModel, bool> read)
+        => Settings.Visible(WinoSettingsRows.Custom(WinoSettingsRows.Caption(text), text), ViewModel.McpServer, property, read);
 
     private void Items<TItem>(Adw.ExpanderRow root, ObservableCollection<TItem> items, Func<SettingsBinder, TItem, Adw.ActionRow> create)
     {
@@ -159,7 +150,7 @@ internal sealed class McpServerPage(McpServerPageViewModel viewModel, WinoViewSe
     private void ShowConnectMenu()
     {
         if (IsReleased || _connect is not { } anchor) return;
-        var vm = ViewModel;
+        var vm = ViewModel.McpServer;
         var menu = WinoMenus.Create()
             .Item(Translator.McpServer_Connect_ClaudeDesktop, () => Execute(vm.ConnectClaudeDesktopCommand))
             .Item(Translator.McpServer_Connect_ClaudeCode, () => Execute(vm.ConnectClaudeCodeCommand))

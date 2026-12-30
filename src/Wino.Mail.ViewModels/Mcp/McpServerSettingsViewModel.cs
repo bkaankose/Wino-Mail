@@ -56,9 +56,9 @@ public sealed class McpRecentChangeItem(McpActivityEntry entry)
 }
 
 /// <summary>
-/// Settings, General, MCP Server. It writes <see cref="IMcpServerSettings"/>; the server follows those settings itself.
+/// The MCP Server section of Settings, General, AI Features. It writes <see cref="IMcpServerSettings"/>; the server follows those settings itself.
 /// </summary>
-public sealed partial class McpServerPageViewModel(
+public sealed partial class McpServerSettingsViewModel(
     IMessenger messenger,
     IMcpServerSettings settings,
     IMcpServerController controller,

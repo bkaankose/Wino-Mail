@@ -25,6 +25,7 @@ public static class SettingAvailability
         PlatformSetting.SyncMethod => capabilities.ConfigurableSyncIntervals,
         PlatformSetting.LocalAi => capabilities.LocalAi,
         PlatformSetting.DeviceTextModel => capabilities.DeviceTextModel,
+        PlatformSetting.McpServer => capabilities.McpServer,
         _ => true
     };
 }

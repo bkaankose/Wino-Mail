@@ -61,10 +61,6 @@ public partial class AppPreferencesPageViewModel : MailBaseViewModel
     public bool IsCloseBehaviorAvailable => SettingAvailability.IsAvailable(PlatformSetting.CloseBehavior, PlatformCapabilities);
     public bool IsStoreUpdateNotificationsAvailable => SettingAvailability.IsAvailable(PlatformSetting.StoreUpdateNotifications, PlatformCapabilities);
     public bool IsAppModeTaskbarIdentityAvailable => SettingAvailability.IsAvailable(PlatformSetting.AppModeTaskbarIdentity, PlatformCapabilities);
-    public bool IsOnDeviceAiAvailable => SettingsPageAvailability.IsAvailable(WinoPage.OnDeviceAiPage, PlatformCapabilities);
-
-    [RelayCommand]
-    private void OpenOnDeviceAi() => Messenger.Send(new BreadcrumbNavigationRequested(Translator.OnDeviceAi_Title, WinoPage.OnDeviceAiPage));
 
     [ObservableProperty]
     public partial List<string> CloseBehaviorModes { get; set; }
