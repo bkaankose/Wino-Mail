@@ -553,13 +553,13 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 ### Open .eml files and mail links
 - **What:** Open saved .eml files in their own reader window. Wino handles `mailto:` links, which open a new message.
 - **Where:**
-  - Windows: file associations for .eml and .ics; protocols mailto, webcal and webcals.
+  - Windows: file associations for .eml and .ics; protocols mailto, webcal and webcals. Each .eml file opens in its own read-only window, also with no account.
   - macOS: opens .eml, .ics and .vcf from Finder, plus mailto and webcal links.
   - Linux: .eml reader window (other associations unverified).
   - iPhone, iPad: .eml reader sheet.
   - Android: unverified.
 - **Needs:** Nothing.
-- **Code:** `src/Wino.Mail.WinUI/Package.appxmanifest`, `src/Wino.Mail.MacOS/AppDelegate.Activation.cs`
+- **Code:** `src/Wino.Mail.WinUI/Package.appxmanifest`, `src/Wino.Mail.WinUI/App.MailFiles.cs`, `src/Wino.Mail.MacOS/AppDelegate.Activation.cs`
 
 ### Remote content and sender rules
 - **What:** Remote images and content are blocked until you choose "Load once" or add a rule. Settings on this page:

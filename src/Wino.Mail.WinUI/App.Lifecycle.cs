@@ -114,6 +114,5 @@ public partial class App : IApplicationLifecycleHost, IApplicationShellHost
     // The Windows Settings shell opens a page; it takes no page parameter.
     Task IApplicationShellHost.ShowSettingsAsync(WinoPage page, object? parameter) => OpenSettingsPageAsync(page);
 
-    // Windows opens message files through its own file activation, not through the shared ActivationRouter.
-    Task<bool> IApplicationShellHost.OpenMailFileAsync(string path, byte[] content) => Task.FromResult(false);
+    Task<bool> IApplicationShellHost.OpenMailFileAsync(string path, byte[] content) => OpenMailFileWindowAsync(path, content);
 }

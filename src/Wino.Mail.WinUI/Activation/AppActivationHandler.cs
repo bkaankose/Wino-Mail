@@ -111,7 +111,23 @@ internal sealed class AppActivationHandler
                 MailToUri: mailToUri);
         }
 
-        // Calendar, To Do and People entries and file launches open their mode in the shell, which needs an account.
+        var fileMode = WinoApplicationMode.Mail;
+        string[] filePaths = [];
+        var isFileActivation = activationArgs != null &&
+                               SecondaryEntryBootstrapActivation.TryGetSupportedFileActivation(activationArgs, out fileMode, out filePaths);
+
+        // A message file opens in its own window, which needs no account.
+        if (isFileActivation && fileMode == WinoApplicationMode.Mail)
+        {
+            return new LaunchActivationRoute(
+                AppActivationPath.FileImport,
+                launchArgs,
+                activationArgs,
+                ActivationMode: fileMode,
+                FilePaths: filePaths);
+        }
+
+        // Calendar, To Do and People entries and their files open their mode in the shell, which needs an account.
         if (!_host.HasConfiguredAccounts)
         {
             Program.TryConsumePendingBootstrapActivation(out _);
@@ -128,11 +144,7 @@ internal sealed class AppActivationHandler
                 PendingBootstrapActivation: pendingBootstrapActivation);
         }
 
-        if (activationArgs != null &&
-            SecondaryEntryBootstrapActivation.TryGetSupportedFileActivation(
-                activationArgs,
-                out var fileMode,
-                out var filePaths))
+        if (isFileActivation)
         {
             return new LaunchActivationRoute(
                 AppActivationPath.FileImport,

@@ -110,7 +110,8 @@ internal static class SecondaryEntryBootstrapActivation
             return SecondaryEntryActivationContract.TryCreateProtocol(protocolArgs.Uri, out pendingActivation);
         }
 
-        if (TryGetSupportedFileActivation(activationArgs, out var fileMode, out var filePaths))
+        // Message files belong to the mail entry already, so there is no other entry to hand them to.
+        if (TryGetSupportedFileActivation(activationArgs, out var fileMode, out var filePaths) && fileMode != WinoApplicationMode.Mail)
         {
             pendingActivation = new PendingBootstrapActivation
             {

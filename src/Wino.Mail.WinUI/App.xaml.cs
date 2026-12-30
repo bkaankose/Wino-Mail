@@ -173,28 +173,10 @@ public partial class App : WinoApplication,
         if (_isExiting || !isBackgroundBehavior)
             return false;
 
-        var createdLifetimeWindow = false;
+        var createdLifetimeWindow = _backgroundLifetimeWindow == null;
 
-        if (_backgroundLifetimeWindow == null)
-        {
-            try
-            {
-                // Closing the last WinUI Window ends the XAML application loop. Keep a contentless,
-                // never-activated window alive so background services can continue without retaining
-                // ShellWindow or any part of its XAML tree.
-                var lifetimeWindow = new Window();
-                lifetimeWindow.AppWindow.IsShownInSwitchers = false;
-                lifetimeWindow.Closed += BackgroundLifetimeWindowClosed;
-                _backgroundLifetimeWindow = lifetimeWindow;
-                createdLifetimeWindow = true;
-            }
-            catch (Exception ex)
-            {
-                Log.Error(ex,
-                    "Failed to create the background lifetime window. Shell close was canceled to preserve the running application.");
-                return false;
-            }
-        }
+        if (!TryCreateBackgroundLifetimeWindow())
+            return false;
 
         if (closeBehavior == AppCloseBehavior.RunInBackgroundWithoutTrayIcon)
         {
@@ -217,6 +199,29 @@ public partial class App : WinoApplication,
         Log.Error(
             "System tray mode is selected, but the tray icon could not be created. Shell close was canceled to avoid leaving the application inaccessible.");
         return false;
+    }
+
+    private bool TryCreateBackgroundLifetimeWindow()
+    {
+        if (_backgroundLifetimeWindow != null)
+            return true;
+
+        try
+        {
+            // Closing the last WinUI Window ends the XAML application loop. Keep a contentless,
+            // never-activated window alive so background services can continue without retaining
+            // ShellWindow or any part of its XAML tree.
+            var lifetimeWindow = new Window();
+            lifetimeWindow.AppWindow.IsShownInSwitchers = false;
+            lifetimeWindow.Closed += BackgroundLifetimeWindowClosed;
+            _backgroundLifetimeWindow = lifetimeWindow;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Failed to create the background lifetime window.");
+            return false;
+        }
     }
 
     private void ReleaseBackgroundLifetimeWindow()
@@ -1864,6 +1869,14 @@ public partial class App : WinoApplication,
             shellWindow.HandleAppActivation(route.ShellActivationArguments, route.ShellActivationTileId, shellActivationAppId);
         }
 
+        // Without an account, only a message file's window can be open. The launch then starts the setup.
+        if (route.ShouldActivateWindow && shellWindow == null && !_hasConfiguredAccounts &&
+            windowManager.GetWindow(WinoWindowKind.Welcome) == null)
+        {
+            await LaunchWelcomeWindowAsync();
+            return;
+        }
+
         // Redirected launches can target a shell window that is currently hidden in the tray.
         // Restore it through the window manager so Show/BringToFront/Activate happen together.
         var activationWindow = shellWindow as WindowEx
@@ -1918,6 +1931,12 @@ public partial class App : WinoApplication,
                                                   IReadOnlyList<string> filePaths,
                                                   bool activateWindow)
     {
+        if (mode == WinoApplicationMode.Mail)
+        {
+            await HandleMailFileActivationAsync(filePaths);
+            return;
+        }
+
         if (mode is not (WinoApplicationMode.Calendar or WinoApplicationMode.Contacts))
             return;
 

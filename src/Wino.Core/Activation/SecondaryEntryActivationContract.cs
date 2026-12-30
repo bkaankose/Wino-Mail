@@ -123,7 +123,7 @@ public static class SecondaryEntryActivationContract
             return true;
         }
 
-        return false;
+        return string.Equals(extension, ".eml", StringComparison.OrdinalIgnoreCase);
     }
 
     public static IReadOnlyDictionary<string, string> Serialize(PendingBootstrapActivation activation)
