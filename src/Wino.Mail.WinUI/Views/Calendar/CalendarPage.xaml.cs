@@ -45,8 +45,7 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
     private bool _suppressSelectionResetOnPopupClose;
     private bool _hasAttachedNavigationLifetimeEvents;
     private UIElement? _quickEventDismissRoot;
-    private double _quickEventHorizontalShift;
-    private double _quickEventAnchorX;
+    private Point _quickEventAnchor;
     private KeyEventHandler? _quickEventEscapeHandler;
     private PointerEventHandler? _quickEventDismissHandler;
 
@@ -212,8 +211,8 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         Canvas.SetLeft(TeachingTipPositionerGrid, canvasPoint.X);
         Canvas.SetTop(TeachingTipPositionerGrid, canvasPoint.Y + anchorDrop);
 
-        _quickEventAnchorX = CalendarSurface.TransformToVisual(null).TransformPoint(e.AnchorPoint).X;
-        ApplyQuickEventHorizontalShift();
+        _quickEventAnchor = CalendarSurface.TransformToVisual(null).TransformPoint(e.AnchorPoint);
+        ApplyQuickEventPopupOffsets();
 
         _suppressSelectionResetOnPopupClose = true;
         QuickEventPopupDialog.IsOpen = false;
@@ -288,41 +287,51 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         _quickEventDismissRoot = null;
     }
 
-    // Above or below the anchor the popup is centred on it, and the popup only flips vertically, so
-    // near the left or right window edge it is moved sideways to stay inside the window. The width
-    // comes from the content's own layout (a manual measure here left the date line unmeasured),
-    // so the shift is applied again once the content has its real size.
-    private void ApplyQuickEventHorizontalShift()
+    // The popup is centred on the anchor: horizontally when it opens above or below it, vertically when it
+    // opens beside it. It is not kept inside the window along that axis, so it is moved here. The size
+    // comes from the content's own layout (a manual measure here left the date line unmeasured), so the
+    // offsets are applied again once the content has its real size.
+    private void ApplyQuickEventPopupOffsets()
+    {
+        const double fallbackWidth = 480d;
+        const double fallbackHeight = 280d;
+
+        var width = QuickEventPopupContent.ActualWidth > 0d ? QuickEventPopupContent.ActualWidth : fallbackWidth;
+        var height = QuickEventPopupContent.ActualHeight > 0d ? QuickEventPopupContent.ActualHeight : fallbackHeight;
+        var horizontalShift = GetShiftIntoWindow(_quickEventAnchor.X, width, XamlRoot?.Size.Width ?? 0d);
+        var verticalShift = GetShiftIntoWindow(_quickEventAnchor.Y, height, XamlRoot?.Size.Height ?? 0d);
+
+        var placement = QuickEventPopupDialog.ActualPlacement == PopupPlacementMode.Auto
+            ? QuickEventPopupDialog.DesiredPlacement
+            : QuickEventPopupDialog.ActualPlacement;
+
+        (QuickEventPopupDialog.HorizontalOffset, QuickEventPopupDialog.VerticalOffset) = placement switch
+        {
+            PopupPlacementMode.Top => (horizontalShift, -PopupDialogOffset),
+            PopupPlacementMode.Bottom => (horizontalShift, PopupDialogOffset),
+            PopupPlacementMode.Left => (-PopupDialogOffset, verticalShift),
+            PopupPlacementMode.Right => (PopupDialogOffset, verticalShift),
+            _ => (0d, 0d),
+        };
+    }
+
+    private static double GetShiftIntoWindow(double center, double length, double windowLength)
     {
         const double edgeMargin = 8d;
-        const double fallbackWidth = 480d;
 
-        var rootWidth = XamlRoot?.Size.Width ?? 0d;
-        var width = QuickEventPopupContent.ActualWidth > 0d ? QuickEventPopupContent.ActualWidth : fallbackWidth;
+        if (windowLength <= 0d)
+            return 0d;
 
-        _quickEventHorizontalShift = 0d;
+        var start = center - (length / 2d);
 
-        if (rootWidth > 0d)
-        {
-            var left = _quickEventAnchorX - (width / 2d);
-            var clampedLeft = Math.Clamp(left, edgeMargin, Math.Max(edgeMargin, rootWidth - width - edgeMargin));
-
-            _quickEventHorizontalShift = clampedLeft - left;
-        }
-
-        if (QuickEventPopupDialog.ActualPlacement is PopupPlacementMode.Bottom or PopupPlacementMode.Top ||
-            (QuickEventPopupDialog.ActualPlacement == PopupPlacementMode.Auto &&
-             QuickEventPopupDialog.DesiredPlacement is PopupPlacementMode.Bottom or PopupPlacementMode.Top))
-        {
-            QuickEventPopupDialog.HorizontalOffset = _quickEventHorizontalShift;
-        }
+        return Math.Clamp(start, edgeMargin, Math.Max(edgeMargin, windowLength - length - edgeMargin)) - start;
     }
 
     private void QuickEventPopupContentSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (QuickEventPopupDialog.IsOpen)
         {
-            ApplyQuickEventHorizontalShift();
+            ApplyQuickEventPopupOffsets();
         }
     }
 
@@ -348,35 +357,8 @@ public sealed partial class CalendarPage : CalendarPageAbstract, ITitleBarSearch
         }
     }
 
-    [DynamicWindowsRuntimeCast(typeof(Popup))]
     private void PopupPlacementChanged(object sender, object e)
-    {
-        if (sender is not Popup popup)
-        {
-            return;
-        }
-
-        popup.HorizontalOffset = 0;
-        popup.VerticalOffset = 0;
-
-        switch (popup.ActualPlacement)
-        {
-            case PopupPlacementMode.Top:
-                popup.HorizontalOffset = _quickEventHorizontalShift;
-                popup.VerticalOffset = PopupDialogOffset * -1;
-                break;
-            case PopupPlacementMode.Bottom:
-                popup.HorizontalOffset = _quickEventHorizontalShift;
-                popup.VerticalOffset = PopupDialogOffset;
-                break;
-            case PopupPlacementMode.Left:
-                popup.HorizontalOffset = PopupDialogOffset * -1;
-                break;
-            case PopupPlacementMode.Right:
-                popup.HorizontalOffset = PopupDialogOffset;
-                break;
-        }
-    }
+        => ApplyQuickEventPopupOffsets();
 
     private void StartTimeDurationSubmitted(ComboBox sender, ComboBoxTextSubmittedEventArgs args)
         => ViewModel.SelectedStartTimeString = args.Text;
