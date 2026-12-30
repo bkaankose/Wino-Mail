@@ -139,7 +139,7 @@ internal sealed class AccountCapabilityPicker : NSView
             _summary.Alignment = NSTextAlignment.Right;
             _summary.SetContentCompressionResistancePriority(250, NSLayoutConstraintOrientation.Horizontal);
             _summary.WidthAnchor.ConstraintLessThanOrEqualTo(220).Active = true;
-            _switch = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+            _switch = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
             WinoAccessibility.Label(_switch, title);
             _switch.Activated += (_, _) => toggle(_switch.State != 0);
             var trailing = WinoLayout.HStack(WinoStyle.Space3, _summary, _switch);

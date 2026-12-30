@@ -16,7 +16,7 @@ public sealed class WinoLabeledSwitch : NSView
     public WinoLabeledSwitch()
     {
         TranslatesAutoresizingMaskIntoConstraints = false;
-        Switch = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false, ControlSize = NSControlSize.Regular };
+        Switch = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false, ControlSize = NSControlSize.Regular };
         _label = WinoStyle.Label(Translator.CalendarSettings_Toggle_Off, WinoStyle.Body, WinoStyle.SecondaryText);
         _label.Alignment = NSTextAlignment.Right;
         // macOS switches carry no On/Off word; the label stays available for hosts that ask for it.

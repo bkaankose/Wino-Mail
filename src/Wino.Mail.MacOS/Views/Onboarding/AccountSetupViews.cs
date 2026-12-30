@@ -257,7 +257,7 @@ internal sealed class AccountSetupAppRowView : NSView
 {
     private readonly WinoSettingsCard _card;
     private readonly NSPopUpButton _source = new() { TranslatesAutoresizingMaskIntoConstraints = false };
-    private readonly NSSwitch _switch = new() { TranslatesAutoresizingMaskIntoConstraints = false };
+    private readonly WinoSwitch _switch = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly NSTextField _server = new() { TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly NSTextField _note = AccountSetupUi.Caption();
     private readonly NSTextField _error = AccountSetupUi.Error();

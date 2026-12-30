@@ -210,7 +210,7 @@ public sealed class MailFiltersPageViewController(MailFiltersPageViewModel viewM
         }
         summary.WidthAnchor.ConstraintEqualTo(text.WidthAnchor).Active = true;
 
-        var toggle = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false, ControlSize = NSControlSize.Small };
+        var toggle = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false, ControlSize = NSControlSize.Small };
         toggle.State = filter.IsEnabled ? 1 : 0;
         toggle.Enabled = item.CanEdit;
         Label(toggle, Translator.MailFilterEditor_Enabled, name);

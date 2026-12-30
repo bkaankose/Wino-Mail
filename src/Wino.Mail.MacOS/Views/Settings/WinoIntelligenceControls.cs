@@ -3,6 +3,7 @@ using CoreGraphics;
 using Foundation;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Models.Intelligence;
+using Wino.Mail.Controls.AppKit.Settings;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings;
@@ -19,7 +20,7 @@ public sealed class WinoTextSwitch : NSView
         _on = on;
         _off = off;
         TranslatesAutoresizingMaskIntoConstraints = false;
-        Switch = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+        Switch = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
         WinoAccessibility.Label(Switch, accessibilityLabel);
         _label = WinoStyle.Label(off, WinoStyle.Body, WinoStyle.SecondaryText);
         _label.Alignment = NSTextAlignment.Right;

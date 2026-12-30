@@ -4,6 +4,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Core.Domain.Models.Translations;
+using Wino.Mail.Controls.AppKit.Settings;
 using Wino.Mail.ViewModels;
 using Wino.Mail.Controls.AppKit.Common;
 using Wino.Presentation.AppKit;
@@ -14,7 +15,7 @@ using Wino.Core.Apple.Bindings.Sparkle;
 namespace Wino.Mail.MacOS.Views.Settings;
 
 /// <summary>
-/// General: display language, open at login, close behaviour, On-Device AI and, in DMG builds,
+/// General: display language, open at login, close behaviour and, in DMG builds,
 /// automatic updates (Windows AppPreferencesPage).
 /// </summary>
 public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel viewModel, IDispatcher dispatcher, IWinoLogger logger)
@@ -46,8 +47,6 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
                 ? Card(Translator.SettingsAppPreferences_CloseBehavior_Title, Translator.MacOS_AppPreferences_CloseBehavior_Description, WinoIconGlyph.Desktop, closeBehavior)
                 : null);
 
-        if (vm.IsOnDeviceAiAvailable)
-            AddGroup(null, CommandCard(Translator.OnDeviceAi_Title, Translator.OnDeviceAi_Description, WinoIconGlyph.Sparkle, vm.OpenOnDeviceAiCommand));
 #if !WINO_APPSTORE
         AddUpdateCards();
 #endif
@@ -69,8 +68,8 @@ public sealed class AppPreferencesPageViewController(AppPreferencesPageViewModel
     {
         if (!SparkleUpdater.IsStarted) return;
 
-        var install = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
-        var check = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+        var install = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+        var check = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
         void Refresh()
         {
             check.State = SparkleUpdater.AutomaticallyChecksForUpdates ? 1 : 0;

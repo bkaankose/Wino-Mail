@@ -64,7 +64,7 @@ public sealed class WinoIntelligenceManagementPageViewController(IntelligenceAcc
         IntelligenceSettingsViews.Clear(_indicatorRows);
         foreach (var item in ViewModel.IntelligenceIndicatorSettings.ToList())
         {
-            var toggle = new NSSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
+            var toggle = new WinoSwitch { TranslatesAutoresizingMaskIntoConstraints = false };
             WinoAccessibility.Label(toggle, item.DisplayName);
             scope.Own(new AnyPropertyBinding<IntelligenceIndicatorSettingsItem, (bool IsVisible, bool IsBusy)>(
                 item, i => (i.IsVisible, i.IsBusy), s =>

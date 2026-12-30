@@ -2,6 +2,7 @@ using AppKit;
 using CoreGraphics;
 using Wino.Core.Domain.Enums;
 using Wino.Mail.Controls.AppKit.Common;
+using Wino.Mail.Controls.AppKit.Settings;
 using Wino.Mail.ViewModels.CommandPalette;
 using Wino.Presentation.AppKit;
 
@@ -77,7 +78,7 @@ internal sealed partial class PaletteItemCell : NSTableCellView
     private readonly WinoSurfaceView _value = new() { Stroke = WinoStyle.GroupStroke, StrokeWidth = 1, CornerRadius = 4, TranslatesAutoresizingMaskIntoConstraints = false };
     private readonly NSTextField _valueLabel = WinoStyle.Label(string.Empty, WinoStyle.Caption, WinoStyle.SecondaryText);
     private readonly NSPopUpButton _choices = new(new CGRect(0, 0, 180, 22), false) { ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false, RefusesFirstResponder = true };
-    private readonly NSSwitch _switch = new() { ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false, RefusesFirstResponder = true };
+    private readonly WinoSwitch _switch = new() { ControlSize = NSControlSize.Small, TranslatesAutoresizingMaskIntoConstraints = false, RefusesFirstResponder = true };
     private readonly NSButton _pin;
     private CommandPaletteRowViewModel? _row;
     private string[] _choiceTitles = [];
