@@ -1,7 +1,13 @@
 {
-  "version": "2.2.24",
+  "version": "2.2.25",
   "isStarred": false,
   "features": [
+    {
+      "image": "ask-your-mail-a-question.png",
+      "platforms": ["windows", "macos", "linux"],
+      "title": "Ask your mail a question",
+      "description": "Get an answer instead of a long list. Choose Smart in the mail search box, ask in your own words, and Wino answers with the mails that prove it. You need Wino Intelligence."
+    },
     {
       "image": "modes-in-their-own-window.png",
       "platforms": ["windows"],
