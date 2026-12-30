@@ -572,7 +572,9 @@
                 <!--  People  -->
                 <Grid
                     x:Name="PeopleGrid"
+                    Grid.RowSpan="{x:Bind winuiHelpers:XamlHelpers.GetSpanBesideOptionalPanel(ViewModel.HasAttachments), Mode=OneWay}"
                     Grid.Column="1"
+                    Grid.ColumnSpan="{x:Bind winuiHelpers:XamlHelpers.GetSpanBesideOptionalPanel(ViewModel.HasAttachments), Mode=OneWay}"
                     Style="{StaticResource EventDetailsPanelGridStyle}">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -789,8 +791,6 @@
                         <Setter Target="PeopleGrid.(Grid.Row)" Value="0" />
                         <Setter Target="PeopleGrid.(Grid.Column)" Value="1" />
                         <Setter Target="PeopleGrid.(Grid.ColumnSpan)" Value="2" />
-                        <!--  People grid spans both rows when attachments are hidden  -->
-                        <Setter Target="PeopleGrid.(Grid.RowSpan)" Value="2" />
                         <Setter Target="AttachmentsGrid.(Grid.Row)" Value="1" />
                         <Setter Target="AttachmentsGrid.(Grid.Column)" Value="1" />
                         <Setter Target="AttachmentsGrid.(Grid.ColumnSpan)" Value="2" />
