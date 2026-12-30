@@ -398,19 +398,12 @@ internal sealed partial class ShellToolbar : NSToolbarDelegate
         return new NSToolbarItem(itemIdentifier);
     }
 
-    // The app icon's transparent edges let the toolbar's glass show through, so it sits on an opaque plate. The image
-    // draws itself each time, so the plate's dynamic colours follow the light and dark appearance.
+    // The app icon's artwork keeps a transparent margin of about a tenth of its size; drawn past the image's edges, the
+    // blue tile alone fills the button's icon.
     private static NSImage AccountButtonImage(NSImage logo)
-        => NSImage.ImageWithSize(new CGSize(24, 24), false, rect =>
+        => NSImage.ImageWithSize(new CGSize(20, 20), false, rect =>
         {
-            var plate = new CGRect(rect.X + 0.5, rect.Y + 0.5, rect.Width - 1, rect.Height - 1);
-            var path = NSBezierPath.FromRoundedRect(plate, 6, 6);
-            NSColor.ControlBackground.SetFill();
-            path.Fill();
-            NSColor.Separator.SetStroke();
-            path.LineWidth = 0.5f;
-            path.Stroke();
-            logo.Draw(new CGRect(rect.X + 2, rect.Y + 2, rect.Width - 4, rect.Height - 4), CGRect.Empty, NSCompositingOperation.SourceOver, 1);
+            logo.Draw(rect.Inset(-1.5f, -1.5f), CGRect.Empty, NSCompositingOperation.SourceOver, 1);
             return true;
         });
 
