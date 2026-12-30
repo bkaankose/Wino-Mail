@@ -14,8 +14,13 @@ internal sealed class AttachmentFileService(
     IContentTypeDetectionService contentTypeDetectionService,
     IExternalLauncher externalLauncher,
     IAttachmentPlatformService attachmentPlatformService,
+    IApplicationConfiguration applicationConfiguration,
     IWinoLogger logger) : IAttachmentFileService
 {
+    // Windows Attachment Services and StorageFile reject paths of MAX_PATH (260, with the terminating null) or more,
+    // although .NET can write them.
+    private const int MaxShellPathLength = 259;
+
     private static readonly string[] ReservedNames =
     [
         "CON", "PRN", "AUX", "NUL",
@@ -205,18 +210,49 @@ internal sealed class AttachmentFileService(
         return candidate;
     }
 
-    private static async Task<string> MaterializeReceivedFileAsync(
+    private static bool FitsShellPath(string folder, string fileName)
+        => folder.Length + 1 + fileName.Length <= MaxShellPathLength;
+
+    private static string ShortenFileName(string folder, string fileName)
+    {
+        if (FitsShellPath(folder, fileName))
+            return fileName;
+
+        var extension = Path.GetExtension(fileName);
+        var stemLength = MaxShellPathLength - folder.Length - 1 - extension.Length;
+
+        if (stemLength < 1)
+            return fileName;
+
+        if (char.IsHighSurrogate(fileName[stemLength - 1]))
+            stemLength--;
+
+        var stem = fileName[..stemLength].TrimEnd('.', ' ');
+        return (stem.Length == 0 ? "_" : stem) + extension;
+    }
+
+    private async Task<string> MaterializeReceivedFileAsync(
         AttachmentFileSource source,
         string workingFolderPath,
         CancellationToken cancellationToken)
     {
-        var root = Path.GetFullPath(workingFolderPath);
-        Directory.CreateDirectory(root);
+        var fileName = SanitizeFileName(source.FileName);
+        var operationName = Guid.NewGuid().ToString("N");
+        var operationFolder = Path.Combine(Path.GetFullPath(workingFolderPath), operationName);
 
-        var operationFolder = Path.Combine(root, Guid.NewGuid().ToString("N"));
+        // The MIME folder of a message is already about 180 characters deep in the Windows package.
+        if (!FitsShellPath(operationFolder, fileName) &&
+            !string.IsNullOrWhiteSpace(applicationConfiguration.ApplicationTempFolderPath))
+        {
+            var temporaryFolder = Path.Combine(Path.GetFullPath(applicationConfiguration.ApplicationTempFolderPath), operationName);
+
+            if (temporaryFolder.Length < operationFolder.Length)
+                operationFolder = temporaryFolder;
+        }
+
         Directory.CreateDirectory(operationFolder);
 
-        var destination = Path.GetFullPath(Path.Combine(operationFolder, SanitizeFileName(source.FileName)));
+        var destination = Path.GetFullPath(Path.Combine(operationFolder, ShortenFileName(operationFolder, fileName)));
         var expectedPrefix = operationFolder.EndsWith(Path.DirectorySeparatorChar)
             ? operationFolder
             : operationFolder + Path.DirectorySeparatorChar;
