@@ -18,13 +18,13 @@
       "image": "connect-ai-apps.png",
       "platforms": ["windows", "macos", "linux"],
       "title": "Connect AI apps to Wino",
-      "description": "Let Claude, ChatGPT and other AI apps on your computer find mail, write drafts and plan events in Wino. Wino asks you before anything goes to another person. It's free, and you turn it on in Settings > General > AI Features."
+      "description": "Let Claude, ChatGPT and other AI apps on your computer find mail, write drafts and plan events in Wino. Wino asks you before anything goes to another person. Turn it on in Settings > General > AI Features."
     },
     {
       "image": "short-summary-on-your-device.png",
       "platforms": ["windows", "macos"],
       "title": "Short summary on your device",
-      "description": "Open a mail and read what it is about in one line. The AI model of your own Copilot+ PC or Mac writes it, so no mail leaves your device. It's free, and you find it in Settings > General > AI Features."
+      "description": "Wino now works with Apple Intelligence on your Mac and with the AI of your Copilot+ PC. Open a mail and read what it is about in one line. No mail leaves your device, and it's free. You find it in Settings > General > AI Features."
     },
     {
       "image": "sign-and-encrypt-with-openpgp.png",
