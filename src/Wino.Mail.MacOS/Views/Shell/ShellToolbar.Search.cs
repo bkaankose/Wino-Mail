@@ -59,7 +59,9 @@ internal sealed partial class ShellToolbar
         bar.Command = SearchCommand;
         _searchBar = bar;
         RefreshSearch();
+#if DEBUG
         RegisterSearchDebugCommands(bar);
+#endif
         return new NSToolbarItem(SearchId)
         {
             View = bar,
@@ -174,12 +176,12 @@ internal sealed partial class ShellToolbar
         SubmitSearch();
     }
 
+#if DEBUG
     /// <summary>
     /// "searchbar pill local|online|smart", "searchbar focus", "searchbar text TEXT", "searchbar submit" and "searchbar clear"
     /// press the parts of the field as a click does; "searchbar list N" chooses suggestion N and
     /// "searchbar key Enter|Escape|Down|Up" types a key into the field. Every form prints the field's state.
     /// </summary>
-    [System.Diagnostics.Conditional("DEBUG")]
     private void RegisterSearchDebugCommands(WinoSearchBarView bar) => MacDebugBridge.Register("searchbar", args =>
     {
         void Click(string label) => Buttons(bar).First(button => button.ToolTip == label && !button.Hidden).PerformClick(bar);
@@ -208,6 +210,7 @@ internal sealed partial class ShellToolbar
 
     private static IEnumerable<NSButton> Buttons(NSView view)
         => view.Subviews.SelectMany(static child => child is NSButton button ? [button] : Buttons(child));
+#endif
 
     private static string[] RecentSearches() => NSUserDefaults.StandardUserDefaults.StringArrayForKey(RecentSearchesKey) ?? [];
 
