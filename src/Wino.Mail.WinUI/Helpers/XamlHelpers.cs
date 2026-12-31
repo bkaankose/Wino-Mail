@@ -121,6 +121,8 @@ public static class XamlHelpers
 
     public static int GetManagementCardSpan(bool isProviderAvailable) => isProviderAvailable ? 1 : 2;
 
+    public static int GetSpanBesideOptionalPanel(bool isPanelVisible) => isPanelVisible ? 1 : 2;
+
     #endregion
 
     #region Converters
