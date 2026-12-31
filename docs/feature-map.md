@@ -82,7 +82,7 @@ Values: `yes`, `partial`, `no`, and `?` when the guide does not confirm it (see 
 | [Smart content in messages](feature-guide.md#smart-content-in-messages) | Booking cards, copy code, dates and clickable links. | partial | yes | partial | partial | partial | partial |
 | [Rendering settings](feature-guide.md#rendering-settings) | Fonts, message dark mode, earlier messages (with three styles on Windows, macOS and Linux) and writing options. | yes | yes | yes | yes | yes | yes |
 | [Spell check in several languages](feature-guide.md#rendering-settings) | Check spelling in more than one language at once. | yes | yes | no | no | no | yes |
-| [Mail preferences](feature-guide.md#mail-preferences) | Startup item, sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
+| [Mail preferences](feature-guide.md#mail-preferences) | Startup item (an account or a virtual folder), sync interval, undo, mark as read, delete protection. | yes | yes | yes | yes | yes | yes |
 | [Compose](feature-guide.md#compose) | Write, reply and forward with formatting and attachments. | yes | yes | partial | partial | partial | yes |
 | [Text direction](feature-guide.md#text-direction) | Left-to-right or right-to-left paragraphs in the composer; Ctrl+Left Shift and Ctrl+Right Shift on Windows and Linux. | yes | yes | yes | yes | yes | yes |
 | [Drag recipients between fields](feature-guide.md#drag-recipients-between-fields) | Drag a recipient between To, Cc and Bcc to move it, with a modifier to copy; reorder in a field. | yes | yes | no | no | no | yes |

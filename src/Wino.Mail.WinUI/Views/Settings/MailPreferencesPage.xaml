@@ -7,14 +7,14 @@
     xmlns:coreControls="using:Wino.Mail.WinUI.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:domain="using:Wino.Core.Domain"
-    xmlns:interfaces="using:Wino.Core.Domain.Interfaces"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewModelData="using:Wino.Mail.ViewModels.Data"
     mc:Ignorable="d">
 
     <StackPanel Spacing="{StaticResource SettingsCardSpacing}">
         <controls:SettingsCard
             AutomationProperties.AutomationId="MailPreferencesStartupItemCard"
-            Description="{x:Bind domain:Translator.SettingsStartupItem_Description}"
+            Description="{x:Bind domain:Translator.SettingsStartupItem_OpensAtLaunch}"
             Header="{x:Bind domain:Translator.SettingsStartupItem_Title}">
             <controls:SettingsCard.HeaderIcon>
                 <coreControls:WinoFontIcon Icon="Home" />
@@ -22,11 +22,11 @@
             <ComboBox
                 MinWidth="180"
                 AutomationProperties.AutomationId="MailPreferencesStartupItemComboBox"
-                ItemsSource="{x:Bind ViewModel.StartupAccounts, Mode=OneWay}"
-                SelectedItem="{x:Bind ViewModel.StartupAccount, Mode=TwoWay}">
+                ItemsSource="{x:Bind ViewModel.StartupItems, Mode=OneWay}"
+                SelectedItem="{x:Bind ViewModel.StartupItem, Mode=TwoWay}">
                 <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="interfaces:IAccountProviderDetailViewModel">
-                        <TextBlock Text="{x:Bind StartupEntityTitle}" />
+                    <DataTemplate x:DataType="viewModelData:MailStartupItemViewModel">
+                        <TextBlock Text="{x:Bind Title}" />
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>

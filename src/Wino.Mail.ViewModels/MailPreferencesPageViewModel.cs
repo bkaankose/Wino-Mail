@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Serilog;
 using Wino.Core.Domain;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
@@ -12,7 +13,6 @@ using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Settings;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.ViewModels.Data;
-using Wino.Mail.ViewModels.Common.Data;
 
 namespace Wino.Mail.ViewModels;
 
@@ -24,7 +24,7 @@ namespace Wino.Mail.ViewModels;
 public partial class MailPreferencesPageViewModel : MailBaseViewModel
 {
     private readonly IAccountService _accountService;
-    private readonly IKnownImapProviderCatalog _providerCatalog;
+    private readonly IVirtualFolderService _virtualFolderService;
     private readonly IPlatformCapabilities _platformCapabilities;
 
     /// <summary>The mail sync interval is a choice only where the app runs its own timer (not on mobile).</summary>
@@ -41,13 +41,13 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
         IMessenger messenger,
         IPreferencesService preferencesService,
         IAccountService accountService,
-        IKnownImapProviderCatalog providerCatalog,
+        IVirtualFolderService virtualFolderService,
         IPlatformCapabilities platformCapabilities) : base(messenger)
     {
         PreferencesService = preferencesService;
         _platformCapabilities = platformCapabilities;
         _accountService = accountService;
-        _providerCatalog = providerCatalog;
+        _virtualFolderService = virtualFolderService;
 
         _emailSyncIntervalMinutes = PreferencesService.EmailSyncIntervalMinutes;
         _undoSendingDraftsIntervalInSeconds = PreferencesService.UndoSendingDraftsIntervalInSeconds;
@@ -59,13 +59,13 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
     public IPreferencesService PreferencesService { get; }
 
     /// <summary>
-    /// Accounts and linked inboxes the app can open on launch. Only mailboxes with mail access
+    /// Accounts, linked inboxes and virtual folders the app can open on launch. Only mailboxes with mail access
     /// qualify, because the startup target is a mail folder.
     /// </summary>
-    public ObservableCollection<IAccountProviderDetailViewModel> StartupAccounts { get; } = [];
+    public ObservableCollection<MailStartupItemViewModel> StartupItems { get; } = [];
 
     [ObservableProperty]
-    public partial IAccountProviderDetailViewModel StartupAccount { get; set; }
+    public partial MailStartupItemViewModel StartupItem { get; set; }
 
     public int EmailSyncIntervalMinutes
     {
@@ -135,35 +135,36 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
     {
         base.OnNavigatedTo(mode, parameters);
 
-        await LoadStartupAccountsAsync();
+        await LoadStartupItemsAsync();
     }
 
-    partial void OnStartupAccountChanged(IAccountProviderDetailViewModel value)
+    partial void OnStartupItemChanged(MailStartupItemViewModel value)
     {
         if (!_isLoaded || value == null)
             return;
 
-        PreferencesService.StartupEntityId = value.StartupEntityId;
+        PreferencesService.StartupEntityId = value.EntityId;
     }
 
-    private async Task LoadStartupAccountsAsync()
+    private async Task LoadStartupItemsAsync()
     {
         _isLoaded = false;
 
         var accounts = await _accountService.GetAccountsAsync().ConfigureAwait(false) ?? [];
-        var startupCandidates = BuildStartupCandidates(accounts);
+        var startupCandidates = BuildAccountCandidates(accounts);
+        startupCandidates.AddRange(await LoadVirtualFolderCandidatesAsync().ConfigureAwait(false));
 
         await ExecuteUIThread(() =>
         {
-            StartupAccounts.Clear();
+            StartupItems.Clear();
 
             foreach (var candidate in startupCandidates)
             {
-                StartupAccounts.Add(candidate);
+                StartupItems.Add(candidate);
             }
 
-            StartupAccount = PreferencesService.StartupEntityId is { } startupEntityId
-                ? StartupAccounts.FirstOrDefault(account => account.StartupEntityId == startupEntityId)
+            StartupItem = PreferencesService.StartupEntityId is { } startupEntityId
+                ? StartupItems.FirstOrDefault(item => item.EntityId == startupEntityId)
                 : null;
 
             _isLoaded = true;
@@ -174,9 +175,9 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
     /// Groups that combine folders are offered as a single entry and their members are not listed separately,
     /// mirroring how the shell presents them. Members of other groups are offered one by one.
     /// </summary>
-    private List<IAccountProviderDetailViewModel> BuildStartupCandidates(IEnumerable<MailAccount> accounts)
+    private static List<MailStartupItemViewModel> BuildAccountCandidates(IEnumerable<MailAccount> accounts)
     {
-        var candidates = new List<IAccountProviderDetailViewModel>();
+        var candidates = new List<MailStartupItemViewModel>();
 
         var groupedAccounts = accounts
             .OrderBy(account => account.MergedInbox?.CombineFolders == true ? 0 : 1)
@@ -186,29 +187,39 @@ public partial class MailPreferencesPageViewModel : MailBaseViewModel
 
         foreach (var accountGroup in groupedAccounts)
         {
+            var mailAccounts = accountGroup.Where(account => account.IsMailAccessGranted).ToList();
+
             if (accountGroup.Key == null)
             {
-                candidates.AddRange(accountGroup
-                    .Where(account => account.IsMailAccessGranted)
-                    .Select(CreateAccountDetails));
-
-                continue;
+                candidates.AddRange(mailAccounts.Select(account => new MailStartupItemViewModel(account.Id, account.Name)));
             }
-
-            var holdingAccounts = accountGroup.Select(CreateAccountDetails).ToList();
-
-            if (!holdingAccounts.Any(account => account.Account.IsMailAccessGranted))
-                continue;
-
-            candidates.Add(new MergedAccountProviderDetailViewModel(accountGroup.First().MergedInbox, holdingAccounts)
+            else if (mailAccounts.FirstOrDefault()?.MergedInbox is { } mergedInbox)
             {
-                ProviderDetail = holdingAccounts.FirstOrDefault()?.ProviderDetail
-            });
+                candidates.Add(new MailStartupItemViewModel(mergedInbox.Id, mergedInbox.Name));
+            }
         }
 
         return candidates;
     }
 
-    private AccountProviderDetailViewModel CreateAccountDetails(MailAccount account)
-        => new(_providerCatalog.GetProviderDetail(account.ProviderType), account);
+    private async Task<List<MailStartupItemViewModel>> LoadVirtualFolderCandidatesAsync()
+    {
+        try
+        {
+            var definitions = await _virtualFolderService.GetAllAsync().ConfigureAwait(false);
+            var resolutions = await _virtualFolderService.ResolveAllAsync(definitions).ConfigureAwait(false);
+
+            return definitions
+                .Where(definition => resolutions.TryGetValue(definition.Folder.Id, out var resolution) && resolution.AccountIds.Count > 0)
+                .Select(definition => new MailStartupItemViewModel(
+                    definition.Folder.Id,
+                    string.Format(Translator.SettingsStartupItem_VirtualFolder, definition.Folder.Name)))
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not load the virtual folders for the startup item setting.");
+            return [];
+        }
+    }
 }

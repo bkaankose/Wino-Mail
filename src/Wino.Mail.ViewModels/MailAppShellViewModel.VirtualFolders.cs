@@ -55,6 +55,66 @@ public partial class MailAppShellViewModel
             .ToList();
 
     /// <summary>
+    /// Opens the virtual folder chosen as the startup item. False when it was deleted, or when no account shows it.
+    /// </summary>
+    private async Task<bool> TryNavigateToStartupVirtualFolderAsync(Guid virtualFolderId)
+    {
+        var virtualFolders = await LoadVirtualFoldersAsync().ConfigureAwait(false);
+        var virtualFolder = virtualFolders.FirstOrDefault(entry => entry.Definition.Folder.Id == virtualFolderId);
+
+        if (virtualFolder == null)
+            return false;
+
+        IAccountMenuItem accountMenuItem = null;
+        VirtualFolderMenuItem virtualFolderMenuItem = null;
+
+        await ExecuteUIThread(() =>
+        {
+            if (_isTreeMenu)
+            {
+                virtualFolderMenuItem = MenuItems.GetVirtualFolderMenuItems().FirstOrDefault(item => item.VirtualFolderId == virtualFolderId);
+                accountMenuItem = FindOwningAccountMenuItem(virtualFolderMenuItem);
+            }
+
+            accountMenuItem ??= MenuItems.GetAccountAreaItems().OfType<IAccountMenuItem>().FirstOrDefault(item => ShowsVirtualFolder(item, virtualFolder));
+        }).ConfigureAwait(false);
+
+        if (accountMenuItem == null)
+            return false;
+
+        if (_isTreeMenu)
+        {
+            // A virtual folder above the accounts needs a loaded account for new mail, but no expanded one.
+            await ExecuteUIThread(() =>
+            {
+                SetLoadedAccount(accountMenuItem);
+
+                if (FindOwningAccountMenuItem(virtualFolderMenuItem) is { } owningAccountMenuItem)
+                    RevealTreeAccount(owningAccountMenuItem);
+            }).ConfigureAwait(false);
+        }
+        else
+        {
+            await ChangeLoadedAccountAsync(accountMenuItem, navigateInbox: false).ConfigureAwait(false);
+            await ExecuteUIThread(() =>
+                virtualFolderMenuItem = MenuItems.GetVirtualFolderMenuItems().FirstOrDefault(item => item.VirtualFolderId == virtualFolderId))
+                .ConfigureAwait(false);
+        }
+
+        if (virtualFolderMenuItem == null)
+            return false;
+
+        await NavigateFolderAsync(virtualFolderMenuItem).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Whether the folder list of <paramref name="accountMenuItem"/> has the virtual folder. A combined group ignores what one member hides.</summary>
+    private bool ShowsVirtualFolder(IAccountMenuItem accountMenuItem, ResolvedVirtualFolder virtualFolder)
+        => accountMenuItem.HoldingAccounts?.Any(account =>
+            virtualFolder.Resolution.AccountIds.Contains(account.Id) &&
+            (_isTreeMenu || accountMenuItem is IMergedAccountMenuItem || virtualFolder.Definition.GetAccountState(account.Id) is not { IsHidden: true })) == true;
+
+    /// <summary>
     /// The account whose folder list holds <paramref name="virtualFolderMenuItem"/>, when that is one account the
     /// virtual folder draws from. Placement and hiding apply only there.
     /// </summary>

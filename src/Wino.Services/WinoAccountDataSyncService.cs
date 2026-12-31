@@ -46,6 +46,7 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
     private readonly IKnownImapProviderCatalog? _providerCatalog;
     private readonly IAccountOAuthProfileService? _oauthProfileService;
     private readonly IRemoteContentRuleStore? _remoteContentRuleStore;
+    private readonly IVirtualFolderService? _virtualFolderService;
     private readonly ILogger _logger = Log.ForContext<WinoAccountDataSyncService>();
 
     public WinoAccountDataSyncService(
@@ -62,7 +63,8 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         IMailCategoryService? categoryService = null,
         IKnownImapProviderCatalog? providerCatalog = null,
         IAccountOAuthProfileService? oauthProfileService = null,
-        IRemoteContentRuleStore? remoteContentRuleStore = null)
+        IRemoteContentRuleStore? remoteContentRuleStore = null,
+        IVirtualFolderService? virtualFolderService = null)
     {
         _profileService = profileService;
         _preferencesService = preferencesService;
@@ -78,6 +80,7 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         _providerCatalog = providerCatalog;
         _oauthProfileService = oauthProfileService;
         _remoteContentRuleStore = remoteContentRuleStore;
+        _virtualFolderService = virtualFolderService;
     }
 
     public async Task<WinoAccountSyncExportResult> ExportAsync(WinoAccountSyncSelection selection, SyncSnapshotSecretPrompt? secretPrompt = null, CancellationToken cancellationToken = default)
@@ -1588,6 +1591,11 @@ public sealed class WinoAccountDataSyncService : IWinoAccountDataSyncService
         var mergedInboxIds = accounts.Where(a => a.MergedInboxId.HasValue).Select(a => a.MergedInboxId!.Value);
 
         if (accountIds.Concat(mergedInboxIds).Contains(startupEntityId))
+        {
+            return;
+        }
+
+        if (_virtualFolderService != null && await _virtualFolderService.GetAsync(startupEntityId).ConfigureAwait(false) != null)
         {
             return;
         }

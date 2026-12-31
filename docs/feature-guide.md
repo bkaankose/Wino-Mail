@@ -612,7 +612,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
 
 ### Mail preferences
 - **What:** These are all on the Mail Preferences page:
-  - "Startup Item".
+  - "Startup Item" ("Open at startup" on iPhone, iPad and Android): the account, combined group or virtual folder that Mail opens at launch. An account or group opens its Inbox. A virtual folder is listed as "Name (virtual folder)" after the accounts; when it is deleted, the first mail account takes its place, and a virtual folder that is hidden in every account opens the first account instead.
   - "Email sync interval" (desktop only).
   - "Undo recent actions", "Undo sending drafts" and "Undo deleting mails".
   - "Mark item as read": "When selected", "When viewed in the reading pane" after a number of seconds, or "Don't automatically mark item as read".

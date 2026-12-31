@@ -602,7 +602,7 @@ public interface IPreferencesService : INotifyPropertyChanged
     MailHoverActionButtonSize HoverActionButtonSize { get; set; }
 
     /// <summary>
-    /// Setting: Which entity id (merged account or folder) should be expanded automatically on startup.
+    /// Setting: Id of the account, merged account or virtual folder that Mail opens on startup.
     /// </summary>
     Guid? StartupEntityId { get; set; }
 

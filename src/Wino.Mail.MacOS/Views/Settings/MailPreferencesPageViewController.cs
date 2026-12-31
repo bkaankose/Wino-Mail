@@ -4,6 +4,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.AppKit;
 
 namespace Wino.Mail.MacOS.Views.Settings;
@@ -17,13 +18,13 @@ public sealed class MailPreferencesPageViewController(MailPreferencesPageViewMod
         var vm = ViewModel;
         var p = vm.PreferencesService;
 
-        var startup = Bind.PopUp<MailPreferencesPageViewModel, IAccountProviderDetailViewModel>(vm,
-            s => s.StartupAccounts.ToList(), item => item.StartupEntityTitle,
-            nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v,
-            width: 180, itemsCollection: vm.StartupAccounts);
+        var startup = Bind.PopUp<MailPreferencesPageViewModel, MailStartupItemViewModel>(vm,
+            s => s.StartupItems.ToList(), item => item.Title,
+            nameof(vm.StartupItem), s => s.StartupItem, (s, v) => s.StartupItem = v,
+            width: 180, itemsCollection: vm.StartupItems);
 
         AddGroup(null,
-            Card(Translator.SettingsStartupItem_Title, Translator.SettingsStartupItem_Description, WinoIconGlyph.Home, startup),
+            Card(Translator.SettingsStartupItem_Title, Translator.SettingsStartupItem_OpensAtLaunch, WinoIconGlyph.Home, startup),
             vm.IsSyncIntervalAvailable ? Card(Translator.SettingsAppPreferences_EmailSyncInterval_Title, Translator.SettingsAppPreferences_EmailSyncInterval_Description, WinoIconGlyph.Sync,
                 Bind.Stepper(vm, nameof(vm.EmailSyncIntervalMinutes), s => s.EmailSyncIntervalMinutes, (s, v) => s.EmailSyncIntervalMinutes = v, 1, 1440,
                     accessibilityLabel: Translator.SettingsAppPreferences_EmailSyncInterval_Title)) : null);

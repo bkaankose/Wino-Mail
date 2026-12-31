@@ -4,6 +4,7 @@ using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 using Wino.Presentation.UIKit;
 
 namespace Wino.Mail.UIKit.Views.Settings;
@@ -21,9 +22,9 @@ public sealed class MailPreferencesPageViewController(MailPreferencesPageViewMod
         var p = vm.PreferencesService;
 
         AddSection(null, null,
-            Bind.ChoiceRow<MailPreferencesPageViewModel, IAccountProviderDetailViewModel>(vm, Translator.Mobile_MailPreferences_OpenAtStartup,
-                s => s.StartupAccounts.ToList(), item => item.StartupEntityTitle,
-                nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v, itemsProperty: nameof(vm.StartupAccounts)));
+            Bind.ChoiceRow<MailPreferencesPageViewModel, MailStartupItemViewModel>(vm, Translator.Mobile_MailPreferences_OpenAtStartup,
+                s => s.StartupItems.ToList(), item => item.Title,
+                nameof(vm.StartupItem), s => s.StartupItem, (s, v) => s.StartupItem = v, itemsProperty: nameof(vm.StartupItems)));
 
         var undoSend = Bind.SwitchRow(p, Translator.Mobile_MailPreferences_UndoSend, nameof(p.IsUndoSendingDraftsEnabled),
             s => s.IsUndoSendingDraftsEnabled, (s, v) => s.IsUndoSendingDraftsEnabled = v);

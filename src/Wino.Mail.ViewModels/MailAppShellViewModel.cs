@@ -695,7 +695,7 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
         if (await TryNavigateToUnreadBadgeLocationAsync())
             return;
 
-        // The startup entity is an account, merged inbox or account group id kept in local settings. It is
+        // The startup entity is an account, merged inbox, account group or virtual folder id kept in local settings. It is
         // missing when those settings were not carried over with the database (restored or seeded data), and
         // stale when the entity was removed; both open the first account instead of the welcome page.
         var startupEntityMenuItem = PreferencesService.StartupEntityId is { } startupEntityId
@@ -713,6 +713,10 @@ public partial class MailAppShellViewModel : MailBaseViewModel,
 
             return;
         }
+
+        if (PreferencesService.StartupEntityId is { } startupVirtualFolderId &&
+            await TryNavigateToStartupVirtualFolderAsync(startupVirtualFolderId))
+            return;
 
         var firstMailAccountMenuItem = MenuItems.GetAccountAreaItems().OfType<IAccountMenuItem>().FirstOrDefault();
         if (firstMailAccountMenuItem != null)

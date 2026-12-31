@@ -99,6 +99,8 @@ using WinRT;
 [assembly: GeneratedWinRTExposedExternalType(typeof(List<ExchangeTransportOption>))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(MergedAccountProviderDetailViewModel))]
 [assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<IAccountProviderDetailViewModel>))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(MailStartupItemViewModel))]
+[assembly: GeneratedWinRTExposedExternalType(typeof(ObservableCollection<MailStartupItemViewModel>))]
 
 // Mail pane menu items. They moved here from Wino.Core.Domain, which never generated marshalling data.
 

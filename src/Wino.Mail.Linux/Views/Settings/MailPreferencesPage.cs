@@ -5,6 +5,7 @@ using Wino.Core.Domain.Models.Navigation;
 using Wino.Mail.Controls.Linux.Settings;
 using Wino.Mail.Linux.Infrastructure;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 
 namespace Wino.Mail.Linux.Views.Settings;
 
@@ -18,10 +19,10 @@ internal sealed class MailPreferencesPage(MailPreferencesPageViewModel viewModel
         var p = vm.PreferencesService;
 
         AddGroup(null,
-            Settings.Choice<MailPreferencesPageViewModel, IAccountProviderDetailViewModel>(vm, Translator.SettingsStartupItem_Title, Translator.SettingsStartupItem_Description, WinoIconGlyph.Home,
-                static s => s.StartupAccounts.ToList(), static item => item.StartupEntityTitle,
-                nameof(vm.StartupAccount), static s => s.StartupAccount, static (s, v) => s.StartupAccount = v,
-                itemsCollection: vm.StartupAccounts),
+            Settings.Choice<MailPreferencesPageViewModel, MailStartupItemViewModel>(vm, Translator.SettingsStartupItem_Title, Translator.SettingsStartupItem_OpensAtLaunch, WinoIconGlyph.Home,
+                static s => s.StartupItems.ToList(), static item => item.Title,
+                nameof(vm.StartupItem), static s => s.StartupItem, static (s, v) => s.StartupItem = v,
+                itemsCollection: vm.StartupItems),
             vm.IsSyncIntervalAvailable
                 ? Settings.Number(vm, Translator.SettingsAppPreferences_EmailSyncInterval_Title, Translator.SettingsAppPreferences_EmailSyncInterval_Description, WinoIconGlyph.Sync,
                     nameof(vm.EmailSyncIntervalMinutes), static s => s.EmailSyncIntervalMinutes, static (s, v) => s.EmailSyncIntervalMinutes = v, 1, 1440)

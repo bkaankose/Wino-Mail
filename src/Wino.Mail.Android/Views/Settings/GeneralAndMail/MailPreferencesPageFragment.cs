@@ -2,6 +2,7 @@ using Wino.Core.Domain;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Interfaces;
 using Wino.Mail.ViewModels;
+using Wino.Mail.ViewModels.Data;
 
 namespace Wino.Mail.Android.Views.Settings.GeneralAndMail;
 
@@ -16,10 +17,10 @@ public sealed class MailPreferencesPageFragment : SettingsPageFragment<MailPrefe
         var vm = VM;
         var p = vm.PreferencesService;
 
-        var startup = Bind.PopUp<MailPreferencesPageViewModel, IAccountProviderDetailViewModel>(vm,
-            s => s.StartupAccounts.ToList(), item => item.StartupEntityTitle,
-            nameof(vm.StartupAccount), s => s.StartupAccount, (s, v) => s.StartupAccount = v,
-            itemsCollection: vm.StartupAccounts);
+        var startup = Bind.PopUp<MailPreferencesPageViewModel, MailStartupItemViewModel>(vm,
+            s => s.StartupItems.ToList(), item => item.Title,
+            nameof(vm.StartupItem), s => s.StartupItem, (s, v) => s.StartupItem = v,
+            itemsCollection: vm.StartupItems);
 
         AddGroup(null, StackedCard(Translator.Mobile_MailPreferences_OpenAtStartup, null, WinoIconGlyph.Home, startup));
 

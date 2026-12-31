@@ -17,10 +17,12 @@ namespace Wino.Services;
 public class VirtualFolderService(IDatabaseService databaseService,
                                   IMessenger messenger,
                                   IFolderService folderService,
-                                  IAccountService accountService) : BaseDatabaseService(databaseService, messenger), IVirtualFolderService
+                                  IAccountService accountService,
+                                  IPreferencesService preferencesService) : BaseDatabaseService(databaseService, messenger), IVirtualFolderService
 {
     private readonly IFolderService _folderService = folderService;
     private readonly IAccountService _accountService = accountService;
+    private readonly IPreferencesService _preferencesService = preferencesService;
     private readonly ILogger _logger = Log.ForContext<VirtualFolderService>();
 
     public Task<List<VirtualFolderDefinition>> GetAllAsync() => LoadAsync(null);
@@ -113,6 +115,15 @@ public class VirtualFolderService(IDatabaseService databaseService,
             connection.Execute($"DELETE FROM {nameof(VirtualFolderAccountState)} WHERE {nameof(VirtualFolderAccountState.VirtualFolderId)} = ?", id);
             connection.Delete<VirtualFolder>(id);
         }).ConfigureAwait(false);
+
+        if (_preferencesService.StartupEntityId == id)
+        {
+            var accounts = await _accountService.GetAccountsAsync().ConfigureAwait(false);
+            var firstAccount = accounts.FirstOrDefault(account => account.IsMailAccessGranted);
+
+            // A combined group stands for its members in the startup item setting.
+            _preferencesService.StartupEntityId = firstAccount?.MergedInbox is { CombineFolders: true } group ? group.Id : firstAccount?.Id;
+        }
 
         ReportUIChange(new VirtualFoldersChanged());
     }
