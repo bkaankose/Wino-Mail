@@ -977,6 +977,7 @@ Last checked against `main` at `abf1ae3c7` (version 2.2.17). Anything marked `(u
   - Address lists.
   - Categories.
   - Favorites.
+  - Windows: the list has columns for the name, "Contact information" and "Categories", and one for the "Company" in a wide window. Click an email address or phone number to write a mail or start a call. A count such as "+1" stands for more of them; hover it to see them all. "More actions" opens the same menu as a right-click. A narrow pane shows one line below the name, and buttons to mail and call.
 - **Where:**
   - Windows, macOS, Linux: People mode.
   - iPhone, iPad: the Contacts tab (Call, FaceTime and Send mail on the card).

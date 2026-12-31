@@ -3139,6 +3139,8 @@
   "ContactAction_AddToList": "Add to list",
   "ContactAction_RemoveFromList": "Remove from this list",
   "ContactAction_SendMail": "Send mail",
+  "ContactAction_Call": "Call",
+  "ContactAction_CallFailed": "No app on this device could start the call.",
   "ContactAction_VCard": "vCard",
   "ContactDrag_SingleCaption": "Dragging 1 contact",
   "ContactDrag_MultipleCaption": "Dragging {0} contacts",

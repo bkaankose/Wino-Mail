@@ -13,6 +13,7 @@ using Wino.Core.Domain.Entities.Mail;
 using Wino.Core.Domain.Entities.Shared;
 using Wino.Core.Domain.Enums;
 using Wino.Core.Domain.Extensions;
+using Wino.Core.Domain.Helpers;
 using Wino.Core.Domain.Interfaces;
 using Wino.Core.Domain.Models.AppLock;
 using Wino.Core.Domain.Models.Contacts;
@@ -77,6 +78,7 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
     private readonly IContactVCardExporter _vCardExporter;
     private readonly IClipboardService _clipboardService;
     private readonly IApplicationShellHost _shellHost;
+    private readonly IExternalLauncher _externalLauncher;
     private readonly SemaphoreSlim _loadSemaphore = new(1, 1);
     private readonly ContactFilterGroup _primaryFilterGroup;
     private readonly ContactFilterGroup _accountFilterGroup;
@@ -181,11 +183,13 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         AccessibilityAnnouncements accessibilityAnnouncements = null,
         IContactVCardExporter vCardExporter = null,
         IClipboardService clipboardService = null,
-        IApplicationShellHost shellHost = null) : base(messenger)
+        IApplicationShellHost shellHost = null,
+        IExternalLauncher externalLauncher = null) : base(messenger)
     {
         _vCardExporter = vCardExporter;
         _clipboardService = clipboardService;
         _shellHost = shellHost;
+        _externalLauncher = externalLauncher;
         _accessibilityAnnouncements = accessibilityAnnouncements;
         Readiness = new ModeReadinessViewModel(
             WinoApplicationMode.Contacts,
@@ -1858,6 +1862,31 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
         Messenger.Send(new MailtoProtocolMessageRequested());
     }
 
+    private static bool CanCallContact(AccountContactViewModel contact) => contact?.CanCall == true;
+
+    [RelayCommand(CanExecute = nameof(CanCallContact))]
+    private async Task CallContactAsync(AccountContactViewModel contact)
+    {
+        if (_externalLauncher is null || PhoneNumberUri.Create(contact?.PrimaryPhoneNumber) is not { } phoneUri)
+            return;
+
+        try
+        {
+            (await _externalLauncher.LaunchUriAsync(phoneUri)).ThrowIfNotSucceeded();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Warning(ex, "Failed to start a call.");
+            await ExecuteUIThread(() => _dialogService.InfoBarMessage(
+                Translator.ContactAction_Call,
+                Translator.ContactAction_CallFailed,
+                InfoBarMessageType.Error));
+        }
+    }
+
     [RelayCommand] private void ClearSelectedContact() => SelectedContact = null;
 
     partial void OnSelectedFilterChanged(ContactFilterViewModel value)
@@ -1925,7 +1954,11 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
             account?.Name,
             account is null || !account.IsContactReauthorizationRequired,
             _preferencesService?.ContactNameDisplayFormat ?? ContactNameDisplayFormat.ProviderDisplayName,
-            _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName);
+            _preferencesService?.ContactSortOrder ?? ContactSortOrder.ProviderDisplayName)
+        {
+            AccountLabelColorHex = account?.AccountColorHex ?? string.Empty,
+            IsSourceLabelVisible = _accounts.Count > 1 && SelectedFilter is null or { Kind: ContactFilterKind.All or ContactFilterKind.Favorites }
+        };
     }
 
     private void ReconcileContacts(
@@ -2036,6 +2069,9 @@ public partial class ContactsPageViewModel : MailBaseViewModel,
 
         return current.DisplayFormat != updated.DisplayFormat ||
                current.SortOrder != updated.SortOrder ||
+               current.IsSourceLabelVisible != updated.IsSourceLabelVisible ||
+               !string.Equals(current.AccountLabel, updated.AccountLabel, StringComparison.Ordinal) ||
+               !string.Equals(current.AccountLabelColorHex, updated.AccountLabelColorHex, StringComparison.Ordinal) ||
                currentContact.ModifiedAtUtc != updatedContact.ModifiedAtUtc ||
                currentContact.IsFavorite != updatedContact.IsFavorite ||
                currentContact.ContactPictureFileId != updatedContact.ContactPictureFileId ||

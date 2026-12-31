@@ -581,6 +581,16 @@ public static class XamlHelpers
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.ButtonText)
             : GetCategoryTextBrush(textColorHex ?? string.Empty, backgroundColorHex ?? string.Empty);
 
+    /// <summary>The outline of a category chip: its text color, softened outside contrast themes.</summary>
+    public static SolidColorBrush GetCategoryChipBorderBrush(string? textColorHex, string? backgroundColorHex)
+    {
+        var brush = GetCategoryChipTextBrush(textColorHex, backgroundColorHex);
+        if (!ContrastThemeHelper.IsActive)
+            brush.Opacity = 0.4;
+
+        return brush;
+    }
+
     public static SolidColorBrush GetCustomTextBrush(string? textColorHex)
         => ContrastThemeHelper.IsActive
             ? GetSystemColorBrush(Windows.UI.ViewManagement.UIElementType.WindowText)

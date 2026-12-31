@@ -64,6 +64,7 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         ViewModel.PropertyChanged -= ViewModelPropertyChanged;
         ViewModel.PropertyChanged += ViewModelPropertyChanged;
         AttachAccessibility();
+        ApplyContactsListState();
 
         LoadPersonHub();
 
@@ -127,6 +128,31 @@ public sealed partial class ContactsPage : ContactsPageAbstract, ITitleBarSearch
         {
             ViewModel.ToggleFavoriteCommand.Execute(contact);
         }
+    }
+
+    private void SendMailToContact_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is Button { CommandParameter: AccountContactViewModel contact } && ViewModel.ComposeToContactCommand.CanExecute(contact))
+        {
+            ViewModel.ComposeToContactCommand.Execute(contact);
+        }
+    }
+
+    private void CallContact_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is Button { CommandParameter: AccountContactViewModel contact } && ViewModel.CallContactCommand.CanExecute(contact))
+        {
+            ViewModel.CallContactCommand.Execute(contact);
+        }
+    }
+
+    private async void ContactMoreActions_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
+    {
+        if (sender is not Button { CommandParameter: AccountContactViewModel contact } target)
+            return;
+
+        var flyout = (ContactCardMenuFlyout)Resources["ContactCardContextFlyout"];
+        await flyout.ShowForAsync(target, null, ViewModel, contact);
     }
 
     private async void ContactCardContextRequested(UIElement sender, ContextRequestedEventArgs args)
