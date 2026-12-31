@@ -209,7 +209,7 @@ public sealed partial class CalendarPageFragment
     /// <summary>The Windows quick event's "More details": the slot's range goes to the full composer.</summary>
     private void OpenComposerAt(DateTime start, bool isAllDay)
     {
-        if (ViewModel is not { } viewModel || !viewModel.Readiness.IsReady) return;
+        if (ViewModel is not { } viewModel || !viewModel.CanBeginQuickEvent) return;
         viewModel.BeginQuickEvent(start, null, isAllDay);
         if (viewModel.GoToEventComposePageCommand.CanExecute(null)) viewModel.GoToEventComposePageCommand.Execute(null);
     }

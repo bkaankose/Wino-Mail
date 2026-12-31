@@ -446,7 +446,7 @@ public sealed partial class CalendarPageViewController : WinoViewController<Cale
             ViewModel.DisplayDetailsCalendarItemViewModel = null;
             return;
         }
-        if (!ViewModel.Readiness.IsReady) return;
+        if (!ViewModel.CanBeginQuickEvent) return;
         bool isAllDay = ViewModel.CurrentVisibleRange?.DisplayType == CalendarDisplayType.Month;
         _quickEvent?.Dismiss();
         _quickEvent = null;
