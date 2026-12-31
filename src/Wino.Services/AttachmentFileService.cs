@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Wino.Core.Domain.Enums;
@@ -20,6 +21,9 @@ internal sealed class AttachmentFileService(
     // Windows Attachment Services and StorageFile reject paths of MAX_PATH (260, with the terminating null) or more,
     // although .NET can write them.
     private const int MaxShellPathLength = 259;
+
+    // The Linux and Android file systems limit a name to 255 UTF-8 bytes, which is about 127 Hebrew or Arabic letters.
+    private const int MaxUnixFileNameBytes = 255;
 
     private static readonly string[] ReservedNames =
     [
@@ -207,7 +211,37 @@ internal sealed class AttachmentFileService(
         if (ReservedNames.Contains(stem, StringComparer.OrdinalIgnoreCase))
             candidate = $"_{candidate}";
 
-        return candidate;
+        return OperatingSystem.IsLinux() || OperatingSystem.IsAndroid() ? LimitFileNameBytes(candidate) : candidate;
+    }
+
+    private static string LimitFileNameBytes(string fileName)
+    {
+        if (Encoding.UTF8.GetByteCount(fileName) <= MaxUnixFileNameBytes)
+            return fileName;
+
+        var extension = Path.GetExtension(fileName);
+        var available = MaxUnixFileNameBytes - Encoding.UTF8.GetByteCount(extension);
+
+        if (available < 1)
+        {
+            extension = string.Empty;
+            available = MaxUnixFileNameBytes;
+        }
+
+        var stemLength = 0;
+
+        foreach (var rune in fileName.EnumerateRunes())
+        {
+            available -= rune.Utf8SequenceLength;
+
+            if (available < 0)
+                break;
+
+            stemLength += rune.Utf16SequenceLength;
+        }
+
+        var stem = fileName[..stemLength].TrimEnd('.', ' ');
+        return (stem.Length == 0 ? "_" : stem) + extension;
     }
 
     private static bool FitsShellPath(string folder, string fileName)
